@@ -65,7 +65,7 @@ Widget build(BuildContext context) {
           end: Alignment.bottomRight,
           colors: [
             Color(0xFF0A2E8A),
-            Color(0xFFFF8C42),
+            Color(0xFF0A2E8A),
           ],
         ),
       ),

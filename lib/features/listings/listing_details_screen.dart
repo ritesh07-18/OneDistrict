@@ -172,7 +172,7 @@ Row(
   children: [
     const Icon(
       Icons.location_on,
-      color: Color(0xFFFF8C42),
+      color:const Color(0xFF0A2E8A)
     ),
     const SizedBox(width: 8),
     Expanded(

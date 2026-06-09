@@ -136,7 +136,7 @@ Widget build(BuildContext context) {
             business['image_url'].toString().isNotEmpty)
           Image.network(
             business['image_url'],
-            height: 180,
+            height: 120,
             width: double.infinity,
             fit: BoxFit.cover,
           ),

@@ -133,7 +133,7 @@ return Card(
             vehicle['image_url'].toString().isNotEmpty)
           Image.network(
             vehicle['image_url'],
-            height: 180,
+            height: 120,
             width: double.infinity,
             fit: BoxFit.cover,
           ),

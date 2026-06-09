@@ -138,7 +138,7 @@ final filteredProperties =
             property['image_url'].toString().isNotEmpty)
           Image.network(
             property['image_url'],
-            height: 180,
+            height: 120,
             width: double.infinity,
             fit: BoxFit.cover,
             errorBuilder: (

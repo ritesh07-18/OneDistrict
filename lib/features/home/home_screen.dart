@@ -51,7 +51,8 @@ class _HomeScreenState extends State<HomeScreen> {
   ),
   child: BottomNavigationBar(
         currentIndex: currentIndex,
-       selectedItemColor: const Color(0xFFFF8C42),
+       selectedItemColor:  Color(0xFF0A2E8A),
+
        unselectedItemColor: Colors.blueGrey,
         backgroundColor: Colors.white,
         elevation: 10,
@@ -122,6 +123,7 @@ String selectedCity = 'All Cities';
       right: 10,
     ),
     child: ChoiceChip(
+      checkmarkColor: Colors.white,
       label: Text(
         city,
         style: TextStyle(
@@ -136,7 +138,8 @@ String selectedCity = 'All Cities';
       ),
       selected: isSelected,
       selectedColor:
-          const Color(0xFFFF8C42),
+                      Color(0xFF0A2E8A),
+
       backgroundColor:
           Colors.white,
       shape: RoundedRectangleBorder(
@@ -144,9 +147,7 @@ String selectedCity = 'All Cities';
             BorderRadius.circular(30),
         side: BorderSide(
           color: isSelected
-              ? const Color(
-                  0xFFFF8C42,
-                )
+              ? const Color.fromARGB(255, 93, 117, 255)
               : const Color(
                   0xFF0A2E8A,
                 ),
@@ -312,8 +313,7 @@ const SizedBox(height: 20),
         image: AssetImage(
           'assets/images/property.jpg',
         ),
-        fit: BoxFit.cover,
-      ),
+fit: BoxFit.contain,      ),
     ),
   ),
 ),
@@ -336,8 +336,7 @@ const SizedBox(height: 20),
         image: AssetImage(
           'assets/images/vehicle.jpg',
         ),
-        fit: BoxFit.cover,
-      ),
+fit: BoxFit.contain,      ),
     ),
   ),
 ),
@@ -360,8 +359,7 @@ const SizedBox(height: 20),
         image: AssetImage(
           'assets/images/services.jpg',
         ),
-        fit: BoxFit.cover,
-      ),
+fit: BoxFit.contain,      ),
     ),
   ),
 ),
@@ -383,8 +381,7 @@ GestureDetector(
         image: AssetImage(
           'assets/images/business.jpg',
         ),
-        fit: BoxFit.cover,
-      ),
+fit: BoxFit.contain,      ),
     ),
   ),
 ),
@@ -547,7 +544,7 @@ else
   ),
   decoration: BoxDecoration(
     color: const Color(
-      0xFFFF8C42,
+      0xFF0A2E8A,
     ),
     borderRadius:
         BorderRadius.circular(20),
@@ -592,7 +589,7 @@ else
         Icons.location_on,
         size: 16,
         color: Color(
-          0xFFFF8C42,
+          0xFF0A2E8A,
         ),
       ),
       Expanded(
@@ -804,7 +801,8 @@ SizedBox(
       const Icon(
         Icons.location_on,
         size: 16,
-        color: Color(0xFFFF8C42),
+        color:             Color(0xFF0A2E8A),
+
       ),
       Expanded(
         child: Text(

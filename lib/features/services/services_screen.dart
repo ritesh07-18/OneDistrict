@@ -57,7 +57,7 @@ String selectedCity = 'All Cities';
       ),
       selected: isSelected,
       selectedColor:
-          const Color(0xFFFF8C42),
+            Color(0xFF0A2E8A),
       backgroundColor:
           Colors.white,
       shape: RoundedRectangleBorder(
@@ -197,7 +197,7 @@ Expanded(
                     Image.network(
                       service[
                           'image_url'],
-                      height: 180,
+                      height: 120,
                       width:
                           double.infinity,
                       fit: BoxFit.cover,

@@ -73,11 +73,12 @@ flutter:
   uses-material-design: true
   assets:
   - assets/images/logo.png
-  - assets/images/property.jpg
-  - assets/images/vehicle.jpg
-  - assets/images/services.jpg
-  - assets/images/business.jpg
-
+  - assets/images/property.jpeg
+  - assets/images/vehicle.jpeg
+  - assets/images/services.jpeg
+  - assets/images/business.jpeg
+  - assets/images/splash.png
+  
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

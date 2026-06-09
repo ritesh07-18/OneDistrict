@@ -6,7 +6,9 @@ import '../my_listings/my_listings_screen.dart';
 import 'about_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_screen.dart';
-
+import 'delete_screen.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -27,7 +29,8 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
-
+final lang =
+    Provider.of<LanguageProvider>(context);
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
@@ -35,9 +38,10 @@ class ProfileScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF0A2E8A),
         foregroundColor: Colors.white,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      body: SingleChildScrollView(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
           children: [
             Card(
               shape: RoundedRectangleBorder(
@@ -62,10 +66,10 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-           const Align(
+            Align(
   alignment: Alignment.centerLeft,
   child: Text(
-    'ACCOUNT',
+  lang.tr('account'),
     style: TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.bold,
@@ -80,7 +84,9 @@ const SizedBox(height: 10),
 Card(
   child: ListTile(
     leading: const Icon(Icons.list_alt),
-    title: const Text('My Listings'),
+   title: Text(
+  lang.tr('my_listings'),
+),
     trailing: const Icon(Icons.arrow_forward_ios),
     onTap: () {
       Navigator.push(
@@ -101,8 +107,9 @@ if ((user?.email ?? '') ==
       leading: const Icon(
         Icons.admin_panel_settings,
       ),
-      title: const Text(
-        'Admin Panel',
+     title: Text(
+  lang.tr('admin_panel'),
+
       ),
       trailing: const Icon(
         Icons.arrow_forward_ios,
@@ -118,11 +125,35 @@ if ((user?.email ?? '') ==
       },
     ),
   ),
-
+Card(
+  child: ListTile(
+    leading: const Icon(
+      Icons.delete_forever,
+      color: Colors.red,
+    ),
+   title: Text(
+  lang.tr('delete_account'),
+),
+    trailing: const Icon(
+      Icons.arrow_forward_ios,
+    ),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              const DeleteAccountScreen(),
+        ),
+      );
+    },
+  ),
+),
 Card(
   child: ListTile(
     leading: const Icon(Icons.logout),
-    title: const Text('Logout'),
+  title: Text(
+  lang.tr('logout'),
+),
     trailing: const Icon(Icons.arrow_forward_ios),
     onTap: () => logout(context),
   ),
@@ -130,10 +161,10 @@ Card(
 
 const SizedBox(height: 25),
 
-const Align(
+ Align(
   alignment: Alignment.centerLeft,
-  child: Text(
-    'INFORMATION',
+  child:Text(
+  lang.tr('information'),
     style: TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.bold,
@@ -150,8 +181,9 @@ Card(
     leading: const Icon(
       Icons.info_outline,
     ),
-    title: const Text(
-      'About OneDistrict',
+   title: Text(
+  lang.tr('about'),
+
     ),
     trailing: const Icon(
       Icons.arrow_forward_ios,
@@ -172,8 +204,9 @@ Card(
     leading: const Icon(
       Icons.privacy_tip_outlined,
     ),
-    title: const Text(
-      'Privacy Policy',
+  title: Text(
+  lang.tr('privacy'),
+
     ),
     trailing: const Icon(
       Icons.arrow_forward_ios,
@@ -194,9 +227,9 @@ Card(
     leading: const Icon(
       Icons.description_outlined,
     ),
-    title: const Text(
-      'Terms & Conditions',
-    ),
+   title: Text(
+  lang.tr('terms'),
+),
     trailing: const Icon(
       Icons.arrow_forward_ios,
     ),
@@ -216,9 +249,9 @@ Card(
     leading: const Icon(
       Icons.email_outlined,
     ),
-    title: const Text(
-      'Contact Us',
-    ),
+   title: Text(
+  lang.tr('contact'),
+),
     subtitle: const Text(
       'ritesh@onedistrict.in',
     ),
@@ -227,6 +260,7 @@ Card(
           ],
         ),
       ),
+    ),
     );
   }
 }

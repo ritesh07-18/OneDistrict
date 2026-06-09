@@ -64,11 +64,25 @@ Future<String?> uploadImage() async {
 }
   Future<void> submitListing() async {
     try {
-      if (titleController.text.trim().isEmpty ||
-          locationController.text.trim().isEmpty ||
-          phoneController.text.trim().isEmpty )
-          
-          if (!RegExp(r'^[0-9]{10}$')
+      print('TITLE: ${titleController.text}');
+print('LOCATION: ${locationController.text}');
+print('PHONE: ${phoneController.text}');
+     if (titleController.text.trim().isEmpty ||
+    locationController.text.trim().isEmpty ||
+    phoneController.text.trim().isEmpty) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text(
+        'Title, Location and Phone are required',
+      ),
+    ),
+  );
+  return;
+}
+
+
+
+if (!RegExp(r'^[0-9]{10}$')
     .hasMatch(phoneController.text.trim())) {
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(
@@ -78,17 +92,8 @@ Future<String?> uploadImage() async {
     ),
   );
   return;
-} 
-{
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Title, Location and Phone are required',
-            ),
-          ),
-        );
-        return;
-      }
+}
+
 
       setState(() {
         loading = true;

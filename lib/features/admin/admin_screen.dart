@@ -19,9 +19,10 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> loadPendingListings() async {
-   final data = await Supabase.instance.client
+ final data = await Supabase.instance.client
     .from('listings')
     .select()
+    .neq('status', 'rejected')
     .order('created_at');
 
     setState(() {
@@ -193,8 +194,8 @@ Future<void> toggleFeatured(
               title: Text(
                 listing['title'] ?? '',
               ),
-              subtitle: Text(
-                '${listing['type']} • ${listing['location']}',
+             subtitle: Text(
+  '${listing['type']} • ${listing['location']}\nStatus: ${listing['status']}',
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
