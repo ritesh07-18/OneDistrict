@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
 import 'signup_screen.dart';
 import '../home/home_screen.dart';
 
@@ -16,14 +18,22 @@ final phoneController = TextEditingController();
 
   bool loading = false;
 
+  @override
+  void dispose() {
+    phoneController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
   Future<void> login() 
   async {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     if (!RegExp(r'^[0-9]{10}$')
     .hasMatch(phoneController.text.trim())) {
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
+    SnackBar(
       content: Text(
-        'Enter valid 10 digit phone number',
+        tr('enter_valid_phone'),
       ),
     ),
   );
@@ -60,6 +70,7 @@ email:
 
  @override
 Widget build(BuildContext context) {
+  final tr = Provider.of<LanguageProvider>(context).tr;
   return Scaffold(
     body: Container(
       width: double.infinity,
@@ -68,12 +79,14 @@ Widget build(BuildContext context) {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0A2E8A),
- Color(0xFF0A2E8A),          ],
+            Color(0xFF2563EB),
+ Color(0xFF2563EB),          ],
         ),
       ),
       child: SafeArea(
-        child: Center(
+        child: Stack(
+          children: [
+            Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Card(
@@ -98,9 +111,9 @@ Widget build(BuildContext context) {
                       height: 20,
                     ),
 
-                    const Text(
-                      'Welcome Back',
-                      style: TextStyle(
+                    Text(
+                      tr('welcome_back'),
+                      style: const TextStyle(
                         fontSize: 28,
                         fontWeight:
                             FontWeight.bold,
@@ -115,7 +128,9 @@ Widget build(BuildContext context) {
   controller: phoneController,
   keyboardType: TextInputType.phone,
   decoration: InputDecoration(
-    labelText: 'Phone Number',
+    labelText: tr('phone_number'),
+    hintText: tr('phone_hint'),
+    helperText: tr('enter_valid_phone'),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
     ),
@@ -124,86 +139,115 @@ Widget build(BuildContext context) {
                           
                         
                       
-    
 
-                    const SizedBox(
-                      height: 16,
-                    ),
+    const SizedBox(
+      height: 16,
+    ),
 
-                    TextField(
-                      controller:
-                          passwordController,
-                      obscureText: true,
-                      decoration:
-                          InputDecoration(
-                        labelText:
-                            'Password',
-                        border:
-                            OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(
-                            12,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(
-                      height: 24,
-                    ),
-
-                    SizedBox(
-                      width:
-                          double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed:
-                            loading
-                                ? null
-                                : login,
-                        style:
-                            ElevatedButton.styleFrom(
-                          backgroundColor:
-                              const Color(
-                            0xFF0A2E8A,
-                          ),
-                          foregroundColor:
-                              Colors.white,
-                        ),
-                        child: Text(
-                          loading
-                              ? 'Loading...'
-                              : 'Login',
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(
-                      height: 16,
-                    ),
-
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const SignupScreen(),
-                          ),
-                        );
-                      },
-                      child: const Text(
-                        "Don't have an account? Sign Up",
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    TextField(
+      controller:
+          passwordController,
+      obscureText: true,
+      decoration:
+          InputDecoration(
+        labelText:
+            tr('password'),
+        hintText:
+            tr('password_hint'),
+        helperText:
+            tr('password_helper'),
+        border:
+            OutlineInputBorder(
+          borderRadius:
+              BorderRadius.circular(
+            12,
           ),
         ),
       ),
     ),
-  );
+
+    const SizedBox(
+      height: 24,
+    ),
+
+    SizedBox(
+      width:
+          double.infinity,
+      height: 50,
+      child: ElevatedButton(
+        onPressed:
+            loading
+                ? null
+                : login,
+        style:
+            ElevatedButton.styleFrom(
+          backgroundColor:
+              const Color(
+            0xFF2563EB,
+          ),
+          foregroundColor:
+              Colors.white,
+        ),
+        child: Text(
+          loading
+              ? tr('loading')
+              : tr('login'),
+        ),
+      ),
+    ),
+
+    const SizedBox(
+      height: 16,
+    ),
+
+    TextButton(
+      onPressed: () {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                const SignupScreen(),
+          ),
+        );
+      },
+      child: Text(
+        tr('dont_have_account'),
+      ),
+    ),
+  ],
+),
+),
+),
+),
+),
+            Positioned(
+              top: 8,
+              right: 16,
+              child: GestureDetector(
+                onTap: () {
+                  Provider.of<LanguageProvider>(context, listen: false).toggleLanguage();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    Provider.of<LanguageProvider>(context).isHindi ? 'EN' : '\u0939\u093F\u0902\u0926\u0940',
+                    style: const TextStyle(
+                      color: Color(0xFF2563EB),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+),
+);
 }
 }

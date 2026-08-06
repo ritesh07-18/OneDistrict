@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
+import '../../core/utils/image_utils.dart';
+import '../../core/services/review_service.dart';
+import '../../core/widgets/image_placeholder.dart';
 
 class ListingDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> listing;
@@ -17,335 +24,563 @@ class ListingDetailsScreen extends StatefulWidget {
 
 class _ListingDetailsScreenState
     extends State<ListingDetailsScreen> {
+  static final RegExp _priceExclusion = RegExp(
+    r'contact|calling|call for|price on request|na$',
+    caseSensitive: false,
+  );
+
+  List<Map<String, dynamic>> reviews = [];
+  double avgRating = 0;
+  bool reviewsLoading = true;
+
+  String Function(String) get tr => Provider.of<LanguageProvider>(context).tr;
+
   @override
   void initState() {
     super.initState();
     incrementViews();
+    loadReviews();
   }
 
   Future<void> incrementViews() async {
-  try {
-    final currentListing =
+    try {
+      await Supabase.instance.client.rpc('increment_views', params: {
+        'listing_id': widget.listing['id'],
+      });
+    } catch (_) {
+      try {
         await Supabase.instance.client
             .from('listings')
-            .select('views')
-            .eq(
-              'id',
-              widget.listing['id'],
-            )
-            .single();
-
-    final currentViews =
-        currentListing['views'] ?? 0;
-
-    await Supabase.instance.client
-        .from('listings')
-        .update({
-      'views': currentViews + 1,
-    })
-    
-        .eq(
-      'id',
-      widget.listing['id'],
-    );
-  } 
-  catch (e) {
-    debugPrint(
-      'VIEW ERROR: $e',
-    );
+            .update({'views': (widget.listing['views'] ?? 0) + 1})
+            .eq('id', widget.listing['id']);
+      } catch (e) {
+        debugPrint('VIEW ERROR: $e');
+      }
+    }
   }
-  
-}
+
+  Future<void> loadReviews() async {
+    try {
+      final data = await ReviewService.getReviewsForListing(widget.listing['id']);
+      final avg = await ReviewService.getAverageRating(widget.listing['id']);
+      if (mounted) setState(() { reviews = data; avgRating = avg; reviewsLoading = false; });
+    } catch (_) {
+      if (mounted) setState(() { reviewsLoading = false; });
+    }
+  }
 
   Future<void> makeCall(String phone) async {
-    final Uri uri = Uri(
-      scheme: 'tel',
-      path: phone,
-    );
-
-    await launchUrl(uri);
+    if (phone.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('phone_not_available'))),
+        );
+      }
+      return;
+    }
+    await FlutterPhoneDirectCaller.callNumber(phone);
   }
 
   Future<void> openWhatsApp(String phone) async {
-    final Uri uri = Uri.parse(
-      'https://wa.me/$phone',
-    );
+    final Uri uri = Uri.parse('https://wa.me/$phone');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
-    await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
+  Map<String, dynamic>? myReview() {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return null;
+    for (final r in reviews) {
+      if (r['user_id'] == user.id) return r;
+    }
+    return null;
+  }
+
+  void _showReviewDialog({Map<String, dynamic>? review}) {
+    final isEditing = review != null;
+    int selectedRating = (review?['rating'] as int?) ?? 0;
+    final commentController = TextEditingController(text: review?['comment'] ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(isEditing ? tr('edit_review') : tr('write_review')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  return IconButton(
+                    icon: Icon(
+                      i < selectedRating ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                      size: 28,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                    onPressed: () => setDialogState(() => selectedRating = i + 1),
+                  );
+                }),
+              ),
+              Text(
+                selectedRating == 0 ? tr('rate_hint') : '$selectedRating/5',
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: commentController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: tr('share_experience'),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () { Navigator.pop(ctx); },
+              child: Text(tr('cancel')),
+            ),
+            ElevatedButton(
+              onPressed: selectedRating == 0
+                  ? null
+                  : () async {
+                      try {
+                        final success = isEditing
+                            ? await ReviewService.updateReview(
+                                review['id'],
+                                selectedRating,
+                                commentController.text.trim(),
+                              )
+                            : await ReviewService.addReview(
+                                widget.listing['id'],
+                                selectedRating,
+                                commentController.text.trim(),
+                              );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(success
+                                ? (isEditing ? tr('review_updated') : tr('review_submitted'))
+                                : tr('failed_submit_review'))),
+                          );
+                        }
+                        if (success && mounted) {
+                          loadReviews();
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('${tr('failed_submit_review')}: $e')),
+                          );
+                        }
+                      }
+                    },
+              child: Text(isEditing ? tr('save') : tr('submit')),
+            ),
+          ],
+        ),
+      ),
     );
+  }
+
+  Future<void> _deleteReview(Map<String, dynamic> review) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('delete_review')),
+        content: Text(tr('delete_review_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final success = await ReviewService.deleteReview(review['id']);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(success ? tr('review_deleted') : tr('failed_delete_review'))),
+      );
+      if (success) loadReviews();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final phone =
-        widget.listing['phone'] ?? '';
+    final phone = widget.listing['phone'] ?? '';
+    final user = Supabase.instance.client.auth.currentUser;
+    final rawPrice = (widget.listing['price']?.toString() ?? '').trim();
+    final hasPrice = rawPrice.isNotEmpty && !_priceExclusion.hasMatch(rawPrice);
+    final price = hasPrice
+        ? (rawPrice.startsWith('\u20B9') ? rawPrice : '\u20B9$rawPrice')
+        : '';
+    final hasImage = widget.listing['image_url'] != null &&
+        widget.listing['image_url'].toString().isNotEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(
-        0xFFF5F7FA,
-      ),
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(
-          widget.listing['title'] ??
-              'Listing',
-        ),
-        
-        backgroundColor:
-            const Color(0xFF0A2E8A),
-        foregroundColor:
-            Colors.white,
+        title: Text(widget.listing['title'] ?? tr('listing')),
+        backgroundColor: const Color(0xFF2563EB),
+        foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        padding:
-            const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.listing[
-                        'image_url'] !=
-                    null &&
-                widget.listing[
-                        'image_url']
-                    .toString()
-                    .isNotEmpty)
-           ClipRRect(
-  borderRadius:
-      BorderRadius.circular(16),
-  child: SizedBox(
-    height: 300,
-    width: double.infinity,
-    child: InteractiveViewer(
-      minScale: 1,
-      maxScale: 4,
-      child: Image.network(
-        widget.listing['image_url'],
-        fit: BoxFit.contain,
-      ),
-    ),
-  ),
-),
-
-            const SizedBox(height: 20),
-
-            Text(
-              widget.listing['title'] ??
-                  '',
-              style:
-                  const TextStyle(
-                fontSize: 26,
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            Card(
-              child: Padding(
-                padding:
-                    const EdgeInsets.all(
-                        16),
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
-                  children: [
-                   Row(
-  children: [
-    const Icon(
-      Icons.category,
-      color: Color(0xFF0A2E8A),
-    ),
-    const SizedBox(width: 8),
-    Text(
-      widget.listing['type'] ?? '',
-    ),
-  ],
-),
-
-const SizedBox(height: 12),
-
-Row(
-  children: [
-    const Icon(
-      Icons.location_on,
-      color:const Color(0xFF0A2E8A)
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: Text(
-        widget.listing['location'] ?? '',
-      ),
-    ),
-  ],
-),
-
-const SizedBox(height: 12),
-
-Row(
-  children: [
-    const Icon(
-      Icons.location_city,
-      color: Color(0xFF0A2E8A),
-    ),
-    const SizedBox(width: 8),
-    Text(
-      widget.listing['district'] ?? 'N/A',
-    ),
-  ],
-),
-
-const SizedBox(height: 12),
-
-Row(
-  children: [
-    const Icon(
-      Icons.phone,
-      color: Colors.green,
-    ),
-    const SizedBox(width: 8),
-    Text(phone),
-  ],
-),
-
-const SizedBox(height: 12),
-
-Row(
-  children: [
-    const Icon(
-      Icons.visibility,
-      color: Colors.deepPurple,
-    ),
-    const SizedBox(width: 8),
-    Text(
-      '${widget.listing['views'] ?? 0} views',
-    ),
-  ],
-),
-                  ],
+            if (hasImage)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
+                  height: 250,
+                  child: InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 4,
+                    child: CachedNetworkImage(
+                      imageUrl: detailImageUrl(widget.listing['image_url']),
+                      fit: BoxFit.contain,
+                      placeholder: (_, _) => const ImagePlaceholder(icon: Icons.image_outlined),
+                      errorWidget: (context, _, _) => Container(
+                        color: Colors.grey[200],
+                        child: const Center(child: Icon(Icons.image, color: Colors.grey)),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 12),
-
-           Container(
-  padding: const EdgeInsets.symmetric(
-    horizontal: 16,
-    vertical: 10,
-  ),
-  decoration: BoxDecoration(
-    color: const Color(0xFF0A2E8A),
-    borderRadius:
-        BorderRadius.circular(12),
-  ),
-  child: Text(
-  widget.listing['price']
-              ?.toString()
-              .trim()
-              .isNotEmpty ==
-          true
-      ? '₹${widget.listing['price']}'
-      : 'Contact for Pricing',
-  style: const TextStyle(
-    fontSize: 24,
-    color: Colors.white,
-    fontWeight: FontWeight.bold,
-  ),
-),
-),
-
-            const SizedBox(height: 20),
-Card(
-  child: Padding(
-    padding:
-        const EdgeInsets.all(16),
-    child: Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Description',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight:
-                FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          widget.listing[
-                  'description'] ??
-              'No description',
-        ),
-      ],
-    ),
-  ),
-),
-
-const SizedBox(height: 20),
-          
-
-            const SizedBox(height: 30),
-
-            SizedBox(
-              width:
-                  double.infinity,
-              height: 50,
-              child:
-                  ElevatedButton.icon(
-                onPressed: () {
-                  makeCall(phone);
-                },
-                icon: const Icon(
-                    Icons.call),
-                label: const Text(
-                    'Call Now'),
-                style:
-                    ElevatedButton
-                        .styleFrom(
-                  backgroundColor:
-                      Colors.green,
-                  foregroundColor:
-                      Colors.white,
-                ),
+            if (hasImage) const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: _cardStyle(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2563EB),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.category, color: Colors.white, size: 14),
+                            const SizedBox(width: 4),
+                            Text(
+                              widget.listing['type']?.toString().isNotEmpty == true
+                                  ? Provider.of<LanguageProvider>(context).trCategory(widget.listing['type'])
+                                  : tr('general'),
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.visibility, color: Color(0xFF2563EB), size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              Provider.of<LanguageProvider>(context).trWith('views_count', {'views': '${widget.listing['views'] ?? 0}'}),
+                              style: const TextStyle(color: Color(0xFF2563EB), fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    widget.listing['title'] ?? '',
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.25),
+                  ),
+                  const SizedBox(height: 14),
+                  _infoRow(Icons.location_on, widget.listing['location'] ?? tr('location_not_specified')),
+                  const SizedBox(height: 10),
+                  _infoRow(Icons.location_city, widget.listing['district'] ?? tr('na')),
+                  const Divider(height: 30),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      price.isNotEmpty ? price : 'Contact for Pricing',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            onPressed: () => makeCall(phone),
+                            icon: const Icon(Icons.call, size: 20),
+                            label: Text(tr('call_now'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Color(0xFF16A34A),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: OutlinedButton.icon(
+                            onPressed: () => openWhatsApp(phone),
+                            icon: const Icon(Icons.chat, size: 20),
+                            label: Text(tr('whatsapp'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Color(0xFF16A34A),
+                              side: const BorderSide(color: Color(0xFF16A34A), width: 1.5),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-
-            const SizedBox(height: 12),
-
-            SizedBox(
-              width:
-                  double.infinity,
-              height: 50,
-              child:
-                  ElevatedButton.icon(
-                onPressed: () {
-                  openWhatsApp(
-                    phone,
-                  );
-                },
-                icon: const Icon(
-                    Icons.chat),
-                label: const Text(
-                  'WhatsApp',
-                ),
-                style:
-                    ElevatedButton
-                        .styleFrom(
-                  backgroundColor:
-                      Colors.green,
-                  foregroundColor:
-                      Colors.white,
-                ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: _cardStyle(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.notes, color: Color(0xFF2563EB), size: 20),
+                      const SizedBox(width: 8),
+                      Text(tr('description'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    widget.listing['description'] ?? tr('no_description'),
+                    style: TextStyle(fontSize: 14, height: 1.6, color: Theme.of(context).colorScheme.onSurface),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFBC02D).withValues(alpha: 0.6)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, color: Color(0xFFF57F17), size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      tr('disclaimer'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: Colors.grey[800],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: _cardStyle(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.star, color: Colors.amber, size: 20),
+                            const SizedBox(width: 8),
+                            const Flexible(
+                              child: Text(
+                                'Reviews & Ratings',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (user != null)
+                        TextButton.icon(
+                          icon: Icon(myReview() == null ? Icons.edit : Icons.rate_review, size: 18),
+                          label: Text(myReview() == null ? tr('write') : tr('edit_review')),
+                          onPressed: () => _showReviewDialog(review: myReview()),
+                        ),
+                    ],
+                  ),
+                  if (!reviewsLoading && avgRating > 0)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        children: [
+                          Text(avgRating.toStringAsFixed(1), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                          const SizedBox(width: 6),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: List.generate(5, (i) {
+                              return Icon(
+                                i < avgRating.round() ? Icons.star : Icons.star_border,
+                                color: Colors.amber, size: 18,
+                              );
+                            }),
+                          ),
+                          const SizedBox(width: 6),
+                          Text('(${reviews.length})', style: const TextStyle(color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  if (reviewsLoading)
+                    const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                  else if (reviews.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Center(child: Text(tr('no_reviews_yet'), style: const TextStyle(color: Colors.grey))),
+                    )
+                  else
+                    ...reviews.map((review) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(5, (i) {
+                                  return Icon(
+                                    i < (review['rating'] ?? 0) ? Icons.star : Icons.star_border,
+                                    color: Colors.amber, size: 16,
+                                  );
+                                }),
+                              ),
+                              const SizedBox(width: 6),
+                              Text('${review['rating'] ?? 0}/5',
+                                  style: const TextStyle(color: Colors.amber, fontSize: 13, fontWeight: FontWeight.bold)),
+                              const Spacer(),
+                              if (user != null && review['user_id'] == user.id) ...[
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF2563EB)),
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: tr('edit'),
+                                  onPressed: () => _showReviewDialog(review: review),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: tr('delete'),
+                                  onPressed: () => _deleteReview(review),
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (review['comment']?.toString().isNotEmpty == true)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(review['comment'] ?? ''),
+                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  tr('anonymous_user'),
+                                  style: const TextStyle(color: Colors.grey, fontSize: 11),
+                                ),
+                              ),
+                              Text(
+                                review['created_at']?.toString().substring(0, 10) ?? '',
+                                style: const TextStyle(color: Colors.grey, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    )),
+                ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  BoxDecoration _cardStyle() {
+    final scheme = Theme.of(context).colorScheme;
+    return BoxDecoration(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    );
+  }
+
+  Widget _infoRow(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF2563EB), size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurface),
+          ),
+        ),
+      ],
     );
   }
 }

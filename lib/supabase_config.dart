@@ -1,2 +1,4 @@
-const supabaseUrl = 'https://ickujephaolrspezvpoi.supabase.co';
-const supabaseAnonKey = 'sb_publishable_HV7WwAXmjPZ-lWHUDCJTzg_8BQ3HR5H';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+String get supabaseUrl => dotenv.env['SUPABASE_URL'] ?? '';
+String get supabaseAnonKey => dotenv.env['SUPABASE_ANON_KEY'] ?? '';

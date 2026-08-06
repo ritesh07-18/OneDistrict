@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
 
 class DeleteAccountScreen extends StatelessWidget {
   const DeleteAccountScreen({super.key});
@@ -17,10 +19,11 @@ class DeleteAccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Delete Account'),
-        backgroundColor: const Color(0xFF0A2E8A),
+        title: Text(tr('delete_account')),
+        backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
       ),
       body: Padding(
@@ -29,18 +32,18 @@ class DeleteAccountScreen extends StatelessWidget {
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Account Deletion Request',
-              style: TextStyle(
+            Text(
+              tr('account_deletion_request'),
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            SizedBox(height: 16),
-            const Text(
-              'To request deletion of your OneDistrict account and associated data, please visit our account deletion page.',
+            const SizedBox(height: 16),
+            Text(
+              tr('delete_request_body'),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -48,12 +51,12 @@ class DeleteAccountScreen extends StatelessWidget {
                 onPressed: openDeletePage,
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
-                      Color(0xFF0A2E8A),
+                      const Color(0xFF2563EB),
                   foregroundColor:
                       Colors.white,
                 ),
-                child: const Text(
-                  'Request Account Deletion',
+                child: Text(
+                  tr('request_delete'),
                 ),
               ),
             ),

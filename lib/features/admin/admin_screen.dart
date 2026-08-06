@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../listings/edit_listings_screen.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
+import '../../core/services/analytics_service.dart';
+import 'sections/admin_listings_screen.dart';
+import 'sections/banner_manager_screen.dart';
+import 'sections/notification_sender_screen.dart';
+import 'sections/reviews_admin_screen.dart';
+import 'sections/analytics_screen.dart';
+import 'sections/home_sections_admin_screen.dart';
+import 'sections/force_update_admin_screen.dart';
+
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
 
@@ -9,261 +18,136 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> {
-  List<dynamic> listings = [];
+  Map<String, dynamic>? stats;
   bool loading = true;
 
   @override
   void initState() {
     super.initState();
-    loadPendingListings();
+    loadStats();
   }
 
-  Future<void> loadPendingListings() async {
- final data = await Supabase.instance.client
-    .from('listings')
-    .select()
-    .neq('status', 'rejected')
-    .order('created_at');
-
-    setState(() {
-      listings = data;
-      loading = false;
-    });
+  Future<void> loadStats() async {
+    final s = await AnalyticsService.getStats();
+    if (mounted) setState(() { stats = s; loading = false; });
   }
 
-  Future<void> approveListing(int id) async {
-  try {
-    final listing = await Supabase.instance.client
-        .from('listings')
-        .select()
-        .eq('id', id)
-        .single();
-
-    print('LISTING = $listing');
-
-    await Supabase.instance.client
-        .from('listings')
-        .update({
-          'status': 'approved',
-        })
-        .eq('id', id);
-
-    if (listing['type'] == 'Property') {
-      final result = await Supabase.instance.client
-          .from('properties')
-          .insert({
-            'title': listing['title'],
-            'type': 'Property',
-            'location': listing['location'],
-            'price': '0',
-          })
-          .select();
-
-      print('PROPERTY INSERTED = $result');
-      
-    }
-
-    loadPendingListings();
-  } catch (e) {
-    print('ERROR = $e');
-  }
-}
-  Future<void> rejectListing(int id) async {
-  try {
-    final result = await Supabase.instance.client
-        .from('listings')
-        .update({
-          'status': 'rejected',
-        })
-        .eq('id', id)
-        .select();
-
-    print('SUCCESS: $result');
-  } catch (e) {
-    print('ERROR: $e');
-  }
-
-  loadPendingListings();
-}
-
-Future<void> approvesListing(int id) async {
-  try {
-    final result = await Supabase.instance.client
-        .from('listings')
-        .update({
-          'status': 'approved',
-        })
-        .eq('id', id)
-        .select();
-
-    print('SUCCESS: $result');
-  } catch (e) {
-    print('ERROR: $e');
-  }
-
-  loadPendingListings();
-}
-Future<void> showRejectDialog(int id) async {
-  final controller = TextEditingController();
-
-  showDialog(
-    context: context,
-    builder: (context) {
-      return AlertDialog(
-        title: const Text(
-          'Reject Listing',
-        ),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            hintText:
-                'Enter rejection reason',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text(
-              'Cancel',
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              await Supabase.instance.client
-                  .from('listings')
-                  .update({
-                'status': 'rejected',
-                'rejection_reason':
-                    controller.text.trim(),
-              })
-                  .eq('id', id);
-
-              Navigator.pop(context);
-
-              loadPendingListings();
-            },
-            child: const Text(
-              'Reject',
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
-Future<void> toggleFeatured(
-  int id,
-  bool currentValue,
-) async {
-  await Supabase.instance.client
-      .from('listings')
-      .update({
-    'featured': !currentValue,
-  })
-      .eq('id', id);
-
-  loadPendingListings();
-}
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
+    final tr = Provider.of<LanguageProvider>(context).tr;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Admin Panel'),
-        backgroundColor: const Color(0xFF0A2E8A),
+        title: Text(tr('admin_panel')),
+        backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
       ),
-      body: ListView.builder(
-        itemCount: listings.length,
-        itemBuilder: (context, index) {
-          final listing = listings[index];
-
-          return Card(
-            margin: const EdgeInsets.all(10),
-            child: ListTile(
-              title: Text(
-                listing['title'] ?? '',
-              ),
-             subtitle: Text(
-  '${listing['type']} • ${listing['location']}\nStatus: ${listing['status']}',
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: loadStats,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  IconButton(
-  icon: const Icon(
-    Icons.edit,
-    color: Colors.blue,
-  ),
-  onPressed: () async {
-    final updated =
-        await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            EditListingScreen(
-          listing: listing,
-        ),
-      ),
-    );
-
-    if (updated == true) {
-      loadPendingListings();
-    }
-  },
-),
-                  IconButton(
-  icon: Icon(
-    listing['featured'] == true
-        ? Icons.star
-        : Icons.star_border,
-    color: Colors.amber,
-  ),
-  onPressed: () {
-    toggleFeatured(
-      listing['id'],
-      listing['featured'] ?? false,
-    );
-  },
-),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.check,
-                      color: Colors.green,
+                  if (stats != null)
+                    Row(
+                      children: [
+                        Expanded(child: _statCard('${stats!['total_listings']}', tr('total_listings'), Icons.list, Colors.blue)),
+                        const SizedBox(width: 8),
+                        Expanded(child: _statCard('${stats!['pending_listings']}', tr('pending_approval'), Icons.hourglass_empty, Colors.orange)),
+                        const SizedBox(width: 8),
+                        Expanded(child: _statCard('${stats!['approved_listings']}', tr('approved_listings'), Icons.check_circle, Color(0xFF16A34A))),
+                      ],
                     ),
-                    onPressed: () {
-                      approveListing(
-                        listing['id'],
-                      );
-                    },
+                  const SizedBox(height: 24),
+                  _sectionCard(
+                    tr('listing_management'),
+                    Icons.list_alt,
+                    Colors.blue,
+                    tr('listing_management_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminListingsScreen())),
                   ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.close,
-                      color: Colors.red,
-                    ),
-                    onPressed: () {
-  showRejectDialog(
-    listing['id'],
-  );
-},
-                    
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('banner_manager'),
+                    Icons.view_carousel,
+                    Colors.orange,
+                    tr('banner_manager_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BannerManagerScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('push_notifications'),
+                    Icons.notifications_active,
+                    Colors.red,
+                    tr('push_notifications_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSenderScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('reviews_ratings'),
+                    Icons.star_half,
+                    Colors.amber,
+                    tr('reviews_ratings_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewsAdminScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('analytics'),
+                    Icons.analytics,
+                    Colors.purple,
+                    tr('analytics_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AnalyticsScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('home_sections'),
+                    Icons.view_week,
+                    Colors.teal,
+                    tr('home_sections_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeSectionsAdminScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('force_update'),
+                    Icons.system_update_alt,
+                    Colors.deepPurple,
+                    tr('force_update_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForceUpdateAdminScreen())),
                   ),
                 ],
               ),
             ),
-          );
-        },
+    );
+  }
+
+  Widget _statCard(String value, String label, IconData icon, Color color) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 4),
+            Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionCard(String title, IconData icon, Color color, String subtitle, VoidCallback onTap) {
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Colors.transparent,
+          child: Icon(icon, color: color),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
       ),
     );
   }

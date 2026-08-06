@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.12.0
@@ -41,6 +41,15 @@ dependencies:
   provider: ^6.1.2
   path: ^1.9.0
   flutter_image_compress: ^2.3.0
+  flutter_dotenv: ^5.2.1
+  cached_network_image: ^3.4.1
+  crypto: ^3.0.6
+  flutter_phone_direct_caller: ^2.2.1
+  google_fonts: ^8.2.1
+  firebase_core: ^4.12.1
+  firebase_messaging: ^16.4.3
+  flutter_local_notifications: ^22.2.0
+  package_info_plus: ^8.0.0
 
 
 
@@ -72,6 +81,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+  - .env
   - assets/images/logo.png
   - assets/images/property.jpeg
   - assets/images/vehicle.jpeg

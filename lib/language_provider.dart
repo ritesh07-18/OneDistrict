@@ -22,4 +22,21 @@ class LanguageProvider extends ChangeNotifier {
             _locale.languageCode]?[key] ??
         key;
   }
+
+  /// Translates a key and replaces {placeholder} tokens with the given values.
+  /// Example: trWith('expires_in', {'title': 'X', 'days': '3'})
+  String trWith(String key, Map<String, String> values) {
+    var text = tr(key);
+    values.forEach((k, v) {
+      text = text.replaceAll('{$k}', v);
+    });
+    return text;
+  }
+
+  /// Translates a category name (from categories.dart) into the current language.
+  String trCategory(String name) {
+    return categoryTranslations[
+            _locale.languageCode]?[name] ??
+        name;
+  }
 }

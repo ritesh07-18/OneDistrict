@@ -1,4 +1,4 @@
-package com.example.onedistrict
+package com.onedistrict.india
 
 import io.flutter.embedding.android.FlutterActivity
 

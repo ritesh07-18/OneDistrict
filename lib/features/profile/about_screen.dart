@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('About OneDistrict'),
-        backgroundColor: const Color(0xFF0A2E8A),
+        title: Text(tr('about')),
+        backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -30,9 +33,9 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            const Text(
-              'About Us',
-              style: TextStyle(
+            Text(
+              tr('about_us'),
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight:
                     FontWeight.bold,
@@ -41,9 +44,9 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 10),
 
-            const Text(
-              'OneDistrict is a local marketplace platform in Balrampur District where users can buy, sell and discover services, properties, vehicles and businesses within their district. Our goal is to make local commerce simple, trusted and accessible for everyone.',
-              style: TextStyle(
+            Text(
+              tr('about_body_full'),
+              style: const TextStyle(
                 fontSize: 16,
                 height: 1.5,
               ),
@@ -51,9 +54,9 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            const Text(
-              'Contact Us',
-              style: TextStyle(
+            Text(
+              tr('contact_us'),
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight:
                     FontWeight.bold,
@@ -78,9 +81,9 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            const Text(
-              'Version',
-              style: TextStyle(
+            Text(
+              tr('version'),
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight:
                     FontWeight.bold,
@@ -89,9 +92,9 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 10),
 
-            const Text(
-              'Version 1.0.0',
-              style: TextStyle(
+            Text(
+              tr('version_val'),
+              style: const TextStyle(
                 fontSize: 16,
               ),
             ),

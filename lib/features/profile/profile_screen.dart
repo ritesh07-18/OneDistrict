@@ -9,18 +9,76 @@ import 'terms_screen.dart';
 import 'delete_screen.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
-class ProfileScreen extends StatelessWidget {
+
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String userName = '';
+
+  @override
+  void initState() {
+    super.initState();
+    loadUserName();
+  }
+
+  Future<void> loadUserName() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final data = await Supabase.instance.client
+          .from('profiles')
+          .select('name')
+          .eq('id', user.id)
+          .maybeSingle();
+      final name = data?['name']?.toString().trim() ?? '';
+      if (name.isNotEmpty && mounted) {
+        setState(() { userName = name; });
+      }
+    } catch (_) {}
+  }
+
   Future<void> logout(BuildContext context) async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          lang.tr('logout'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: Text(lang.tr('logout_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              lang.tr('cancel'),
+              style: const TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              lang.tr('logout'),
+              style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
     await Supabase.instance.client.auth.signOut();
 
     if (context.mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
         (route) => false,
       );
     }
@@ -29,238 +87,218 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
-final lang =
-    Provider.of<LanguageProvider>(context);
+    final isAdmin = user?.userMetadata?['is_admin'] == true ||
+        (user?.email ?? '') == '7398500509@onedistrict.app';
+    final lang = Provider.of<LanguageProvider>(context);
+    final displayName = userName.isNotEmpty
+        ? userName
+        : (user?.userMetadata?['name']?.toString().trim().isNotEmpty == true
+            ? user!.userMetadata!['name'].toString()
+            : lang.tr('one_district_user'));
+    final initial = displayName.toString().isNotEmpty ? displayName[0].toUpperCase() : 'U';
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(
-        title: const Text('Profile'),
-        backgroundColor: const Color(0xFF0A2E8A),
-        foregroundColor: Colors.white,
-      ),
-      body: SingleChildScrollView(
-  child: Padding(
-    padding: const EdgeInsets.all(16),
-    child: Column(
-          children: [
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+      backgroundColor: Colors.transparent,
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
               ),
-              child: ListTile(
-                leading: const CircleAvatar(
-                  radius: 25,
-                  child: Icon(Icons.person),
-                ),
-                title: const Text(
-                  'OneDistrict User',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 42,
+                    backgroundColor: Colors.white,
+                    child: Text(
+                      initial,
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF2563EB),
+                      ),
+                    ),
                   ),
-                ),
-                subtitle: Text(
-                  user?.email ?? 'No Email',
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    displayName,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    lang.tr('one_district_member'),
+                    style: const TextStyle(fontSize: 13, color: Colors.white70),
+                  ),
+                ],
               ),
             ),
-
-            const SizedBox(height: 20),
-
-            Align(
-  alignment: Alignment.centerLeft,
-  child: Text(
-  lang.tr('account'),
-    style: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.bold,
-      color: Colors.grey,
-      letterSpacing: 1,
-    ),
-  ),
-),
-
-const SizedBox(height: 10),
-
-Card(
-  child: ListTile(
-    leading: const Icon(Icons.list_alt),
-   title: Text(
-  lang.tr('my_listings'),
-),
-    trailing: const Icon(Icons.arrow_forward_ios),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              const MyListingsScreen(),
-        ),
-      );
-    },
-  ),
-),
-
-if ((user?.email ?? '') ==
-    '7398500509@onedistrict.app')
-  Card(
-    child: ListTile(
-      leading: const Icon(
-        Icons.admin_panel_settings,
-      ),
-     title: Text(
-  lang.tr('admin_panel'),
-
-      ),
-      trailing: const Icon(
-        Icons.arrow_forward_ios,
-      ),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                const AdminScreen(),
           ),
-        );
-      },
-    ),
-  ),
-Card(
-  child: ListTile(
-    leading: const Icon(
-      Icons.delete_forever,
-      color: Colors.red,
-    ),
-   title: Text(
-  lang.tr('delete_account'),
-),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-    ),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              const DeleteAccountScreen(),
-        ),
-      );
-    },
-  ),
-),
-Card(
-  child: ListTile(
-    leading: const Icon(Icons.logout),
-  title: Text(
-  lang.tr('logout'),
-),
-    trailing: const Icon(Icons.arrow_forward_ios),
-    onTap: () => logout(context),
-  ),
-),
-
-const SizedBox(height: 25),
-
- Align(
-  alignment: Alignment.centerLeft,
-  child:Text(
-  lang.tr('information'),
-    style: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.bold,
-      color: Colors.grey,
-      letterSpacing: 1,
-    ),
-  ),
-),
-
-const SizedBox(height: 10),
-
-Card(
-  child: ListTile(
-    leading: const Icon(
-      Icons.info_outline,
-    ),
-   title: Text(
-  lang.tr('about'),
-
-    ),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-    ),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              const AboutScreen(),
-        ),
-      );
-    },
-  ),
-),
-Card(
-  child: ListTile(
-    leading: const Icon(
-      Icons.privacy_tip_outlined,
-    ),
-  title: Text(
-  lang.tr('privacy'),
-
-    ),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-    ),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              const PrivacyPolicyScreen(),
-        ),
-      );
-    },
-  ),
-),
-Card(
-  child: ListTile(
-    leading: const Icon(
-      Icons.description_outlined,
-    ),
-   title: Text(
-  lang.tr('terms'),
-),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-    ),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              const TermsScreen(),
-        ),
-      );
-    },
-  ),
-),
-Card(
-  child: ListTile(
-    leading: const Icon(
-      Icons.email_outlined,
-    ),
-   title: Text(
-  lang.tr('contact'),
-),
-    subtitle: const Text(
-      'ritesh@onedistrict.in',
-    ),
-  ),
-),
-          ],
-        ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _sectionHeader(lang.tr('account')),
+                  const SizedBox(height: 8),
+                  _menuTile(
+                    Icons.list_alt,
+                    const Color(0xFF2563EB),
+                    lang.tr('my_listings'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyListingsScreen()),
+                    ),
+                  ),
+                  if (isAdmin)
+                    _menuTile(
+                      Icons.admin_panel_settings,
+                      const Color(0xFF2563EB),
+                      lang.tr('admin_panel'),
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AdminScreen()),
+                      ),
+                    ),
+                  const SizedBox(height: 24),
+                  _sectionHeader(lang.tr('information')),
+                  const SizedBox(height: 8),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: ExpansionTile(
+                      leading: const Icon(Icons.more_horiz, color: Color(0xFF2563EB)),
+                      title: Text(
+                        lang.tr('more_information'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      childrenPadding: const EdgeInsets.only(bottom: 8),
+                      iconColor: const Color(0xFF2563EB),
+                      collapsedIconColor: const Color(0xFF2563EB),
+                      children: [
+                        _infoTile(Icons.info_outline, Colors.blue, lang.tr('about'), () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AboutScreen()),
+                        )),
+                        _infoTile(Icons.privacy_tip_outlined, Color(0xFF16A34A), lang.tr('privacy'), () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+                        )),
+                        _infoTile(Icons.description_outlined, Colors.orange, lang.tr('terms'), () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const TermsScreen()),
+                        )),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
+                      ),
+                      icon: const Icon(Icons.delete_forever, color: Colors.red, size: 22),
+                      label: Text(
+                        lang.tr('delete_account'),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.red),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.red, width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        backgroundColor: Colors.red.withValues(alpha: 0.05),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () => logout(context),
+                      icon: const Icon(Icons.logout, size: 22),
+                      label: Text(
+                        lang.tr('logout'),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-    ),
+    );
+  }
+
+  Widget _sectionHeader(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
+        color: Colors.blueGrey,
+        letterSpacing: 1.2,
+      ),
+    );
+  }
+
+  Widget _menuTile(IconData icon, Color color, String title, VoidCallback onTap) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        leading: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+        onTap: onTap,
+      ),
+    );
+  }
+
+  Widget _infoTile(IconData icon, Color color, String title, VoidCallback onTap) {
+    return ListTile(
+      leading: Icon(icon, color: color, size: 22),
+      title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+      trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+      dense: true,
+      onTap: onTap,
     );
   }
 }

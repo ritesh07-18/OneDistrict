@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
 import 'login_screen.dart';
 import '../home/home_screen.dart';
+import '../profile/privacy_policy_screen.dart';
+import '../profile/terms_screen.dart';
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -14,8 +19,17 @@ class _SignupScreenState extends State<SignupScreen> {
 final phoneController = TextEditingController();  final passwordController = TextEditingController();
 
   bool loading = false;
+  bool acceptedTerms = false;
 
   Future<void> signUp() async {
+    if (!acceptedTerms) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Provider.of<LanguageProvider>(context, listen: false).tr('accept_terms_error'))),
+        );
+      }
+      return;
+    }
     try {
       setState(() => loading = true);
 
@@ -46,16 +60,26 @@ email:
 }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
     } finally {
-      setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
+  TapGestureRecognizer _tap(Widget screen) => TapGestureRecognizer()
+    ..onTap = () {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    };
+
  @override
 Widget build(BuildContext context) {
+  final tr = Provider.of<LanguageProvider>(context).tr;
   return Scaffold(
     body: Container(
       width: double.infinity,
@@ -64,8 +88,8 @@ Widget build(BuildContext context) {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0A2E8A),
-            Color(0xFF0A2E8A),
+            Color(0xFF2563EB),
+            Color(0xFF2563EB),
           ],
         ),
       ),
@@ -95,9 +119,9 @@ Widget build(BuildContext context) {
                       height: 20,
                     ),
 
-                    const Text(
-                      'Welcome to OneDistrict',
-                      style: TextStyle(
+                    Text(
+                      tr('welcome_to_onedistrict'),
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight:
                             FontWeight.bold,
@@ -113,7 +137,11 @@ Widget build(BuildContext context) {
                           nameController,
                       decoration:
                           InputDecoration(
-                        labelText: 'Name',
+                        labelText: tr('name'),
+                        hintText:
+                            tr('name_hint'),
+                        helperText:
+                            tr('name_helper'),
                         border:
                             OutlineInputBorder(
                           borderRadius:
@@ -135,7 +163,9 @@ Widget build(BuildContext context) {
       TextInputType.phone,
   decoration:
       InputDecoration(
-    labelText: 'Phone Number',
+    labelText: tr('phone_number'),
+    hintText: tr('phone_hint'),
+    helperText: tr('enter_valid_phone'),
                         border:
                             OutlineInputBorder(
                           borderRadius:
@@ -157,7 +187,11 @@ Widget build(BuildContext context) {
                       decoration:
                           InputDecoration(
                         labelText:
-                            'Password',
+                            tr('password'),
+                        hintText:
+                            tr('password_signup_hint'),
+                        helperText:
+                            tr('password_signup_helper'),
                         border:
                             OutlineInputBorder(
                           borderRadius:
@@ -170,6 +204,66 @@ Widget build(BuildContext context) {
 
                     const SizedBox(
                       height: 24,
+                    ),
+
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox(
+                          value: acceptedTerms,
+                          onChanged: (value) {
+                            setState(() => acceptedTerms = value ?? false);
+                          },
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() => acceptedTerms = !acceptedTerms);
+                              },
+                              child: RichText(
+                                text: TextSpan(
+                                  style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                                  children: [
+                                    TextSpan(
+                                      text: tr('accept_terms_prefix'),
+                                    ),
+                                    const TextSpan(text: ' '),
+                                    TextSpan(
+                                      text: tr('privacy'),
+                                      style: const TextStyle(
+                                        color: Color(0xFF2563EB),
+                                        fontWeight: FontWeight.w600,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                      recognizer: _tap(PrivacyPolicyScreen()),
+                                    ),
+                                    const TextSpan(text: ' '),
+                                    TextSpan(
+                                      text: tr('accept_terms_and'),
+                                    ),
+                                    const TextSpan(text: ' '),
+                                    TextSpan(
+                                      text: tr('terms'),
+                                      style: const TextStyle(
+                                        color: Color(0xFF2563EB),
+                                        fontWeight: FontWeight.w600,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                      recognizer: _tap(TermsScreen()),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(
+                      height: 16,
                     ),
 
                     SizedBox(
@@ -185,7 +279,7 @@ Widget build(BuildContext context) {
                             ElevatedButton.styleFrom(
                           backgroundColor:
                               const Color(
-                            0xFF0A2E8A,
+                            0xFF2563EB,
                           ),
                           foregroundColor:
                               Colors.white,
@@ -195,8 +289,8 @@ Widget build(BuildContext context) {
                                 color:
                                     Colors.white,
                               )
-                            : const Text(
-                                'Create Account',
+                            : Text(
+                                tr('create_account'),
                               ),
                       ),
                     ),
@@ -215,8 +309,8 @@ Widget build(BuildContext context) {
                           ),
                         );
                       },
-                      child: const Text(
-                        'Already a user? Login',
+                      child: Text(
+                        tr('already_user'),
                       ),
                     ),
                   ],
