@@ -3,11 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:app_links/app_links.dart';
 import 'core/services/fcm_service.dart';
 import 'core/services/update_service.dart';
 import 'features/update/force_update_screen.dart';
-import 'features/listings/listing_details_screen.dart';
 import 'supabase_config.dart';
 import 'features/splash/splash_screen.dart';
 import 'package:provider/provider.dart';
@@ -16,10 +14,6 @@ import 'auth_provider.dart';
 import 'core/widgets/app_background.dart';
 import 'core/services/notification_service_app.dart';
 import 'core/services/auto_notification_service.dart';
-
-/// Global navigator so deep links (shared listing links) can open screens
-/// from anywhere, including before the app finishes starting up.
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,11 +34,10 @@ Future<void> main() async {
     ),
   );
 
-  // Defer Firebase/FCM setup and deep-link listening until after the first
-  // frame so the splash renders immediately.
+  // Defer Firebase/FCM setup until after the first frame so the splash
+  // renders immediately instead of waiting on native init + permission prompts.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _initFirebaseNotifications();
-    _initDeepLinks();
   });
 }
 
@@ -62,64 +55,6 @@ Future<void> _initFirebaseNotifications() async {
   } catch (e) {
     debugPrint('Auto-notification scheduling failed: $e');
   }
-}
-
-void _initDeepLinks() {
-  final appLinks = AppLinks();
-  try {
-    appLinks.getInitialLink().then((initial) {
-      if (initial != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _openDeepLink(initial);
-        });
-      }
-    });
-    appLinks.uriLinkStream.listen(_openDeepLink);
-  } catch (e) {
-    debugPrint('Deeplink init failed: $e');
-  }
-}
-
-Future<void> _openDeepLink(Uri uri) async {
-  final id = _listingIdFromUri(uri);
-  if (id == null) return;
-  final navigator = navigatorKey.currentState;
-  if (navigator == null) return;
-  try {
-    final data = await Supabase.instance.client
-        .from('listings')
-        .select()
-        .eq('id', id)
-        .maybeSingle();
-    if (data == null) return;
-    navigator.push(
-      MaterialPageRoute(
-        builder: (_) => ListingDetailsScreen(listing: data),
-      ),
-    );
-  } catch (e) {
-    debugPrint('Deeplink open failed: $e');
-  }
-}
-
-/// Extracts the numeric listing id from either supported share-link form:
-///   `https://onedistrict.in/l/<id>`   (App Link -> Play Store if not installed)
-///   `onedistrict://listing/<id>`      (custom scheme fallback)
-String? _listingIdFromUri(Uri uri) {
-  if (uri.scheme == 'https' &&
-      uri.host == 'onedistrict.in' &&
-      uri.path.startsWith('/l/')) {
-    final parts = uri.path.split('/');
-    if (parts.length >= 3 && parts[2].isNotEmpty) {
-      return int.tryParse(parts[2])?.toString();
-    }
-  }
-  if (uri.scheme == 'onedistrict' &&
-      uri.host == 'listing' &&
-      uri.pathSegments.isNotEmpty) {
-    return int.tryParse(uri.pathSegments.first)?.toString();
-  }
-  return null;
 }
 
 class NotificationListenerWrapper extends StatefulWidget {
@@ -231,7 +166,6 @@ class OneDistrictApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'OneDistrict',
-          navigatorKey: navigatorKey,
           locale: lang.locale,
           supportedLocales: const [
             Locale('en'),

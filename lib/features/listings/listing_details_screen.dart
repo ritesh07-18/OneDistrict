@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/utils/image_utils.dart';
@@ -99,38 +98,6 @@ class _ListingDetailsScreenState
       listingType: widget.listing['type']?.toString() ?? '',
       eventType: 'whatsapp',
     );
-  }
-
-  String get shareLink =>
-      'https://onedistrict.in/l/${widget.listing['id']}';
-
-  Future<void> shareListing() async {
-    final title = widget.listing['title']?.toString() ?? '';
-    final location = widget.listing['location']?.toString() ?? '';
-    final price = (widget.listing['price']?.toString() ?? '').trim();
-    final subject = title.isNotEmpty ? title : 'OneDistrict Listing';
-
-    final text = StringBuffer()
-      ..writeln('$title - OneDistrict')
-      ..writeln(location.isNotEmpty ? location : '')
-      ..writeln(price.isNotEmpty && !_priceExclusion.hasMatch(price)
-          ? price
-          : '')
-      ..writeln()
-      ..writeln(shareLink);
-    try {
-      await Share.share(
-        text.toString().trim(),
-        subject: subject,
-      );
-    } catch (e) {
-      debugPrint('Share failed: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('share_failed'))),
-        );
-      }
-    }
   }
 
   Map<String, dynamic>? myReview() {
@@ -280,13 +247,6 @@ class _ListingDetailsScreenState
         title: Text(widget.listing['title'] ?? tr('listing')),
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share),
-            tooltip: tr('share'),
-            onPressed: shareListing,
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
