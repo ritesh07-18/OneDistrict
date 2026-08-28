@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/utils/image_utils.dart';
 import '../../core/services/image_deduplication_service.dart';
+import '../../core/services/image_compression_service.dart';
 import '../../core/cache/cache_service.dart';
 import '../../core/constants/categories.dart';
 import '../categories/category_picker_screen.dart';
@@ -32,8 +33,9 @@ class _EditListingScreenState extends State<EditListingScreen> {
   String selectedCategory = '';
   bool isOtherCategory = false;
   String selectedDistrict = 'Balrampur';
-  File? selectedImage;
-  String? _oldImageUrl;
+  List<String> _existingImages = [];
+  List<File> _newImages = [];
+  static const int _maxImages = 3;
 
   static const _districts = ['Balrampur', 'Tulsipur', 'Utraula', 'Pachperwa'];
 
@@ -75,7 +77,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
     }
     final district = widget.listing['district']?.toString() ?? '';
     selectedDistrict = _districts.contains(district) ? district : 'Balrampur';
-    _oldImageUrl = widget.listing['image_url'];
+    _existingImages = parseImageUrls(widget.listing['image_url']);
   }
 
   Future<void> pickImage() async {
@@ -103,38 +105,58 @@ class _EditListingScreenState extends State<EditListingScreen> {
       return;
     }
 
-    setState(() { selectedImage = file; });
+    if (_existingImages.length + _newImages.length >= _maxImages) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Provider.of<LanguageProvider>(context).trWith('max_images_reached', {'count': '$_maxImages'}))),
+        );
+      }
+      return;
+    }
+    final compressedFile = await ImageCompressionService.compress(file);
+    setState(() { _newImages = [..._newImages, compressedFile]; });
   }
 
-  Future<void> _deleteOldImage() async {
-    if (_oldImageUrl == null || _oldImageUrl!.isEmpty) return;
+  Future<String?> uploadImages() async {
+    // Upload any newly added local files.
+    final newUrls = <String>[];
+    for (final img in _newImages) {
+      try {
+        final url = await ImageDeduplicationService.uploadImage(img);
+        if (url != null && url.isNotEmpty) newUrls.add(url);
+      } catch (_) {}
+    }
+    return [..._existingImages, ...newUrls].join(',');
+  }
+
+  Future<void> _deleteRemovedImages() async {
+    await _deleteFiles(_removedExisting);
+  }
+
+  Future<void> _deleteFiles(List<String> urls) async {
+    if (urls.isEmpty) return;
     try {
-      final parts = _oldImageUrl!.split('/');
-      final fileName = parts.last;
-      if (fileName.isNotEmpty) {
-        await Supabase.instance.client.storage.from('listings').remove([fileName]);
+      final files = urls
+          .map((u) => u.split('/').last)
+          .where((f) => f.isNotEmpty)
+          .toList();
+      if (files.isNotEmpty) {
+        await Supabase.instance.client.storage.from('listings').remove(files);
       }
     } catch (_) {}
   }
 
-  Future<String?> uploadImage() async {
-    if (selectedImage == null) return widget.listing['image_url'];
-
-    try {
-      final newUrl = await ImageDeduplicationService.uploadImage(selectedImage!);
-      if (newUrl != null && _oldImageUrl != null && _oldImageUrl != newUrl) {
-        await _deleteOldImage();
-      }
-      return newUrl ?? widget.listing['image_url'];
-    } catch (e) {
-      return widget.listing['image_url'];
-    }
+  List<String> get _removedExisting {
+    // The list of URLs that existed originally but are no longer in
+    // _existingImages (i.e. the user removed them).
+    final original = parseImageUrls(widget.listing['image_url']);
+    return original.where((u) => !_existingImages.contains(u)).toList();
   }
 
   Future<void> updateListing() async {
     try {
       setState(() { loading = true; });
-      final imageUrl = await uploadImage();
+      final imageUrl = await uploadImages();
       final category = isOtherCategory
           ? customCategoryController.text.trim()
           : selectedCategory;
@@ -158,6 +180,9 @@ class _EditListingScreenState extends State<EditListingScreen> {
         'price': priceController.text.trim(),
         'image_url': imageUrl,
       }).eq('id', widget.listing['id']);
+
+      // Clean up any images the user removed from storage.
+      await _deleteRemovedImages();
 
       CacheService.invalidateByPrefix('category_');
       CacheService.invalidate('search_all');
@@ -189,6 +214,9 @@ class _EditListingScreenState extends State<EditListingScreen> {
     super.dispose();
   }
 
+  String Function(String, Map<String, String>) get trWith =>
+      Provider.of<LanguageProvider>(context).trWith;
+
   @override
   Widget build(BuildContext context) {
     final tr = Provider.of<LanguageProvider>(context).tr;
@@ -203,39 +231,100 @@ class _EditListingScreenState extends State<EditListingScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            GestureDetector(
-              onTap: pickImage,
-              child: Container(
-                height: 200,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade400),
-                ),
-                child: selectedImage != null
-                    ? ClipRRect(
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              children: [
+                ..._existingImages.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.file(selectedImage!, fit: BoxFit.cover),
-                      )
-                    : widget.listing['image_url'] != null && widget.listing['image_url'].toString().isNotEmpty
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: CachedNetworkImage(
-                              imageUrl: thumbnailUrl(widget.listing['image_url']),
-                              fit: BoxFit.cover,
-                              placeholder: (context, _) => const Center(child: CircularProgressIndicator()),
-                              errorWidget: (context, _, _) => const Center(child: Icon(Icons.image)),
+                        child: CachedNetworkImage(
+                          imageUrl: thumbnailUrl(_existingImages[index]),
+                          fit: BoxFit.cover,
+                          placeholder: (context, _) => const Center(child: CircularProgressIndicator()),
+                          errorWidget: (context, _, _) => const Center(child: Icon(Icons.image)),
+                        ),
+                      ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: GestureDetector(
+                          onTap: () => setState(() {
+                            _existingImages = [..._existingImages]..removeAt(index);
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.black54,
+                              shape: BoxShape.circle,
                             ),
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.add_a_photo, size: 40),
-                              const SizedBox(height: 8),
-                              Text(tr('tap_change_image')),
-                            ],
+                            child: const Icon(Icons.close, color: Colors.white, size: 14),
                           ),
-              ),
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+                ..._newImages.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.file(_newImages[index], fit: BoxFit.cover),
+                      ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: GestureDetector(
+                          onTap: () => setState(() {
+                            _newImages = [..._newImages]..removeAt(index);
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.black54,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.close, color: Colors.white, size: 14),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+                if (_existingImages.length + _newImages.length < _maxImages)
+                  GestureDetector(
+                    onTap: loading ? null : pickImage,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade400),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.add_a_photo, size: 32),
+                          const SizedBox(height: 6),
+                          Text(tr('add_photo'), style: const TextStyle(fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              trWith('max_images_hint', {'count': '$_maxImages'}),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 16),
             InkWell(

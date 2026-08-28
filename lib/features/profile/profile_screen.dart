@@ -164,6 +164,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       MaterialPageRoute(builder: (_) => const MyListingsScreen()),
                     ),
                   ),
+                  _menuTile(
+                    Icons.language,
+                    const Color(0xFF7C3AED),
+                    lang.tr('language'),
+                    () => _showLanguagePicker(context),
+                  ),
                   if (isAdmin)
                     _menuTile(
                       Icons.admin_panel_settings,
@@ -206,31 +212,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           context,
                           MaterialPageRoute(builder: (_) => const TermsScreen()),
                         )),
+                        _infoTile(Icons.support_agent, const Color(0xFF0EA5E9), lang.tr('contact'), () => _showContactDialog(context)),
+                        ListTile(
+                          leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF64748B)),
+                          title: Text(
+                            lang.tr('version'),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                          ),
+                          trailing: Text(
+                            lang.tr('version_val').replaceFirst('${lang.tr('version')} ', ''),
+                            style: const TextStyle(color: Colors.grey, fontSize: 13),
+                          ),
+                          dense: true,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.delete_forever, color: Colors.red),
+                          title: Text(
+                            lang.tr('delete_account'),
+                            style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+                          dense: true,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
-                      ),
-                      icon: const Icon(Icons.delete_forever, color: Colors.red, size: 22),
-                      label: Text(
-                        lang.tr('delete_account'),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.red),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.red, width: 1.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        backgroundColor: Colors.red.withValues(alpha: 0.05),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -252,6 +264,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showLanguagePicker(BuildContext context) async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
+    final currentLang = Provider.of<LanguageProvider>(context, listen: false);
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          lang.tr('language'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, 'en'),
+            child: Row(
+              children: [
+                if (lang.locale.languageCode == 'en')
+                  const Icon(Icons.check, color: Color(0xFF2563EB), size: 20),
+                const SizedBox(width: 8),
+                Text(lang.tr('english')),
+              ],
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, 'hi'),
+            child: Row(
+              children: [
+                if (lang.locale.languageCode == 'hi')
+                  const Icon(Icons.check, color: Color(0xFF2563EB), size: 20),
+                const SizedBox(width: 8),
+                Text(lang.tr('hindi')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (selected == null || !mounted) return;
+    if (currentLang.locale.languageCode != selected) {
+      currentLang.toggleLanguage();
+    }
+  }
+
+  Future<void> _showContactDialog(BuildContext context) async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          lang.tr('contact'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.email, color: Color(0xFF2563EB)),
+              title: Text('ritesh@onedistrict.in'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.phone, color: Color(0xFF2563EB)),
+              title: Text('+91 7398500509'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(lang.tr('cancel')),
           ),
         ],
       ),

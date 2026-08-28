@@ -6,8 +6,8 @@ import '../../language_provider.dart';
 import '../../core/services/update_service.dart';
 
 /// Full-screen, non-dismissable screen shown while the installed app version
-/// is below the minimum supported version (or the admin has forced an update).
-/// The only way out is tapping "Update Now", which opens the store.
+/// is out of date. The only way out is tapping "Update Now", which sends the
+/// user straight to the OneDistrict page on the Play Store.
 class ForceUpdateScreen extends StatefulWidget {
   const ForceUpdateScreen({super.key, required this.info});
 
@@ -20,15 +20,19 @@ class ForceUpdateScreen extends StatefulWidget {
 class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
   bool _opening = false;
 
+  static const String _playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.onedistrict.india';
+
   Future<void> _openStore() async {
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
-    final url = widget.info.updateUrl.trim();
-    if (url.isEmpty || !UpdateService.isSafeStoreUrl(url)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('no_update_link'))),
-      );
-      return;
-    }
+    // Always go straight to the OneDistrict Play Store page. Fall back to the
+    // admin-configured update URL only if the store link is unavailable.
+    final configured = widget.info.updateUrl.trim();
+    final url = (configured.isNotEmpty && UpdateService.isSafeStoreUrl(configured)
+            ? configured
+            : _playStoreUrl)
+        .trim();
+
     setState(() => _opening = true);
     try {
       final ok = await launchUrl(

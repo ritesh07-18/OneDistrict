@@ -3,14 +3,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Result of a version check against the remote `app_updates` config.
-enum UpdateStatus { none, optional, force }
+enum UpdateStatus { none, force }
 
 class UpdateInfo {
   const UpdateInfo({
     required this.installedVersion,
     required this.latestVersion,
-    required this.minVersion,
-    required this.forceUpdate,
     required this.updateUrl,
     required this.titleEn,
     required this.titleHi,
@@ -21,8 +19,6 @@ class UpdateInfo {
   const UpdateInfo.defaults()
       : installedVersion = '1.0.0',
         latestVersion = '1.0.0',
-        minVersion = '1.0.0',
-        forceUpdate = false,
         updateUrl = '',
         titleEn = 'New update available',
         titleHi = '\u0928\u092F\u093E \u0905\u092A\u0921\u0947\u091F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u0948',
@@ -33,8 +29,6 @@ class UpdateInfo {
       UpdateInfo(
         installedVersion: installed,
         latestVersion: map['latest_version']?.toString() ?? '1.0.0',
-        minVersion: map['min_version']?.toString() ?? '1.0.0',
-        forceUpdate: map['force_update'] == true,
         updateUrl: map['update_url']?.toString() ?? '',
         titleEn: map['title_en']?.toString() ?? 'New update available',
         titleHi:
@@ -45,8 +39,6 @@ class UpdateInfo {
 
   final String installedVersion;
   final String latestVersion;
-  final String minVersion;
-  final bool forceUpdate;
   final String updateUrl;
   final String titleEn;
   final String titleHi;
@@ -63,10 +55,10 @@ class UpdateResult {
 
 class UpdateService {
   /// Compares the installed app version against the `app_updates` config row
-  /// stored in Supabase:
-  ///   * installed >= latest_version           -> no update
-  ///   * force_update or installed < min_version -> forced update
-  ///   * otherwise                             -> optional update
+  /// stored in Supabase. Whenever a newer version is published to the store,
+  /// the update is forced so users cannot keep using an outdated app:
+  ///   * installed >= latest_version          -> no update
+  ///   * installed <  latest_version          -> forced update
   /// Any network / table error is swallowed so the app never blocks on a
   /// broken update check.
   static Future<UpdateResult> checkForUpdate() async {
@@ -94,11 +86,7 @@ class UpdateService {
         return UpdateResult(UpdateStatus.none, info);
       }
 
-      if (info.forceUpdate || _compareVersions(installed, info.minVersion) < 0) {
-        return UpdateResult(UpdateStatus.force, info);
-      }
-
-      return UpdateResult(UpdateStatus.optional, info);
+      return UpdateResult(UpdateStatus.force, info);
     } catch (e) {
       debugPrint('Update check failed: $e');
       return const UpdateResult(UpdateStatus.none, UpdateInfo.defaults());

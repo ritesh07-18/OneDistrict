@@ -18,7 +18,6 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   List<dynamic> listings = [];
   bool loading = true;
   bool error = false;
-  int? _renewingId;
   bool _expiryNotified = false;
 
   String tr(String key) => Provider.of<LanguageProvider>(context).tr(key);
@@ -79,33 +78,9 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             'days': '$days',
           })),
           duration: const Duration(seconds: 8),
-          action: SnackBarAction(label: tr('renew'), onPressed: () => renewListing(listing)),
         ),
       );
     });
-  }
-
-  Future<void> renewListing(dynamic listing) async {
-    setState(() => _renewingId = listing['id']);
-    try {
-      final result = await Supabase.instance.client.rpc('renew_listing', params: {
-        'listing_id': listing['id'],
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result == true
-              ? tr('renewed_30')
-              : tr('could_not_renew'))),
-        );
-      }
-      if (result == true) loadListings(silent: true);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _renewingId = null);
-    }
   }
 
   Widget _expiryInfo(dynamic listing) {
@@ -270,23 +245,6 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                           child: Row(
                             children: [
                               Expanded(child: _expiryInfo(listing)),
-                              if (_renewingId == listing['id'])
-                                const SizedBox(
-                                  width: 28,
-                                  height: 28,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(4),
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  ),
-                                )
-                              else
-                                IconButton(
-                                  icon: const Icon(Icons.refresh, color: Color(0xFF2563EB), size: 22),
-                                  tooltip: tr('renew'),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                                  onPressed: () => renewListing(listing),
-                                ),
                             ],
                           ),
                         ),

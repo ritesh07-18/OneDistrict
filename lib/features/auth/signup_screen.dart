@@ -20,6 +20,7 @@ final phoneController = TextEditingController();  final passwordController = Tex
 
   bool loading = false;
   bool acceptedTerms = false;
+  bool _obscureSignupPass = true;
 
   Future<void> signUp() async {
     if (!acceptedTerms) {
@@ -183,7 +184,7 @@ Widget build(BuildContext context) {
                     TextField(
                       controller:
                           passwordController,
-                      obscureText: true,
+                      obscureText: _obscureSignupPass,
                       decoration:
                           InputDecoration(
                         labelText:
@@ -198,6 +199,10 @@ Widget build(BuildContext context) {
                               BorderRadius.circular(
                             12,
                           ),
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscureSignupPass ? Icons.visibility_off : Icons.visibility),
+                          onPressed: () => setState(() => _obscureSignupPass = !_obscureSignupPass),
                         ),
                       ),
                     ),

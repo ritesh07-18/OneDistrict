@@ -17,6 +17,7 @@ final phoneController = TextEditingController();
   final passwordController = TextEditingController();
 
   bool loading = false;
+  bool _obscureLoginPass = true;
 
   @override
   void dispose() {
@@ -25,7 +26,7 @@ final phoneController = TextEditingController();
     super.dispose();
   }
 
-  Future<void> login() 
+  Future<void> login()
   async {
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     if (!RegExp(r'^[0-9]{10}$')
@@ -145,30 +146,25 @@ Widget build(BuildContext context) {
     ),
 
     TextField(
-      controller:
-          passwordController,
-      obscureText: true,
-      decoration:
-          InputDecoration(
-        labelText:
-            tr('password'),
-        hintText:
-            tr('password_hint'),
-        helperText:
-            tr('password_helper'),
-        border:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(
-            12,
-          ),
+      controller: passwordController,
+      obscureText: _obscureLoginPass,
+      decoration: InputDecoration(
+        labelText: tr('password'),
+        hintText: tr('password_hint'),
+        helperText: tr('password_helper'),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        suffixIcon: IconButton(
+          icon: Icon(_obscureLoginPass ? Icons.visibility_off : Icons.visibility),
+          onPressed: () => setState(() => _obscureLoginPass = !_obscureLoginPass),
         ),
       ),
     ),
 
-    const SizedBox(
-      height: 24,
-    ),
+    const SizedBox(height: 8),
+
+    const SizedBox(height: 16),
 
     SizedBox(
       width:
@@ -211,7 +207,7 @@ Widget build(BuildContext context) {
         );
       },
       child: Text(
-        tr('dont_have_account'),
+        tr('create_account'),
       ),
     ),
   ],

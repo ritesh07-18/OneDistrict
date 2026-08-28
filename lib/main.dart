@@ -3,10 +3,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:app_links/app_links.dart';
 import 'core/services/fcm_service.dart';
 import 'core/services/update_service.dart';
 import 'features/update/force_update_screen.dart';
-import 'features/update/update_dialog.dart';
+import 'features/listings/listing_details_screen.dart';
 import 'supabase_config.dart';
 import 'features/splash/splash_screen.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +15,11 @@ import 'language_provider.dart';
 import 'auth_provider.dart';
 import 'core/widgets/app_background.dart';
 import 'core/services/notification_service_app.dart';
+import 'core/services/auto_notification_service.dart';
+
+/// Global navigator so deep links (shared listing links) can open screens
+/// from anywhere, including before the app finishes starting up.
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,10 +40,11 @@ Future<void> main() async {
     ),
   );
 
-  // Defer Firebase/FCM setup until after the first frame so the splash
-  // renders immediately instead of waiting on native init + permission prompts.
+  // Defer Firebase/FCM setup and deep-link listening until after the first
+  // frame so the splash renders immediately.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _initFirebaseNotifications();
+    _initDeepLinks();
   });
 }
 
@@ -48,6 +55,71 @@ Future<void> _initFirebaseNotifications() async {
   } catch (e) {
     debugPrint('Firebase/FCM init failed: $e');
   }
+
+  // Schedule local daily notifications as a fallback for server-side push.
+  try {
+    await AutoNotificationService.scheduleDaily();
+  } catch (e) {
+    debugPrint('Auto-notification scheduling failed: $e');
+  }
+}
+
+void _initDeepLinks() {
+  final appLinks = AppLinks();
+  try {
+    appLinks.getInitialLink().then((initial) {
+      if (initial != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openDeepLink(initial);
+        });
+      }
+    });
+    appLinks.uriLinkStream.listen(_openDeepLink);
+  } catch (e) {
+    debugPrint('Deeplink init failed: $e');
+  }
+}
+
+Future<void> _openDeepLink(Uri uri) async {
+  final id = _listingIdFromUri(uri);
+  if (id == null) return;
+  final navigator = navigatorKey.currentState;
+  if (navigator == null) return;
+  try {
+    final data = await Supabase.instance.client
+        .from('listings')
+        .select()
+        .eq('id', id)
+        .maybeSingle();
+    if (data == null) return;
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => ListingDetailsScreen(listing: data),
+      ),
+    );
+  } catch (e) {
+    debugPrint('Deeplink open failed: $e');
+  }
+}
+
+/// Extracts the numeric listing id from either supported share-link form:
+///   `https://onedistrict.in/l/<id>`   (App Link -> Play Store if not installed)
+///   `onedistrict://listing/<id>`      (custom scheme fallback)
+String? _listingIdFromUri(Uri uri) {
+  if (uri.scheme == 'https' &&
+      uri.host == 'onedistrict.in' &&
+      uri.path.startsWith('/l/')) {
+    final parts = uri.path.split('/');
+    if (parts.length >= 3 && parts[2].isNotEmpty) {
+      return int.tryParse(parts[2])?.toString();
+    }
+  }
+  if (uri.scheme == 'onedistrict' &&
+      uri.host == 'listing' &&
+      uri.pathSegments.isNotEmpty) {
+    return int.tryParse(uri.pathSegments.first)?.toString();
+  }
+  return null;
 }
 
 class NotificationListenerWrapper extends StatefulWidget {
@@ -78,9 +150,10 @@ class _NotificationListenerWrapperState extends State<NotificationListenerWrappe
 }
 
 /// Checks for app updates on startup and every time the app returns to the
-/// foreground. If an update is forced (min version / force flag in the
-/// Supabase `app_updates` table), the whole app is replaced with a blocking
-/// update screen. Optional updates are shown once per session as a dialog.
+/// foreground. Whenever a newer version is available on the store, a blocking
+/// update screen is shown as an overlay ON TOP of the whole app. The app
+/// (including the auth session and navigator) stays mounted underneath, so the
+/// user is never logged out — they just can't use the app until they update.
 class ForceUpdateGate extends StatefulWidget {
   final Widget child;
   const ForceUpdateGate({super.key, required this.child});
@@ -92,7 +165,6 @@ class ForceUpdateGate extends StatefulWidget {
 class _ForceUpdateGateState extends State<ForceUpdateGate>
     with WidgetsBindingObserver {
   bool _forceBlocked = false;
-  bool _optionalShown = false;
   UpdateInfo? _blockedInfo;
 
   @override
@@ -135,19 +207,17 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
         _blockedInfo = null;
       });
     }
-
-    if (result.status == UpdateStatus.optional && !_optionalShown) {
-      _optionalShown = true;
-      showUpdateDialog(context, result.info);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_forceBlocked && _blockedInfo != null) {
-      return ForceUpdateScreen(info: _blockedInfo!);
-    }
-    return widget.child;
+    return Stack(
+      children: [
+        widget.child,
+        if (_forceBlocked && _blockedInfo != null)
+          ForceUpdateScreen(info: _blockedInfo!),
+      ],
+    );
   }
 }
 
@@ -161,6 +231,7 @@ class OneDistrictApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'OneDistrict',
+          navigatorKey: navigatorKey,
           locale: lang.locale,
           supportedLocales: const [
             Locale('en'),
@@ -185,11 +256,10 @@ class OneDistrictApp extends StatelessWidget {
             scaffoldBackgroundColor: Colors.transparent,
           ),
           themeMode: ThemeMode.system,
-          builder: (context, child) =>
-              AppBackground(child: child ?? const SizedBox.shrink()),
-          home: ForceUpdateGate(
-            child: NotificationListenerWrapper(child: const SplashScreen()),
+          builder: (context, child) => ForceUpdateGate(
+            child: AppBackground(child: child ?? const SizedBox.shrink()),
           ),
+          home: NotificationListenerWrapper(child: const SplashScreen()),
         );
       },
     );

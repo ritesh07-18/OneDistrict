@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/utils/image_utils.dart';
 import '../../core/services/review_service.dart';
+import '../../core/services/contact_event_service.dart';
 import '../../core/widgets/image_placeholder.dart';
 
 class ListingDetailsScreen extends StatefulWidget {
@@ -79,11 +82,55 @@ class _ListingDetailsScreenState
       return;
     }
     await FlutterPhoneDirectCaller.callNumber(phone);
+    ContactEventService.logEvent(
+      listingId: widget.listing['id']?.toString() ?? '',
+      listingTitle: widget.listing['title']?.toString() ?? '',
+      listingType: widget.listing['type']?.toString() ?? '',
+      eventType: 'call',
+    );
   }
 
   Future<void> openWhatsApp(String phone) async {
     final Uri uri = Uri.parse('https://wa.me/$phone');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+    ContactEventService.logEvent(
+      listingId: widget.listing['id']?.toString() ?? '',
+      listingTitle: widget.listing['title']?.toString() ?? '',
+      listingType: widget.listing['type']?.toString() ?? '',
+      eventType: 'whatsapp',
+    );
+  }
+
+  String get shareLink =>
+      'https://onedistrict.in/l/${widget.listing['id']}';
+
+  Future<void> shareListing() async {
+    final title = widget.listing['title']?.toString() ?? '';
+    final location = widget.listing['location']?.toString() ?? '';
+    final price = (widget.listing['price']?.toString() ?? '').trim();
+    final subject = title.isNotEmpty ? title : 'OneDistrict Listing';
+
+    final text = StringBuffer()
+      ..writeln('$title - OneDistrict')
+      ..writeln(location.isNotEmpty ? location : '')
+      ..writeln(price.isNotEmpty && !_priceExclusion.hasMatch(price)
+          ? price
+          : '')
+      ..writeln()
+      ..writeln(shareLink);
+    try {
+      await Share.share(
+        text.toString().trim(),
+        subject: subject,
+      );
+    } catch (e) {
+      debugPrint('Share failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('share_failed'))),
+        );
+      }
+    }
   }
 
   Map<String, dynamic>? myReview() {
@@ -225,8 +272,7 @@ class _ListingDetailsScreenState
     final price = hasPrice
         ? (rawPrice.startsWith('\u20B9') ? rawPrice : '\u20B9$rawPrice')
         : '';
-    final hasImage = widget.listing['image_url'] != null &&
-        widget.listing['image_url'].toString().isNotEmpty;
+    final images = parseImageUrls(widget.listing['image_url']);
 
     return Scaffold(
         backgroundColor: Colors.transparent,
@@ -234,33 +280,34 @@ class _ListingDetailsScreenState
         title: Text(widget.listing['title'] ?? tr('listing')),
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            tooltip: tr('share'),
+            onPressed: shareListing,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (hasImage)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: SizedBox(
-                  height: 250,
-                  child: InteractiveViewer(
-                    minScale: 1,
-                    maxScale: 4,
-                    child: CachedNetworkImage(
-                      imageUrl: detailImageUrl(widget.listing['image_url']),
-                      fit: BoxFit.contain,
-                      placeholder: (_, _) => const ImagePlaceholder(icon: Icons.image_outlined),
-                      errorWidget: (context, _, _) => Container(
-                        color: Colors.grey[200],
-                        child: const Center(child: Icon(Icons.image, color: Colors.grey)),
-                      ),
-                    ),
+            if (images.isNotEmpty)
+              Container(
+                height: 250,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: _ListingImageCarousel(
+                    images: images,
+                    infinite: images.length > 1,
                   ),
                 ),
               ),
-            if (hasImage) const SizedBox(height: 16),
+            if (images.isNotEmpty) const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: _cardStyle(),
@@ -580,6 +627,128 @@ class _ListingDetailsScreenState
             style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurface),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Auto-rolling image carousel for a listing's detail view.
+///
+/// When there is more than one image the carousel loops infinitely (swipeable
+/// and auto-advancing); a single image is shown statically.
+class _ListingImageCarousel extends StatefulWidget {
+  const _ListingImageCarousel({required this.images, required this.infinite});
+
+  final List<String> images;
+  final bool infinite;
+
+  @override
+  State<_ListingImageCarousel> createState() => _ListingImageCarouselState();
+}
+
+class _ListingImageCarouselState extends State<_ListingImageCarousel> {
+  static const int _loopBase = 50000;
+  late final PageController _controller;
+  Timer? _timer;
+  int _current = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.infinite) {
+      _controller = PageController(initialPage: _loopBase * widget.images.length);
+      _startTimer();
+    } else {
+      _controller = PageController();
+    }
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (!widget.infinite || widget.images.length <= 1) return;
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!_controller.hasClients) return;
+      _controller.nextPage(
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final images = widget.images;
+    final controller = _controller;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          controller: controller,
+          itemCount: widget.infinite
+              ? _loopBase * 2 * images.length
+              : images.length,
+          onPageChanged: (page) {
+            _current = page % images.length;
+            if (mounted) setState(() {});
+          },
+          itemBuilder: (context, index) {
+            final imageIndex = index % images.length;
+            return CachedNetworkImage(
+              imageUrl: detailImageUrl(images[imageIndex]),
+              fit: BoxFit.contain,
+              placeholder: (_, _) =>
+                  const ImagePlaceholder(icon: Icons.image_outlined),
+              errorWidget: (context, _, _) => Container(
+                color: Colors.grey[200],
+                child: const Center(child: Icon(Icons.image, color: Colors.grey)),
+              ),
+            );
+          },
+        ),
+        if (widget.infinite && images.length > 1)
+          Positioned(
+            bottom: 8,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < images.length; i++)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i == _current ? Colors.white : Colors.white54,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (widget.infinite && images.length > 1)
+          Positioned(
+            top: 8,
+            right: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${(_current % images.length) + 1}/${images.length}',
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+              ),
+            ),
+          ),
       ],
     );
   }

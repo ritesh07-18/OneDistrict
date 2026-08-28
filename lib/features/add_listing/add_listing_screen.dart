@@ -35,7 +35,8 @@ class _AddListingScreenState extends State<AddListingScreen> {
   bool isOtherCategory = false;
   String selectedDistrict = 'Balrampur';
   bool loading = false;
-  File? selectedImage;
+  List<File> selectedImages = [];
+  static const int _maxImages = 3;
 
   Future<void> pickCategory() async {
     final result = await Navigator.push<String>(
@@ -119,12 +120,25 @@ class _AddListingScreenState extends State<AddListingScreen> {
     }
 
     final compressedFile = await ImageCompressionService.compress(file);
-    setState(() { selectedImage = compressedFile; });
+    if (selectedImages.length >= _maxImages) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Provider.of<LanguageProvider>(context).trWith('max_images_reached', {'count': '$_maxImages'}))),
+        );
+      }
+      return;
+    }
+    setState(() { selectedImages = [...selectedImages, compressedFile]; });
   }
 
   Future<String?> uploadImage() async {
-    if (selectedImage == null) return null;
-    return ImageDeduplicationService.uploadImage(selectedImage!);
+    if (selectedImages.isEmpty) return null;
+    final urls = <String>[];
+    for (final img in selectedImages) {
+      final url = await ImageDeduplicationService.uploadImage(img);
+      if (url != null && url.isNotEmpty) urls.add(url);
+    }
+    return urls.join(',');
   }
 
   Future<void> submitListing() async {
@@ -165,7 +179,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
       phoneController.clear();
       priceController.clear();
       customCategoryController.clear();
-      setState(() { selectedImage = null; selectedCategory = ''; isOtherCategory = false; });
+      setState(() { selectedImages = []; selectedCategory = ''; isOtherCategory = false; });
 
       CacheService.invalidateByPrefix('category_');
       CacheService.invalidate('search_all');
@@ -194,6 +208,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
     customCategoryController.dispose();
     super.dispose();
   }
+
+  String Function(String, Map<String, String>) get trWith =>
+      Provider.of<LanguageProvider>(context).trWith;
 
   @override
   Widget build(BuildContext context) {
@@ -365,74 +382,95 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
   Widget _buildPhotoSection(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tr = Provider.of<LanguageProvider>(context).tr;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionHeader(icon: Icons.photo_outlined, title: Provider.of<LanguageProvider>(context).tr('listing_photo')),
+        _SectionHeader(icon: Icons.photo_outlined, title: tr('listing_photo')),
+        const SizedBox(height: 4),
+        Text(
+          trWith('max_images_hint', {'count': '$_maxImages'}),
+          style: const TextStyle(fontSize: 12, color: Colors.grey),
+        ),
         const SizedBox(height: 12),
-        GestureDetector(
-          onTap: loading ? null : pickImage,
-          child: Container(
-            height: 190,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: scheme.brightness == Brightness.dark
-                  ? scheme.surfaceContainerHighest
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: selectedImage == null
-                ? Column(
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          children: [
+            ...selectedImages.asMap().entries.map((entry) {
+              final index = entry.key;
+              final img = entry.value;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(img, fit: BoxFit.cover),
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        selectedImages = [...selectedImages]..removeAt(index);
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, color: Colors.white, size: 14),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }),
+            if (selectedImages.length < _maxImages)
+              GestureDetector(
+                onTap: loading ? null : pickImage,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: scheme.brightness == Brightness.dark
+                        ? scheme.surfaceContainerHighest
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        height: 56,
-                        width: 56,
+                        height: 40,
+                        width: 40,
                         decoration: BoxDecoration(
                           color: const Color(0xFF2563EB).withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.add_a_photo_outlined, color: Color(0xFF2563EB), size: 28),
+                        child: const Icon(Icons.add_a_photo_outlined, color: Color(0xFF2563EB), size: 20),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       Text(
-                        Provider.of<LanguageProvider>(context).tr('select_image'),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        Provider.of<LanguageProvider>(context).tr('photo_hint'),
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
-                      ),
-                    ],
-                  )
-                : Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.file(selectedImage!, fit: BoxFit.cover),
-                      ),
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: GestureDetector(
-                          onTap: () => setState(() { selectedImage = null; }),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
-                              color: Colors.black54,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.close, color: Colors.white, size: 18),
-                          ),
-                        ),
+                        tr('add_photo'),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
-          ),
+                ),
+              ),
+          ],
         ),
+        if (selectedImages.isEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            tr('select_image'),
+            style: const TextStyle(fontSize: 13, color: Colors.grey),
+          ),
+        ],
       ],
     );
   }

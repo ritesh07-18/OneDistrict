@@ -1,8 +1,16 @@
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../cache/cache_service.dart';
 
 class BannerService {
+  /// Cache key used by the home screen to remember the banner list.
+  static const String _bannerCacheKey = 'home_banners';
+
+  static void _invalidateBannerCache() {
+    CacheService.invalidate(_bannerCacheKey);
+  }
+
   static Future<List<Map<String, dynamic>>> getBanners() async {
     final data = await Supabase.instance.client
         .from('banners')
@@ -49,18 +57,22 @@ class BannerService {
       'active': true,
     }).select().single();
 
+    _invalidateBannerCache();
     return Map<String, dynamic>.from(row);
   }
 
   static Future<void> removeBanner(int id) async {
     await Supabase.instance.client.from('banners').delete().eq('id', id);
+    _invalidateBannerCache();
   }
 
   static Future<void> toggleBannerActive(int id, bool active) async {
     await Supabase.instance.client.from('banners').update({'active': active}).eq('id', id);
+    _invalidateBannerCache();
   }
 
   static Future<void> updateBannerOrder(int id, int newOrder) async {
     await Supabase.instance.client.from('banners').update({'sort_order': newOrder}).eq('id', id);
+    _invalidateBannerCache();
   }
 }

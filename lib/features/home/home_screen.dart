@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:onedistrict/features/search/search_screen.dart';
 import '../businesses/businesses_screen.dart';
@@ -41,53 +42,87 @@ class _HomeScreenState extends State<HomeScreen> {
     ProfileScreen(),
   ];
 
+  DateTime? _lastBackPressed;
+
+  void _handleBack() {
+    // If not on the Home/Dashboard tab, a single back returns to it instead
+    // of exiting the app.
+    if (currentIndex != 0) {
+      setState(() => currentIndex = 0);
+      return;
+    }
+    // On the Home tab, require a second back press within 2s to exit.
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    final now = DateTime.now();
+    if (_lastBackPressed == null ||
+        now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+      _lastBackPressed = now;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('press_back_to_exit')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    _lastBackPressed = null;
+    SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      // IndexedStack keeps all tab pages alive so switching tabs never
-      // rebuilds screens, re-fetches data, or wipes form state.
-      body: IndexedStack(
-        index: currentIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(25),
-          ),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2)),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        // IndexedStack keeps all tab pages alive so switching tabs never
+        // rebuilds screens, re-fetches data, or wipes form state.
+        body: IndexedStack(
+          index: currentIndex,
+          children: pages,
         ),
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          selectedItemColor: const Color(0xFF2563EB),
-          unselectedItemColor: Colors.blueGrey,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          elevation: 10,
-          type: BottomNavigationBarType.fixed,
-          onTap: (value) { setState(() { currentIndex = value; }); },
-          items: [
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.home),
-              label: Provider.of<LanguageProvider>(context).tr('home'),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(25),
+              topRight: Radius.circular(25),
             ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.search),
-              label: Provider.of<LanguageProvider>(context).tr('search'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.add_circle),
-              label: Provider.of<LanguageProvider>(context).tr('add'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.person),
-              label: Provider.of<LanguageProvider>(context).tr('profile'),
-            ),
-          ],
+            boxShadow: const [
+              BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2)),
+            ],
+          ),
+          child: BottomNavigationBar(
+            currentIndex: currentIndex,
+            selectedItemColor: const Color(0xFF2563EB),
+            unselectedItemColor: Colors.blueGrey,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            elevation: 10,
+            type: BottomNavigationBarType.fixed,
+            onTap: (value) { setState(() { currentIndex = value; }); },
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.home),
+                label: Provider.of<LanguageProvider>(context).tr('home'),
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.search),
+                label: Provider.of<LanguageProvider>(context).tr('search'),
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.add_circle),
+                label: Provider.of<LanguageProvider>(context).tr('add'),
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.person),
+                label: Provider.of<LanguageProvider>(context).tr('profile'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -155,7 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       nextFeaturedIndex += 1;
       featuredSliderController.animateToPage(
         nextFeaturedIndex,
-        duration: const Duration(milliseconds: 600),
+        duration: const Duration(milliseconds: 1000),
         curve: Curves.easeInOut,
       );
     });
@@ -474,7 +509,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                   },
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 4),
+              const Center(
+                child: Text(
+                  'Place your advertisement here',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
                 Provider.of<LanguageProvider>(context).tr('featured'),
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -548,6 +594,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 20),
+              _StudentZoneCard(),
             ],
           ),
         ),
@@ -727,6 +775,93 @@ class _FeaturedCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
                       ),
                     ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StudentZoneCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF6C63FF), Color(0xFF3F51B5), Color(0xFF1A237E)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6C63FF).withValues(alpha: 0.4),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {},
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(Icons.school, color: Colors.white, size: 32),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('student_zone'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        tr('student_zone_desc'),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    tr('coming_soon'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],

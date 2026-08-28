@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/analytics_service.dart';
+import '../../core/services/contact_event_service.dart';
 import 'sections/admin_listings_screen.dart';
 import 'sections/banner_manager_screen.dart';
-import 'sections/notification_sender_screen.dart';
+import 'sections/notification_center_screen.dart';
 import 'sections/reviews_admin_screen.dart';
 import 'sections/analytics_screen.dart';
 import 'sections/home_sections_admin_screen.dart';
-import 'sections/force_update_admin_screen.dart';
+import 'sections/contact_analytics_screen.dart';
+import 'sections/image_recompress_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -19,6 +21,7 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   Map<String, dynamic>? stats;
+  Map<String, int> contactTotals = {'total_calls': 0, 'total_whatsapps': 0};
   bool loading = true;
 
   @override
@@ -28,8 +31,15 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> loadStats() async {
-    final s = await AnalyticsService.getStats();
-    if (mounted) setState(() { stats = s; loading = false; });
+    try {
+      final s = await AnalyticsService.getStats();
+      if (mounted) stats = s;
+    } catch (_) {}
+    try {
+      final c = await ContactEventService.getTotals();
+      if (mounted) contactTotals = c;
+    } catch (_) {}
+    if (mounted) setState(() { loading = false; });
   }
 
   @override
@@ -59,6 +69,14 @@ class _AdminScreenState extends State<AdminScreen> {
                         Expanded(child: _statCard('${stats!['approved_listings']}', tr('approved_listings'), Icons.check_circle, Color(0xFF16A34A))),
                       ],
                     ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: _statCard('${contactTotals['total_calls']}', tr('total_calls'), Icons.call, Color(0xFF16A34A))),
+                      const SizedBox(width: 8),
+                      Expanded(child: _statCard('${contactTotals['total_whatsapps']}', tr('total_whatsapp_msgs'), Icons.chat, const Color(0xFF25D366))),
+                    ],
+                  ),
                   const SizedBox(height: 24),
                   _sectionCard(
                     tr('listing_management'),
@@ -81,7 +99,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     Icons.notifications_active,
                     Colors.red,
                     tr('push_notifications_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSenderScreen())),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationCenterScreen())),
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(
@@ -90,6 +108,14 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.amber,
                     tr('reviews_ratings_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewsAdminScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('call_whatsapp_analytics'),
+                    Icons.phone_in_talk,
+                    Colors.teal,
+                    tr('call_whatsapp_analytics_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactAnalyticsScreen())),
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(
@@ -109,11 +135,11 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(
-                    tr('force_update'),
-                    Icons.system_update_alt,
-                    Colors.deepPurple,
-                    tr('force_update_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForceUpdateAdminScreen())),
+                    tr('recompress_images'),
+                    Icons.compress,
+                    Colors.brown,
+                    tr('recompress_images_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ImageRecompressScreen())),
                   ),
                 ],
               ),
