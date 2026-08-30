@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import 'signup_screen.dart';
+import 'forgot_password_screen.dart';
 import '../home/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -162,7 +163,23 @@ Widget build(BuildContext context) {
       ),
     ),
 
-    const SizedBox(height: 8),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ForgotPasswordScreen(),
+            ),
+          );
+        },
+        child: Text(
+          tr('forgot_password'),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+    ),
 
     const SizedBox(height: 16),
 

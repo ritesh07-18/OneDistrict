@@ -8,7 +8,7 @@ class DeleteAccountScreen extends StatelessWidget {
 
   Future<void> openDeletePage() async {
     final uri = Uri.parse(
-      'https://onedistrict.in/delete-account',
+      'https://onedistrict.in/delete-account/',
     );
 
     await launchUrl(

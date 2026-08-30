@@ -7,6 +7,8 @@ import 'sections/admin_listings_screen.dart';
 import 'sections/banner_manager_screen.dart';
 import 'sections/notification_center_screen.dart';
 import 'sections/reviews_admin_screen.dart';
+import 'sections/suggestions_admin_screen.dart';
+import 'sections/reset_password_admin_screen.dart';
 import 'sections/analytics_screen.dart';
 import 'sections/home_sections_admin_screen.dart';
 import 'sections/contact_analytics_screen.dart';
@@ -108,6 +110,22 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.amber,
                     tr('reviews_ratings_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewsAdminScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('suggestions_admin'),
+                    Icons.lightbulb,
+                    Colors.orange,
+                    tr('suggestions_admin_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SuggestionsAdminScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('reset_password_admin'),
+                    Icons.lock_reset,
+                    Colors.indigo,
+                    tr('reset_password_admin_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResetPasswordAdminScreen())),
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(
