@@ -190,7 +190,7 @@ class _ListingDetailsScreenState
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${tr('failed_submit_review')}: $e')),
+                            SnackBar(content: Text(tr('failed_submit_review'))),
                           );
                         }
                       }

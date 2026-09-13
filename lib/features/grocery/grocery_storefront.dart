@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import '../../core/utils/image_utils.dart';
 import '../../core/widgets/image_placeholder.dart';
 import '../../core/theme/app_colors.dart';
@@ -85,7 +86,7 @@ class _GroceryStorefrontState extends State<GroceryStorefront> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }

@@ -61,7 +61,7 @@ class _SuggestionsAdminScreenState extends State<SuggestionsAdminScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(tr('error_generic'))),
         );
       }
     }

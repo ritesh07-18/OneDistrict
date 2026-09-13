@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 
 /// Dedicated category management for a store: list, add, rename, delete.
@@ -40,7 +41,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }
@@ -85,7 +86,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _adding = false);
-      _showSnack('$e', const Color(0xFFEF4444));
+      _showSnack(userErrorMessage(e), const Color(0xFFEF4444));
     }
   }
 
@@ -131,7 +132,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      _showSnack('$e', const Color(0xFFEF4444));
+      _showSnack(userErrorMessage(e), const Color(0xFFEF4444));
     }
   }
 
@@ -160,7 +161,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      _showSnack('$e', const Color(0xFFEF4444));
+      _showSnack(userErrorMessage(e), const Color(0xFFEF4444));
     }
   }
 
@@ -176,7 +177,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _seeding = false);
-      _showSnack('$e', const Color(0xFFEF4444));
+      _showSnack(userErrorMessage(e), const Color(0xFFEF4444));
     }
   }
 

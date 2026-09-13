@@ -65,6 +65,16 @@ class StatusChip extends StatelessWidget {
         return 'Refunded';
       case 'used':
         return 'Used';
+      case 'booking_not_confirmed':
+        return 'Payment Pending';
+      case 'already_used':
+        return 'Already Used';
+      case 'accepted':
+        return 'Entry Accepted';
+      case 'wrong_event':
+        return 'Wrong Event';
+      case 'invalid':
+        return 'Invalid';
       default:
         return s.isEmpty ? 'Unknown' : s[0].toUpperCase() + s.substring(1);
     }
@@ -75,22 +85,74 @@ class StatusChip extends StatelessWidget {
       case 'active':
       case 'confirmed':
       case 'verified':
+      case 'accepted':
         return (AppColors.statusFulfilled(context), Icons.check_circle);
       case 'pending':
       case 'submitted':
+      case 'booking_not_confirmed':
         return (AppColors.statusPending(context), Icons.hourglass_top);
       case 'cancelled':
       case 'failed':
+      case 'wrong_event':
         return (AppColors.statusCancelled(context), Icons.cancel);
       case 'completed':
       case 'used':
       case 'refunded':
+      case 'already_used':
         return (AppColors.statusReviewed(context), Icons.history_toggle_off);
+      case 'invalid':
+        return (AppColors.statusCancelled(context), Icons.error_outline);
       case 'draft':
       case 'inactive':
       default:
         return (AppColors.statusDefault(context), Icons.remove_circle_outline);
     }
+  }
+}
+
+/// Placeholder shown in place of a QR code until the booking is
+/// admin-confirmed. Keeps the card/ticket layout identical, just without
+/// exposing a scannable QR for unverified bookings.
+class QrPendingPlaceholder extends StatelessWidget {
+  final double size;
+  final double iconSize;
+  final String label;
+
+  const QrPendingPlaceholder({
+    super.key,
+    required this.size,
+    this.iconSize = 40,
+    this.label = 'VERIFY',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.lock_outline, size: iconSize, color: scheme.onSurfaceVariant),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

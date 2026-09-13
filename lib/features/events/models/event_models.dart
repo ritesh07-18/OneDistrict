@@ -146,8 +146,19 @@ class Event {
     );
   }
 
-  bool get isPast =>
-      eventDate != null && (DateTime.tryParse(eventDate!)?.isBefore(DateTime.now()) ?? false);
+  /// True only once the event *day* has fully passed. An event whose date is
+  /// today is still bookable — stock/payment are managed by the SQL RPCs, so
+  /// booking on the event day is safe.
+  bool get isPast {
+    final raw = eventDate;
+    if (raw == null || raw.isEmpty) return false;
+    final d = DateTime.tryParse(raw);
+    if (d == null) return false;
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    final eventStart = DateTime(d.year, d.month, d.day);
+    return eventStart.isBefore(todayStart);
+  }
 
   bool get isBookable => status == 'active' && !isPast;
 

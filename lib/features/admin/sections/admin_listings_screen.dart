@@ -177,7 +177,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
       }
       if (result == true) loadListings(silent: true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('error_generic'))));
     } finally {
       if (mounted) setState(() { _actionLoadingIds.remove(id); });
     }

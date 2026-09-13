@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 
 /// Shared detail view for a shopping list request (used by the store-owner
@@ -51,7 +52,7 @@ class _GroceryShoppingListDetailScreenState extends State<GroceryShoppingListDet
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
       }
     }
     if (mounted) setState(() => _saving = false);

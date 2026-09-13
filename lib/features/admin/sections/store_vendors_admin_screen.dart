@@ -4,6 +4,7 @@ import '../../../language_provider.dart';
 import '../../../core/services/grocery_service.dart';
 import '../../grocery/grocery_owner_orders_screen.dart';
 import '../../grocery/grocery_store_edit_screen.dart';
+import '../../../core/utils/error_message.dart';
 
 class StoreVendorsAdminScreen extends StatefulWidget {
   const StoreVendorsAdminScreen({super.key});
@@ -36,7 +37,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }
@@ -149,7 +150,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      _toast(e.toString());
+      _toast(userErrorMessage(e));
     }
   }
 
@@ -179,7 +180,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      _toast(e.toString());
+      _toast(userErrorMessage(e));
     }
   }
 
@@ -197,7 +198,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      _toast(e.toString());
+      _toast(userErrorMessage(e));
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../language_provider.dart';
+import '../../../core/utils/error_message.dart';
 
 /// Combined notification center. The admin can send an immediate (manual)
 /// push to all users and also manage the automatic/scheduled push messages
@@ -49,7 +50,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           .order('created_at', ascending: false);
       _pool = List<Map<String, dynamic>>.from(pool);
     } catch (e) {
-      _loadError = e.toString();
+      _loadError = userErrorMessage(e);
     }
     try {
       final logs = await Supabase.instance.client
@@ -107,7 +108,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       bodyController.clear();
       _showSuccess(tr('notification_sent'));
     } catch (e) {
-      _showError(e.toString());
+      _showError(userErrorMessage(e));
     } finally {
       if (mounted) setState(() => _sendingManual = false);
     }
@@ -170,7 +171,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         _showSuccess(tr('message_added'));
         _loadData();
       } catch (e) {
-        String errMsg = e.toString();
+        String errMsg = userErrorMessage(e);
         if (errMsg.contains('relation') || errMsg.contains('does not exist')) {
           _showError(tr('table_not_found'));
         } else if (errMsg.contains('row-level security')) {
@@ -238,7 +239,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         _showSuccess(tr('message_updated'));
         _loadData();
       } catch (e) {
-        _showError(e.toString());
+        _showError(userErrorMessage(e));
       }
     }
   }
@@ -258,7 +259,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         final idx = _pool.indexWhere((m) => m['id'] == id);
         if (idx != -1) _pool[idx] = {..._pool[idx], 'active': current};
       });
-      _showError(e.toString());
+      _showError(userErrorMessage(e));
     }
   }
 
@@ -290,7 +291,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             .eq('id', id);
         _loadData();
       } catch (e) {
-        _showError('${tr('failed_error')}: $e');
+        _showError(userErrorMessage(e));
       }
     }
   }
@@ -343,7 +344,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       if (mounted) _showError(tr('function_timeout'));
     } catch (e) {
       if (!mounted) return;
-      String msg = e.toString();
+      String msg = userErrorMessage(e);
       if (msg.contains('not found') ||
           msg.contains('404') ||
           msg.contains('FunctionsException')) {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
 import '../../core/utils/contact_utils.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 import 'order_status.dart';
 import 'edit_order_screen.dart';
@@ -72,7 +73,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = e.toString();
+        _loadError = userErrorMessage(e);
       });
     }
   }

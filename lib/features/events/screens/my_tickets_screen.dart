@@ -107,22 +107,29 @@ class _TicketCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: scheme.outlineVariant),
-                ),
-                child: QrImageView(
-                  data: ticket.qrValue,
-                  version: QrVersions.auto,
-                  size: 54,
-                  errorCorrectionLevel: QrErrorCorrectLevel.M,
-                  backgroundColor: Colors.white,
-                  eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
-                  dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: ticket.bookingConfirmed
+                      ? QrImageView(
+                          data: ticket.qrValue,
+                          version: QrVersions.auto,
+                          size: 54,
+                          errorCorrectionLevel: QrErrorCorrectLevel.M,
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
+                          dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),
+                        )
+                      : const QrPendingPlaceholder(size: 54, iconSize: 26),
                 ),
               ),
               const SizedBox(width: 12),
@@ -130,27 +137,41 @@ class _TicketCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      ticket.event?.name ?? 'Event',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    SizedBox(
+                      height: 20,
+                      child: Text(
+                        ticket.event?.name ?? 'Event',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      ticket.ticketTypeName.isEmpty
-                          ? ticket.ticketNo
-                          : '${ticket.ticketTypeName}  ·  ${ticket.ticketNo}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                    SizedBox(
+                      height: 17,
+                      child: Text(
+                        ticket.ticketTypeName.isEmpty
+                            ? ticket.ticketNo
+                            : '${ticket.ticketTypeName}  ·  ${ticket.ticketNo}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                      ),
                     ),
-                    if (ticket.event != null && ticket.event!.eventDate != null)
-                      Text(
-                        formatEventDate(ticket.event!.eventDate!),
+                    SizedBox(
+                      height: 16,
+                      child: Text(
+                        ticket.event != null &&
+                                ticket.event!.eventDate != null &&
+                                ticket.event!.eventDate!.isNotEmpty
+                            ? formatEventDate(ticket.event!.eventDate!)
+                            : '—',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                       ),
-                    const SizedBox(height: 8),
+                    ),
+                    const SizedBox(height: 7),
                     StatusChip(
                       status: ticket.ticketStatus,
                       icon: usable ? Icons.verified : null,
@@ -158,6 +179,7 @@ class _TicketCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
               Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
             ],
           ),

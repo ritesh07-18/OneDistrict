@@ -105,7 +105,7 @@ class EventService {
   static Future<Booking> fetchBooking(String bookingId) async {
     final row = await Supabase.instance.client
         .from('bookings')
-        .select('*, booking_items(*), tickets(*), events:event_id(*)')
+        .select('*, booking_items(*), tickets(*, ticket_types:ticket_type_id(*)), events:event_id(*)')
         .eq('id', bookingId)
         .maybeSingle();
     if (row == null) throw EventException('BOOKING_NOT_FOUND', 'Booking not found');
@@ -116,7 +116,7 @@ class EventService {
   static Future<List<Booking>> fetchMyBookings() async {
     final data = await Supabase.instance.client
         .from('bookings')
-        .select('*, booking_items(*), tickets(*), events:event_id(*)')
+        .select('*, booking_items(*), tickets(*, ticket_types:ticket_type_id(*)), events:event_id(*)')
         .order('created_at', ascending: false);
     return data.map((e) => Booking.fromMap(Map<String, dynamic>.from(e))).toList();
   }
@@ -279,7 +279,7 @@ class EventService {
   }) async {
     var q = Supabase.instance.client
         .from('bookings')
-        .select('*, booking_items(*), tickets(*), events:event_id(*)');
+        .select('*, booking_items(*), tickets(*, ticket_types:ticket_type_id(*)), events:event_id(*)');
     if (eventId != null && eventId.isNotEmpty) q = q.eq('event_id', eventId);
     if (bookingStatus != null && bookingStatus.isNotEmpty) {
       q = q.eq('booking_status', bookingStatus);

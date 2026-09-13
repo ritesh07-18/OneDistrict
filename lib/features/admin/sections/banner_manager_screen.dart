@@ -8,6 +8,7 @@ import '../../../core/services/image_compression_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../events/models/event_models.dart';
 import '../../events/services/event_service.dart';
+import '../../../core/utils/error_message.dart';
 
 /// Admin control centre for Home Screen banners.
 ///
@@ -44,7 +45,7 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => loading = false);
-        _showSnack(_tr('failed_load_banners').replaceAll('{error}', e.toString()));
+        _showSnack(_tr('failed_load_banners').replaceAll('{error}', userErrorMessage(e)));
       }
     }
   }
@@ -79,7 +80,7 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
       _showSnack(_tr('banner_added'));
       loadBanners(silent: true);
     } catch (e) {
-      _showSnack(_tr('failed_upload_banner').replaceAll('{error}', e.toString()));
+      _showSnack(_tr('failed_upload_banner').replaceAll('{error}', userErrorMessage(e)));
     }
   }
 
@@ -218,7 +219,7 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
         await BannerService.updateBannerOrder(banners[i]['id'], i + 1);
       } catch (e) {
         if (mounted) {
-          _showSnack(_tr('failed_save_order').replaceAll('{error}', e.toString()));
+          _showSnack(_tr('failed_save_order').replaceAll('{error}', userErrorMessage(e)));
         }
         return;
       }
@@ -232,7 +233,7 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
       loadBanners(silent: true);
     } catch (e) {
       loadBanners(silent: true);
-      _showSnack(_tr('failed_update_banner').replaceAll('{error}', e.toString()));
+      _showSnack(_tr('failed_update_banner').replaceAll('{error}', userErrorMessage(e)));
     }
   }
 
@@ -261,7 +262,7 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
       _showSnack(_tr('banner_deleted'));
       loadBanners(silent: true);
     } catch (e) {
-      _showSnack(_tr('failed_remove_banner').replaceAll('{error}', e.toString()));
+      _showSnack(_tr('failed_remove_banner').replaceAll('{error}', userErrorMessage(e)));
     }
   }
 

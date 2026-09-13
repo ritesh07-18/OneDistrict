@@ -327,14 +327,20 @@ class _AdminQrScannerScreenState extends State<AdminQrScannerScreen> {
   (Color, IconData) _paint(String result) {
     switch (result) {
       case 'active':
+        return (AppColors.statusFulfilled(context), Icons.check_circle);
       case 'booking_not_confirmed':
         return (AppColors.statusPending(context), Icons.hourglass_top);
       case 'accepted':
         return (AppColors.statusFulfilled(context), Icons.check_circle);
       case 'already_used':
         return (AppColors.statusReviewed(context), Icons.history);
+      case 'cancelled':
+      case 'refunded':
+        return (AppColors.statusReviewed(context), Icons.history_toggle_off);
       case 'wrong_event':
         return (AppColors.statusCancelled(context), Icons.not_interested);
+      case 'invalid':
+        return (AppColors.statusCancelled(context), Icons.error_outline);
       default:
         return (AppColors.statusCancelled(context), Icons.cancel);
     }

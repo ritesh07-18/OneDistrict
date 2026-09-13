@@ -12,13 +12,36 @@
 
 ALTER TABLE public.banners
   ADD COLUMN IF NOT EXISTS link_type TEXT DEFAULT 'url';  -- url | event
+-- NOTE: `event_id` + its FK are added in section 1b AFTER `events` is
+-- created, so this file also runs cleanly on a brand-new database.
 ALTER TABLE public.banners
-  ADD COLUMN IF NOT EXISTS event_id UUID REFERENCES public.events(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS event_id UUID;
 
 DROP POLICY IF EXISTS "Public can view active banners" ON public.banners;
 CREATE POLICY "Public can view active banners" ON public.banners
   FOR SELECT TO anon, authenticated
   USING (active = true);
+
+-- ════════════════════════════════════════════════════════════
+-- 0b. NOTIFICATIONS SAFETY (the booking RPCs below write rows into the
+--     shared `notifications` table). Making these columns idempotent here
+--     means the ticketing module stays self-sufficient regardless of the
+--     order in which migration files are applied on a database.
+-- ════════════════════════════════════════════════════════════
+
+-- `notifications` is a SHARED table owned by the push-notifications module —
+-- guard so this file also runs when that migration hasn't been applied yet.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'notifications') THEN
+    ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS notification_type TEXT DEFAULT 'general';
+    ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS recipient_user_id UUID;
+    CREATE INDEX IF NOT EXISTS idx_notifications_recipient
+      ON public.notifications(recipient_user_id);
+    CREATE INDEX IF NOT EXISTS idx_notifications_type
+      ON public.notifications(notification_type);
+  END IF;
+END $$;
 
 -- ════════════════════════════════════════════════════════════
 -- 1. EVENTS
@@ -50,6 +73,24 @@ CREATE TABLE IF NOT EXISTS public.events (
 
 CREATE INDEX IF NOT EXISTS idx_events_status ON public.events(status);
 CREATE INDEX IF NOT EXISTS idx_events_date ON public.events(event_date);
+
+-- ════════════════════════════════════════════════════════════
+-- 1b. BANNERS → EVENT FK  (must come AFTER `events` is created)
+--     `ADD CONSTRAINT IF NOT EXISTS` is NOT valid in PostgreSQL, so gate
+--     the FK on a pg_constraint lookup to stay idempotent across re-runs.
+-- ════════════════════════════════════════════════════════════
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'banners_event_id_fkey'
+      AND conrelid = 'public.banners'::regclass
+  ) THEN
+    ALTER TABLE public.banners
+      ADD CONSTRAINT banners_event_id_fkey
+      FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE SET NULL;
+  END IF;
+END $$;
 
 -- ════════════════════════════════════════════════════════════
 -- 2. EVENT TICKET TYPES  (fully dynamic per event)
@@ -386,6 +427,12 @@ $$;
 -- 12. ADMIN: EVENT CRUD
 -- ════════════════════════════════════════════════════════════
 
+-- Safely remove the TEXT-based overload that was created earlier (it caused
+-- PGREST203 ambiguity). Keep ONLY the strongly typed version below.
+DROP FUNCTION IF EXISTS public.event_upsert_event(
+  UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,BOOLEAN,INT
+);
+
 CREATE OR REPLACE FUNCTION public.event_upsert_event(
   p_event_id UUID,
   p_event_code TEXT,
@@ -433,7 +480,7 @@ BEGIN
     UPDATE public.events SET
       event_name = p_event_name,
       event_type = COALESCE(p_event_type,'other'),
-      banner_image = COALESCE(p_banner_image, banner_image),
+      banner_image = COALESCE(NULLIF(p_banner_image,''), banner_image),
       description = COALESCE(p_description,''),
       venue_name = COALESCE(p_venue_name,''),
       venue_address = COALESCE(p_venue_address,''),
@@ -809,9 +856,9 @@ BEGIN
     WHERE booking_id = p_booking_id AND ticket_status = 'active';
   GET DIAGNOSTICS v_cancelled = ROW_COUNT;
 
-  -- free inventory for cancelled active tickets
+  -- free inventory for cancelled active tickets (GREATEST guards against drift)
   UPDATE public.event_ticket_types tt
-  SET sold_quantity = sold_quantity - cfg.cnt
+  SET sold_quantity = GREATEST(sold_quantity - cfg.cnt, 0)
   FROM (
     SELECT ticket_type_id, count(*) AS cnt
     FROM public.tickets
@@ -843,24 +890,30 @@ RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_b RECORD;
   v_user UUID;
+  v_cfg RECORD;
 BEGIN
   IF NOT public.event_is_admin() THEN RAISE EXCEPTION 'UNAUTHORIZED'; END IF;
   SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id;
   IF v_b.id IS NULL THEN RAISE EXCEPTION 'BOOKING_NOT_FOUND'; END IF;
   IF v_b.booking_status = 'completed' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
 
-  UPDATE public.tickets SET ticket_status = 'refunded'
-    WHERE booking_id = p_booking_id AND ticket_status IN ('active','cancelled');
-
-  UPDATE public.event_ticket_types tt
-  SET sold_quantity = sold_quantity - cfg.cnt
-  FROM (
+  -- Free inventory EXACTLY ONCE per booking. Only tickets that are still
+  -- ACTIVE right now currently hold reserved inventory — tickets that were
+  -- cancelled earlier already released their inventory, so refunding them
+  -- again must NOT double-release. GREATEST(...) guards against drift.
+  FOR v_cfg IN
     SELECT ticket_type_id, count(*) AS cnt
     FROM public.tickets
-    WHERE booking_id = p_booking_id AND ticket_status = 'refunded'
+    WHERE booking_id = p_booking_id AND ticket_status = 'active'
     GROUP BY ticket_type_id
-  ) cfg
-  WHERE tt.id = cfg.ticket_type_id;
+  LOOP
+    UPDATE public.event_ticket_types tt
+      SET sold_quantity = GREATEST(sold_quantity - v_cfg.cnt, 0)
+      WHERE id = v_cfg.ticket_type_id;
+  END LOOP;
+
+  UPDATE public.tickets SET ticket_status = 'refunded'
+    WHERE booking_id = p_booking_id AND ticket_status IN ('active','cancelled');
 
   UPDATE public.bookings SET payment_status = 'refunded', booking_status = 'cancelled' WHERE id = p_booking_id;
 
@@ -878,21 +931,84 @@ GRANT EXECUTE ON FUNCTION public.event_refund_booking(UUID) TO authenticated;
 
 -- ════════════════════════════════════════════════════════════
 -- 20. SCANNER: LOOKUP QR  (read-only; used before redeem)
+--     Returns the ticket as parseable JSON for the app + an actionable
+--     scan_result so the admin UI can react without a second round-trip.
 -- ════════════════════════════════════════════════════════════
+
+-- Shared helper: renders a full ticket (with nested event / ticket type /
+-- booking) the way the app's Ticket.fromMap expects. Used by both lookup
+-- and redeem so scanner screens always receive complete, consistent data.
+CREATE OR REPLACE FUNCTION public.event_ticket_json(p_ticket_id UUID)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'id', t.id,
+    'ticket_no', t.ticket_no,
+    'qr_value', t.qr_value,
+    'booking_id', t.booking_id,
+    'event_id', t.event_id,
+    'ticket_type_id', t.ticket_type_id,
+    'user_id', t.user_id,
+    'customer_name', t.customer_name,
+    'ticket_status', t.ticket_status,
+    'used_at', t.used_at,
+    'used_by', t.used_by,
+    'booking_no', b.booking_no,
+    'events', jsonb_build_object(
+      'id', e.id,
+      'event_code', e.event_code,
+      'event_name', e.event_name,
+      'event_type', e.event_type,
+      'banner_image', e.banner_image,
+      'description', e.description,
+      'venue_name', e.venue_name,
+      'venue_address', e.venue_address,
+      'location', e.location,
+      'event_date', e.event_date,
+      'start_time', e.start_time,
+      'end_time', e.end_time,
+      'organizer_name', e.organizer_name,
+      'organizer_contact', e.organizer_contact,
+      'status', e.status,
+      'featured_on_home', e.featured_on_home,
+      'max_tickets_per_order', e.max_tickets_per_order
+    ),
+    'ticket_types', jsonb_build_object(
+      'id', tt.id,
+      'name', tt.name,
+      'price', tt.price,
+      'age_rule', tt.age_rule,
+      'active', tt.active
+    ),
+    'bookings', jsonb_build_object(
+      'booking_no', b.booking_no,
+      'booking_status', b.booking_status,
+      'payment_status', b.payment_status,
+      'customer_name', b.customer_name,
+      'mobile', b.mobile
+    )
+  )
+  FROM public.tickets t
+  JOIN public.events e ON e.id = t.event_id
+  JOIN public.bookings b ON b.id = t.booking_id
+  LEFT JOIN public.event_ticket_types tt ON tt.id = t.ticket_type_id
+  WHERE t.id = p_ticket_id
+$$;
+GRANT EXECUTE ON FUNCTION public.event_ticket_json(UUID) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.event_lookup_qr(p_qr_value TEXT, p_event_id UUID DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_t RECORD;
+DECLARE
+  v_t RECORD;
+  v_res TEXT;
+  v_msg TEXT;
 BEGIN
   IF NOT public.event_is_admin() THEN RAISE EXCEPTION 'UNAUTHORIZED'; END IF;
 
-  SELECT t.id, t.ticket_no, t.qr_value, t.ticket_status, t.used_at, t.event_id,
-         e.event_name, e.event_code, e.event_date, e.start_time, e.venue_name,
+  SELECT t.id, t.ticket_no, t.ticket_status, t.used_at, t.event_id,
          b.booking_no, b.booking_status, b.payment_status, b.customer_name,
          tt.name AS ticket_type_name, tt.price
   INTO v_t
   FROM public.tickets t
-  JOIN public.events e ON e.id = t.event_id
   JOIN public.bookings b ON b.id = t.booking_id
   LEFT JOIN public.event_ticket_types tt ON tt.id = t.ticket_type_id
   WHERE t.qr_value = p_qr_value
@@ -907,13 +1023,31 @@ BEGIN
   IF p_event_id IS NOT NULL AND v_t.event_id <> p_event_id THEN
     INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
     VALUES (v_t.id, p_event_id, auth.uid(), 'wrong_event', v_t.ticket_no);
-    RETURN jsonb_build_object('scan_result', 'wrong_event', 'message', 'Ticket belongs to a different event.', 'ticket', to_jsonb(v_t));
+    RETURN jsonb_build_object('scan_result', 'wrong_event', 'message', 'Ticket belongs to a different event.',
+      'ticket', public.event_ticket_json(v_t.id));
+  END IF;
+
+  -- Classify for entry like the redeem function does, so an unconfirmed
+  -- booking is never advertised as a cleanly "valid" ticket.
+  IF v_t.booking_status <> 'confirmed' THEN
+    v_res := 'booking_not_confirmed'; v_msg := 'Payment not verified. Booking is pending.';
+  ELSIF v_t.ticket_status = 'active' THEN
+    v_res := 'active'; v_msg := 'Valid ticket.';
+  ELSIF v_t.ticket_status = 'used' THEN
+    v_res := 'already_used'; v_msg := 'This ticket was already used.';
+  ELSIF v_t.ticket_status = 'cancelled' THEN
+    v_res := 'cancelled'; v_msg := 'Ticket was cancelled.';
+  ELSIF v_t.ticket_status = 'refunded' THEN
+    v_res := 'refunded'; v_msg := 'Ticket was refunded.';
+  ELSE
+    v_res := 'invalid'; v_msg := 'This ticket could not be verified.';
   END IF;
 
   INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
-  VALUES (v_t.id, v_t.event_id, auth.uid(), v_t.ticket_status, v_t.ticket_no);
+  VALUES (v_t.id, v_t.event_id, auth.uid(), v_res, v_t.ticket_no);
 
-  RETURN jsonb_build_object('scan_result', v_t.ticket_status, 'ticket', to_jsonb(v_t));
+  RETURN jsonb_build_object('scan_result', v_res, 'message', v_msg,
+    'used_at', v_t.used_at, 'ticket', public.event_ticket_json(v_t.id));
 END $$;
 GRANT EXECUTE ON FUNCTION public.event_lookup_qr(TEXT,UUID) TO authenticated;
 
@@ -932,11 +1066,10 @@ DECLARE
 BEGIN
   IF NOT public.event_is_admin() THEN RAISE EXCEPTION 'UNAUTHORIZED'; END IF;
 
-  SELECT t.id, t.ticket_no, t.ticket_status, t.event_id, t.booking_id,
-         e.event_name, b.booking_status, b.customer_name
+  SELECT t.id, t.ticket_no, t.ticket_status, t.used_at, t.event_id, t.booking_id,
+         b.booking_status, b.customer_name
   INTO v_t
   FROM public.tickets t
-  JOIN public.events e ON e.id = t.event_id
   JOIN public.bookings b ON b.id = t.booking_id
   WHERE t.id = p_ticket_id;
 
@@ -956,8 +1089,8 @@ BEGIN
     END IF;
     INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
     VALUES (v_t.id, v_t.event_id, auth.uid(), v_res, v_t.ticket_no);
-    RETURN jsonb_build_object('scan_result', v_res, 'ticket', to_jsonb(v_t)
-      - 'ticket_status' || jsonb_build_object('ticket_status', v_t.ticket_status));
+    RETURN jsonb_build_object('scan_result', v_res,
+      'used_at', v_t.used_at, 'ticket', public.event_ticket_json(v_t.id));
   END IF;
 
   -- ATOMIC guard: only an `active` ticket can flip to `used`. If two scanners
@@ -971,27 +1104,20 @@ BEGIN
     INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
     VALUES (v_t.id, v_t.event_id, auth.uid(), 'accepted', v_t.ticket_no);
     RETURN jsonb_build_object('scan_result', 'accepted', 'used_at', v_now,
-      'ticket', to_jsonb(v_t) || jsonb_build_object('ticket_status', 'used', 'used_at', v_now));
+      'ticket', public.event_ticket_json(v_t.id));
   END IF;
 
+  -- lost the race: another scanner already changed the status
   SELECT ticket_status INTO v_res FROM public.tickets WHERE id = p_ticket_id;
-  IF v_res = 'cancelled' THEN
-    INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
-    VALUES (v_t.id, v_t.event_id, auth.uid(), 'cancelled', v_t.ticket_no);
-    RETURN jsonb_build_object('scan_result', 'cancelled', 'ticket',
-      to_jsonb(v_t) - 'ticket_status' || jsonb_build_object('ticket_status', v_res));
-  ELSIF v_res = 'refunded' THEN
-    INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
-    VALUES (v_t.id, v_t.event_id, auth.uid(), 'refunded', v_t.ticket_no);
-    RETURN jsonb_build_object('scan_result', 'refunded', 'ticket',
-      to_jsonb(v_t) - 'ticket_status' || jsonb_build_object('ticket_status', v_res));
+  IF v_res IS NULL THEN v_res := 'invalid';
+  ELSIF v_res NOT IN ('cancelled','refunded') THEN v_res := 'already_used';
   END IF;
 
   INSERT INTO public.ticket_scan_logs (ticket_id, event_id, scanned_by, result, detail)
-  VALUES (v_t.id, v_t.event_id, auth.uid(), 'already_used', v_t.ticket_no);
-  RETURN jsonb_build_object('scan_result', 'already_used',
+  VALUES (v_t.id, v_t.event_id, auth.uid(), v_res, v_t.ticket_no);
+  RETURN jsonb_build_object('scan_result', v_res,
     'used_at', (SELECT used_at FROM public.tickets WHERE id = p_ticket_id),
-    'ticket', to_jsonb(v_t) - 'ticket_status' || jsonb_build_object('ticket_status', v_res));
+    'ticket', public.event_ticket_json(v_t.id));
 END $$;
 GRANT EXECUTE ON FUNCTION public.event_mark_ticket_used(UUID) TO authenticated;
 
@@ -1023,6 +1149,10 @@ GRANT EXECUTE ON FUNCTION public.event_admin_dashboard_stats() TO authenticated;
 -- 23. ADMIN: REPORTS
 -- ════════════════════════════════════════════════════════════
 
+-- Remove the TEXT-based overload (same PGREST203 guard as event_upsert_event);
+-- keep ONLY the strongly typed version with DATE params.
+DROP FUNCTION IF EXISTS public.event_admin_reports(UUID, TEXT, TEXT);
+
 CREATE OR REPLACE FUNCTION public.event_admin_reports(p_event_id UUID DEFAULT NULL, p_from DATE DEFAULT NULL, p_to DATE DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_res JSONB;
@@ -1047,7 +1177,12 @@ BEGIN
         'tickets', (SELECT count(*) FROM public.tickets t WHERE t.event_id = e.id),
         'used', (SELECT count(*) FROM public.tickets t WHERE t.event_id = e.id AND t.ticket_status = 'used'),
         'revenue', COALESCE((SELECT sum(total_amount) FROM public.bookings b WHERE b.event_id = e.id AND b.booking_status = 'confirmed' AND b.payment_status = 'verified'),0),
-        'remaining', COALESCE(sum(tt.total_quantity - tt.sold_quantity), 0)
+        -- NULL total_quantity means UNLIMITED type → remaining shown as NULL
+        -- so the app renders "Unlimited" instead of a bogus negative sum.
+        'remaining', (SELECT CASE WHEN count(ticket_type_id) = 0 THEN NULL
+                       WHEN bool_and(total_quantity = 0) THEN NULL
+                       ELSE GREATEST(sum(total_quantity) - sum(sold_quantity), 0) END
+                       FROM public.event_ticket_types tt WHERE tt.event_id = e.id)
       ) ORDER BY e.event_date DESC)
       FROM public.events e
       LEFT JOIN public.event_ticket_types tt ON tt.event_id = e.id

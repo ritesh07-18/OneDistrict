@@ -34,7 +34,7 @@ class _HomeSectionsAdminScreenState extends State<HomeSectionsAdminScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => loading = false);
-        _showSnack(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_load_sections', {'error': e.toString()}));
+        _showSnack(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_load_sections', {'error': Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')}));
       }
     }
   }
@@ -53,7 +53,7 @@ class _HomeSectionsAdminScreenState extends State<HomeSectionsAdminScreen> {
       try {
         await HomeSectionService.updateOrder(sections[i].id, i + 1);
       } catch (e) {
-        if (mounted) _showSnack(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_save_order', {'error': e.toString()}));
+        if (mounted) _showSnack(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_save_order', {'error': Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')}));
         return;
       }
     }
@@ -64,7 +64,8 @@ class _HomeSectionsAdminScreenState extends State<HomeSectionsAdminScreen> {
       await HomeSectionService.toggleEnabled(section.id, value);
       loadSections(silent: true);
     } catch (e) {
-      _showSnack(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_update_section', {'error': e.toString()}));
+      final lp = Provider.of<LanguageProvider>(context, listen: false);
+      _showSnack(lp.trWith('failed_update_section', {'error': lp.tr('error_generic')}));
     }
   }
 

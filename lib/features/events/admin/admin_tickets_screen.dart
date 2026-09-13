@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../../../core/theme/app_colors.dart';
 import '../models/event_models.dart';
 import '../services/event_service.dart';
 import '../widgets/event_widgets.dart';
@@ -110,49 +109,83 @@ class _AdminTicketsScreenState extends State<AdminTicketsScreen> {
   Widget _ticketCard(Ticket t) {
     final scheme = Theme.of(context).colorScheme;
     final isActive = t.ticketStatus == 'active';
-    final isUsed = t.ticketStatus == 'used';
     final isConfirmed = t.bookingConfirmed;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: SizedBox(
-          width: 42,
-          height: 42,
-          child: QrImageView(
-            data: t.qrValue,
-            version: QrVersions.auto,
-            size: 42,
-            backgroundColor: Colors.white,
-            eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
-            dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _showDetail(t),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: t.bookingConfirmed
+                      ? QrImageView(
+                          data: t.qrValue,
+                          version: QrVersions.auto,
+                          size: 42,
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
+                          dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),
+                        )
+                      : const QrPendingPlaceholder(size: 42, iconSize: 20, label: 'VERIFY'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 18,
+                      child: Text(
+                        t.ticketNo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: scheme.onSurface),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: 16,
+                      child: Text(
+                        '${t.ticketTypeName}  ·  ${t.customerName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                    SizedBox(
+                      height: 15,
+                      child: Text(
+                        'Booking ${t.bookingNo}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusChip(
+                status: t.ticketStatus,
+                icon: isActive && isConfirmed ? Icons.verified : null,
+              ),
+            ],
           ),
         ),
-        title: Text(
-          t.ticketNo,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: scheme.onSurface),
-        ),
-        subtitle: Text(
-          '${t.ticketTypeName}  ·  ${t.customerName}  ·  booking ${t.bookingNo}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StatusChip(
-              status: t.ticketStatus,
-              icon: isActive && isConfirmed ? Icons.verified : null,
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              isUsed ? Icons.door_front_door : (isActive ? Icons.check_circle : Icons.cancel),
-              color: isUsed ? AppColors.info : (isActive ? AppColors.success : AppColors.danger),
-              size: 18,
-            ),
-          ],
-        ),
-        onTap: () => _showDetail(t),
       ),
     );
   }
@@ -161,42 +194,53 @@ class _AdminTicketsScreenState extends State<AdminTicketsScreen> {
     final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: SizedBox(
-                width: 140,
-                height: 140,
-                child: QrImageView(
-                  data: t.qrValue,
-                  version: QrVersions.auto,
-                  size: 140,
-                  backgroundColor: Colors.white,
-                  eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
-                  dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),
+      isScrollControlled: true,
+      builder: (_) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: QrImageView(
+                    data: t.qrValue,
+                    version: QrVersions.auto,
+                    size: 140,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
+                    dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(t.ticketNo, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text('${t.ticketTypeName}  ·  ${formatINR(t.ticketTypePrice)}'),
-            Text('Booking: ${t.bookingNo}  ·  Status: ${t.bookingStatus}'),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                StatusChip(status: t.ticketStatus),
-                const SizedBox(width: 10),
-                if (t.usedAt != null)
-                  Text('Used ${formatDateTime(t.usedAt)}', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-              ],
-            ),
-            const SizedBox(height: 18),
-          ],
+              const SizedBox(height: 14),
+              Text(t.ticketNo, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text('${t.ticketTypeName}  ·  ${formatINR(t.ticketTypePrice)}'),
+              Text('Booking: ${t.bookingNo}  ·  Status: ${t.bookingStatus}'),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  StatusChip(status: t.ticketStatus),
+                  const SizedBox(width: 10),
+                  if (t.usedAt != null)
+                    Flexible(
+                      child: Text(
+                        'Used ${formatDateTime(t.usedAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+            ],
+          ),
         ),
       ),
     );

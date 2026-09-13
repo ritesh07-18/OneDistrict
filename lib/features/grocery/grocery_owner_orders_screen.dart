@@ -5,6 +5,7 @@ import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
 import '../../core/services/notification_service_app.dart';
 import '../../core/utils/contact_utils.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 import 'order_status.dart';
 import 'grocery_products_screen.dart';
@@ -63,7 +64,7 @@ class _GroceryOwnerHomeScreenState extends State<GroceryOwnerHomeScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }
@@ -302,7 +303,7 @@ class _GroceryOwnerOrdersScreenState extends State<GroceryOwnerOrdersScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }
@@ -340,7 +341,7 @@ class _GroceryOwnerOrdersScreenState extends State<GroceryOwnerOrdersScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: Text('$e'),
+          content: Text(userErrorMessage(e)),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ));
@@ -696,7 +697,7 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     String msg = e is GroceryException && GroceryService.errorKeyFor(e.code) != null
         ? tr(GroceryService.errorKeyFor(e.code)!)
-        : '${tr('error_generic')} $e';
+        : tr('error_generic');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
     );
@@ -1137,7 +1138,7 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: $e'), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }

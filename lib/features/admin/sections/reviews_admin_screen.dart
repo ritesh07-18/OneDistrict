@@ -29,7 +29,7 @@ class _ReviewsAdminScreenState extends State<ReviewsAdminScreen> {
       if (mounted) {
         setState(() => loading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_load_reviews', {'error': e.toString()}))),
+          SnackBar(content: Text(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_load_reviews', {'error': Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')}))),
         );
       }
     }

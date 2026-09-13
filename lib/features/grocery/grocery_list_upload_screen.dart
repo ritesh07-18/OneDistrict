@@ -8,6 +8,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 
 /// Customer screen to upload a shopping list image and track status.
@@ -119,7 +120,7 @@ class _GroceryListUploadScreenState extends State<GroceryListUploadScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     }
   }
 

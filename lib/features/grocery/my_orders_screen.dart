@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import '../../core/widgets/responsive_content.dart';
 import 'models.dart';
 import 'order_status.dart';
@@ -38,7 +39,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../language_provider.dart';
 import '../../../core/services/image_recompress_service.dart';
+import '../../../core/utils/error_message.dart';
 
 class ImageRecompressScreen extends StatefulWidget {
   const ImageRecompressScreen({super.key});
@@ -52,7 +53,7 @@ class _ImageRecompressScreenState extends State<ImageRecompressScreen> {
       if (mounted) {
         setState(() { recompressing = false; });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(userErrorMessage(e))),
         );
       }
     }

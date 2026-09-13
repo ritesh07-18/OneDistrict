@@ -174,6 +174,7 @@ class DigitalTicketScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           // QR block — always white so the code stays scannable.
+                          // QR is only exposed once the booking is admin-confirmed.
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
@@ -181,21 +182,27 @@ class DigitalTicketScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: const Color(0xFFE5E7EB)),
                             ),
-                            child: QrImageView(
-                              data: ticket.qrValue,
-                              version: QrVersions.auto,
-                              size: 190,
-                              errorCorrectionLevel: QrErrorCorrectLevel.M,
-                              backgroundColor: const Color(0xFFFFFFFF),
-                              eyeStyle: const QrEyeStyle(
-                                eyeShape: QrEyeShape.square,
-                                color: Color(0xFF111827),
-                              ),
-                              dataModuleStyle: const QrDataModuleStyle(
-                                dataModuleShape: QrDataModuleShape.square,
-                                color: Color(0xFF111827),
-                              ),
-                            ),
+                            child: ticket.bookingConfirmed
+                                ? QrImageView(
+                                    data: ticket.qrValue,
+                                    version: QrVersions.auto,
+                                    size: 190,
+                                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                                    backgroundColor: const Color(0xFFFFFFFF),
+                                    eyeStyle: const QrEyeStyle(
+                                      eyeShape: QrEyeShape.square,
+                                      color: Color(0xFF111827),
+                                    ),
+                                    dataModuleStyle: const QrDataModuleStyle(
+                                      dataModuleShape: QrDataModuleShape.square,
+                                      color: Color(0xFF111827),
+                                    ),
+                                  )
+                                : const QrPendingPlaceholder(
+                                    size: 190,
+                                    iconSize: 56,
+                                    label: 'PENDING VERIFICATION',
+                                  ),
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -207,6 +214,19 @@ class DigitalTicketScreen extends StatelessWidget {
                               letterSpacing: 1.2,
                             ),
                           ),
+                          if (!ticket.bookingConfirmed)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                              child: Text(
+                                'Your QR code will be activated once the admin verifies your payment.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFF6B7280),
+                                  fontSize: 12,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
                           const SizedBox(height: 14),
                           // Perforation
                           Padding(

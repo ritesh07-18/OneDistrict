@@ -1,0 +1,338 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
+import '../../../core/widgets/responsive_content.dart';
+import '../models/event_models.dart';
+import '../services/event_service.dart';
+import 'event_details_screen.dart';
+
+/// Shows every published event as a tappable tile/grid. Used as the landing
+/// screen after tapping a home banner, so users pick which event's tickets
+/// they want before opening that event's details page.
+class EventsBrowseScreen extends StatefulWidget {
+  const EventsBrowseScreen({super.key});
+
+  @override
+  State<EventsBrowseScreen> createState() => _EventsBrowseScreenState();
+}
+
+class _EventsBrowseScreenState extends State<EventsBrowseScreen> {
+  bool _loading = true;
+  String? _error;
+  List<Event> _events = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final events = await EventService.fetchActiveEvents();
+      if (!mounted) return;
+      setState(() {
+        _events = events;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load events. Check your connection and try again.';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Events')),
+      body: ResponsiveContent(
+        maxWidth: 1000,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+                ? _ErrorView(message: _error!, onRetry: _load)
+                : _events.isEmpty
+                    ? _EmptyView(scheme: scheme)
+                    : RefreshIndicator(
+                        onRefresh: _load,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final small = constraints.maxWidth < 620;
+                            return GridView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(16),
+                              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 330,
+                                mainAxisSpacing: 14,
+                                crossAxisSpacing: 14,
+                                mainAxisExtent: small ? 250 : 280,
+                              ),
+                              itemCount: _events.length,
+                              itemBuilder: (_, i) =>
+                                  _EventTile(event: _events[i], compact: small),
+                            );
+                          },
+                        ),
+                      ),
+      ),
+    );
+  }
+}
+
+class _EventTile extends StatelessWidget {
+  final Event event;
+  final bool compact;
+
+  const _EventTile({required this.event, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bookable = event.isBookable;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => EventDetailsScreen(eventId: event.id)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                SizedBox(
+                  height: compact ? 130 : 150,
+                  width: double.infinity,
+                  child: event.bannerImage.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: bannerImageUrl(event.bannerImage),
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => _imageFallback(event, compact),
+                          errorWidget: (_, _, _) => _imageFallback(event, compact),
+                        )
+                      : _imageFallback(event, compact),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    height: 54,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.55),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 10,
+                  right: 10,
+                  bottom: 8,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          event.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      if (event.status == 'active')
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.success.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'LIVE',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _metaRow(
+                    scheme,
+                    Icons.calendar_month_outlined,
+                    event.eventDate != null
+                        ? formatEventDate(event.eventDate!, withYear: true)
+                        : 'Date TBD',
+                  ),
+                  const SizedBox(height: 5),
+                  _metaRow(
+                    scheme,
+                    Icons.location_on_outlined,
+                    event.venueDisplay.isEmpty ? 'Venue TBD' : event.venueDisplay,
+                  ),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          bookable ? 'Book tickets now' : 'Booking closed',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: bookable ? AppColors.primary : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
+                        color: bookable ? AppColors.primary : scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _metaRow(ColorScheme scheme, IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _imageFallback(Event event, bool compact) {
+    return Container(
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF9333EA), Color(0xFF2563EB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.confirmation_number, color: Colors.white, size: 34),
+          const SizedBox(height: 6),
+          Text(
+            event.name,
+            textAlign: TextAlign.center,
+            maxLines: compact ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyView extends StatelessWidget {
+  final ColorScheme scheme;
+
+  const _EmptyView({required this.scheme});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        const SizedBox(height: 90),
+        Icon(Icons.event_busy_outlined, size: 56, color: scheme.onSurfaceVariant),
+        const SizedBox(height: 14),
+        Text(
+          'No events yet',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: scheme.onSurface),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Events added by the organizer will appear here.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.cloud_off, size: 48, color: scheme.onSurfaceVariant),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

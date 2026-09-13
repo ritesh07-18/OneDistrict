@@ -10,6 +10,7 @@ import '../../core/cache/cache_service.dart';
 import '../../core/constants/categories.dart';
 import '../categories/category_picker_screen.dart';
 import '../../core/widgets/responsive_content.dart';
+import '../../core/utils/error_message.dart';
 
 String _sanitize(String input) {
   return input.trim().replaceAll(RegExp(r'[<>&"()]'), '').replaceAll("'", '');
@@ -201,7 +202,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
       }
     } finally {
       if (mounted) setState(() { loading = false; });

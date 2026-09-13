@@ -107,7 +107,7 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(tr('error_generic'))),
         );
       }
     }
@@ -194,7 +194,7 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(tr('error_generic'))),
         );
       }
     }

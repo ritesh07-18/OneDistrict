@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 
 class SupportRequestScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _SupportRequestScreenState extends State<SupportRequestScreen> {
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to send request: $e'), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }

@@ -63,7 +63,7 @@ email:
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(Provider.of<LanguageProvider>(context, listen: false).tr('error_generic'))),
         );
       }
     } finally {

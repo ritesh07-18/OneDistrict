@@ -129,8 +129,8 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
         eventDate: _date != null
             ? '${_date!.year.toString().padLeft(4, '0')}-${_date!.month.toString().padLeft(2, '0')}-${_date!.day.toString().padLeft(2, '0')}'
             : null,
-        startTime: _fmtTime(_start),
-        endTime: _fmtTime(_end),
+        startTime: _start == null ? null : _fmtTime(_start),
+        endTime: _end == null ? null : _fmtTime(_end),
         organizerName: _organizerName.text.trim(),
         organizerContact: _organizerContact.text.trim(),
         status: _status,
@@ -150,8 +150,14 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
           msg = 'This event code is already in use.';
         case 'EVENT_NOT_FOUND':
           msg = 'The event no longer exists.';
+        case 'UNAUTHORIZED':
+          msg = 'You are not authorized to save events.';
         default:
-          msg = 'Could not save the event. Please try again.';
+          // Surface the real server error (e.g. invalid date/time cast)
+          // so mistakes are easy to spot instead of a vague message.
+          msg = e.raw.contains('Could not save')
+              ? 'Could not save the event. Please try again.'
+              : e.raw.replaceFirst('Exception: ', '');
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } catch (_) {
@@ -305,23 +311,20 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
                     decoration: const InputDecoration(labelText: 'Organizer Contact', prefixIcon: Icon(Icons.phone_outlined)),
                   ),
                   const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _maxPerOrder,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Max tickets / order', prefixIcon: Icon(Icons.numbers)),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Featured on home'),
-                        value: _featured,
-                        onChanged: (v) => setState(() => _featured = v),
-                      ),
-                    ],
+                  TextFormField(
+                    controller: _maxPerOrder,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Max tickets / order',
+                      prefixIcon: Icon(Icons.numbers),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Featured on home'),
+                    value: _featured,
+                    onChanged: (v) => setState(() => _featured = v),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(

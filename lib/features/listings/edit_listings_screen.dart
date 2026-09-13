@@ -203,7 +203,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${Provider.of<LanguageProvider>(context).tr('failed_to_update')}: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Provider.of<LanguageProvider>(context).tr('failed_to_update'))));
       }
     } finally {
       if (mounted) setState(() { loading = false; });

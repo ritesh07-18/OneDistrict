@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 import 'cart_provider.dart';
 import 'grocery_storefront.dart';
@@ -52,7 +53,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load products: $e'), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }

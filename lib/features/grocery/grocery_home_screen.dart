@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import '../../core/widgets/responsive_content.dart';
 import 'models.dart';
 import 'grocery_shop_detail_screen.dart';
@@ -43,7 +44,7 @@ class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }

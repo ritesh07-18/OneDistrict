@@ -19,7 +19,7 @@ import '../../core/services/banner_service.dart';
 import '../../core/services/home_section_service.dart';
 import '../../core/cache/cache_service.dart';
 import '../../core/constants/categories.dart';
-import '../events/screens/event_details_screen.dart';
+import '../events/screens/events_browse_screen.dart';
 import '../categories/category_listings_screen.dart';
 import '../categories/all_categories_screen.dart';
 import '../categories/wedding_events_screen.dart';
@@ -576,11 +576,10 @@ setState(() {
       return GestureDetector(
         onTap: () {
           final linkType = banner['link_type']?.toString().trim() ?? '';
-          final eventId = banner['event_id']?.toString() ?? '';
-          if (linkType == 'event' && eventId.isNotEmpty) {
+          if (linkType == 'event') {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => EventDetailsScreen(eventId: eventId)),
+              MaterialPageRoute(builder: (_) => const EventsBrowseScreen()),
             );
             return;
           }

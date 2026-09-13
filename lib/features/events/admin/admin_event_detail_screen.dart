@@ -28,8 +28,6 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
   late final TextEditingController _upiQr;
   late final TextEditingController _bank;
   late final TextEditingController _instructions;
-  late final TextEditingController _gatewayProvider;
-  late final TextEditingController _gatewayMerchant;
   late final TextEditingController _currency;
   bool _gatewayEnabled = false;
   bool _savingPayment = false;
@@ -41,8 +39,6 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
     _upiQr = TextEditingController();
     _bank = TextEditingController();
     _instructions = TextEditingController();
-    _gatewayProvider = TextEditingController();
-    _gatewayMerchant = TextEditingController();
     _currency = TextEditingController(text: 'INR');
     _load();
   }
@@ -53,8 +49,6 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
     _upiQr.dispose();
     _bank.dispose();
     _instructions.dispose();
-    _gatewayProvider.dispose();
-    _gatewayMerchant.dispose();
     _currency.dispose();
     super.dispose();
   }
@@ -84,13 +78,11 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
     }
   }
 
-  void _syncPaymentForm(EventPaymentSettings ps) {
+void _syncPaymentForm(EventPaymentSettings ps) {
     _upiId.text = ps.upiId;
     _upiQr.text = ps.upiQrImage;
     _bank.text = ps.bankDetails;
     _instructions.text = ps.instructions;
-    _gatewayProvider.text = ps.gatewayProvider;
-    _gatewayMerchant.text = ps.gatewayMerchantId;
     _gatewayEnabled = ps.gatewayEnabled;
   }
 
@@ -100,14 +92,14 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
     try {
       await EventService.savePaymentSettings(
         eventId: widget.eventId,
-        paymentMethod: 'manual',
+        paymentMethod: _gatewayEnabled ? 'gateway' : 'manual',
         upiId: _upiId.text.trim(),
         upiQrImage: _upiQr.text.trim(),
         bankDetails: _bank.text.trim(),
         instructions: _instructions.text.trim(),
         gatewayEnabled: _gatewayEnabled,
-        gatewayProvider: _gatewayProvider.text.trim(),
-        gatewayMerchantId: _gatewayMerchant.text.trim(),
+        gatewayProvider: _gatewayEnabled ? 'razorpay' : '',
+        gatewayMerchantId: '',
       );
       if (!mounted) return;
       setState(() => _savingPayment = false);
@@ -239,26 +231,10 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
                         decoration: const InputDecoration(labelText: 'Instructions shown on payment screen', prefixIcon: Icon(Icons.info_outline)),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _gatewayProvider,
-                              decoration: const InputDecoration(labelText: 'Gateway provider (reserved)'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: _gatewayMerchant,
-                              decoration: const InputDecoration(labelText: 'Gateway merchant id'),
-                            ),
-                          ),
-                        ],
-                      ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Enable online gateway (not yet active)'),
+                        title: const Text('Accept Razorpay payments'),
+                        subtitle: const Text('Booking checkout opens the Razorpay gateway. Bookings auto-confirm on successful payment.'),
                         value: _gatewayEnabled,
                         onChanged: (v) => setState(() => _gatewayEnabled = v),
                       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import 'models.dart';
 
 class GroceryStoreEditScreen extends StatefulWidget {
@@ -136,7 +137,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')} $e'),
+          content: Text(userErrorMessage(e)),
           backgroundColor: const Color(0xFFEF4444),
         ),
       );

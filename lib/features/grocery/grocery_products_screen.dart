@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
+import '../../core/utils/error_message.dart';
 import '../../core/utils/image_utils.dart';
 import 'models.dart';
 
@@ -48,7 +49,7 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userErrorMessage(e);
       });
     }
   }
@@ -104,7 +105,7 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$e'), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }
@@ -420,7 +421,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')} $e'),
+        SnackBar(content: Text(userErrorMessage(e)),
             backgroundColor: const Color(0xFFEF4444)),
       );
     }
