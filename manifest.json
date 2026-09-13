@@ -1,0 +1,35 @@
+{
+    "name": "OneDistrict",
+    "short_name": "OneDistrict",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F8FCFF",
+    "theme_color": "#2563EB",
+    "description": "OneDistrict is a local marketplace for Balrampur District. Buy, sell and discover properties, vehicles, businesses and services in your district.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

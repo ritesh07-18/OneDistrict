@@ -1,0 +1,30 @@
+# OneDistrict Flutter web (Hostinger Apache)
+
+# Flutter web / canvaskit needs the correct wasm MIME type on Apache.
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+  AddType application/javascript .js
+  AddType application/json .json
+</IfModule>
+
+# Compress text assets for faster first load.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/wasm
+</IfModule>
+
+# Flutter's service worker (flutter_service_worker.js) handles app updates
+# via version.json, so never cache the app shell / entry points.
+<FilesMatch "^(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|version\.json|main\.dart\.js)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </IfModule>
+</FilesMatch>
+
+# Long-lived cache for versioned/immutable static assets.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType application/wasm "access plus 1 year"
+</IfModule>
