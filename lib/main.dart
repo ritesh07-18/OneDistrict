@@ -23,12 +23,27 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load();
+  // Web reads Supabase config from compile-time --dart-define, because static
+  // hosts (Hostinger) block serving a bundled .env asset (HTTP 403). On mobile
+  // the values come from the .env asset as before.
+  if (!kIsWeb) {
+    try {
+      await dotenv.load();
+    } catch (e, st) {
+      // ignore: avoid_print
+      print('ONEDISTRICT env load failed: $e\n$st');
+    }
+  }
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey,
-  );
+  try {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      anonKey: supabaseAnonKey,
+    );
+  } catch (e, st) {
+    // ignore: avoid_print
+    print('ONEDISTRICT supabase init failed: $e\n$st');
+  }
 
   FCMService.navigatorKey = appNavigatorKey;
 
