@@ -817,7 +817,7 @@ BEGIN
   v_from := v_order.status;
 
   -- State machine
-  CASE v_action
+  CASE p_action
     WHEN 'accept' THEN
       IF v_from <> 'PENDING_STORE_APPROVAL' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'STORE_ACCEPTED';
@@ -881,9 +881,9 @@ BEGIN
   END IF;
 
   -- Admin see-through for every major change
-  IF v_action IN ('accept','reject','delivered','delivery_failed') THEN
+  IF p_action IN ('accept','reject','delivered','delivery_failed') THEN
     PERFORM grocery_notify(
-      CASE v_action WHEN 'delivered' THEN 'ORDER_DELIVERED' WHEN 'delivery_failed' THEN 'DELIVERY_FAILED'
+      CASE p_action WHEN 'delivered' THEN 'ORDER_DELIVERED' WHEN 'delivery_failed' THEN 'DELIVERY_FAILED'
                     WHEN 'accept' THEN 'ORDER_ACCEPTED' ELSE 'ORDER_REJECTED' END,
       (SELECT id FROM auth.users WHERE email = '7398500509@onedistrict.app'), p_order_id,
       'Grocery order ' || v_to, 'Grocery order #' || p_order_id || ' is now ' || replace(v_to, '_', ' ') || '.');

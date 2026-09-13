@@ -214,7 +214,7 @@ BEGIN
   v_customer := v_order.customer_id;
   v_from := v_order.status;
 
-  CASE v_action
+  CASE p_action
     WHEN 'accept' THEN
       IF v_from <> 'PENDING_STORE_APPROVAL' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'STORE_ACCEPTED';
@@ -278,9 +278,9 @@ BEGIN
   END IF;
 
   -- Store owner sees every milestone too (BOTH parties notified + pushed).
-  IF v_action IN ('accept','reject','start_preparing','mark_packed','out_for_delivery','delivered','delivery_failed') THEN
+  IF p_action IN ('accept','reject','start_preparing','mark_packed','out_for_delivery','delivered','delivery_failed') THEN
     PERFORM grocery_notify(
-      CASE v_action
+      CASE p_action
         WHEN 'accept' THEN 'ORDER_ACCEPTED' WHEN 'reject' THEN 'ORDER_REJECTED'
         WHEN 'start_preparing' THEN 'ORDER_PREPARING' WHEN 'mark_packed' THEN 'ORDER_PACKED'
         WHEN 'out_for_delivery' THEN 'ORDER_OUT_FOR_DELIVERY'
@@ -293,9 +293,9 @@ BEGIN
   END IF;
 
   -- Admin see-through for every major change
-  IF v_action IN ('accept','reject','start_preparing','mark_packed','out_for_delivery','delivered','delivery_failed') THEN
+  IF p_action IN ('accept','reject','start_preparing','mark_packed','out_for_delivery','delivered','delivery_failed') THEN
     PERFORM grocery_notify(
-      CASE v_action
+      CASE p_action
         WHEN 'delivered' THEN 'ORDER_DELIVERED' WHEN 'delivery_failed' THEN 'DELIVERY_FAILED'
         WHEN 'accept' THEN 'ORDER_ACCEPTED' WHEN 'reject' THEN 'ORDER_REJECTED'
         WHEN 'start_preparing' THEN 'ORDER_PREPARING' WHEN 'mark_packed' THEN 'ORDER_PACKED'

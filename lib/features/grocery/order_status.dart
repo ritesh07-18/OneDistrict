@@ -61,7 +61,7 @@ class OrderStatus {
       case pending:
         return const ['accept', 'reject', 'add_delay'];
       case accepted:
-        return const ['out_for_delivery', 'add_delay'];
+        return const ['start_preparing', 'add_delay'];
       case preparing:
         return const ['mark_packed', 'add_delay'];
       case packed:
