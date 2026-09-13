@@ -66,7 +66,8 @@ class _ResetPasswordAdminScreenState extends State<ResetPasswordAdminScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().contains('Not authorized')
+      final raw = e.toString();
+      final msg = raw.contains('UNAUTHORIZED') || raw.contains('Not authorized')
           ? tr('reset_not_authorized')
           : tr('reset_failed');
       _toast(msg);

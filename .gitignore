@@ -54,3 +54,6 @@ android/app/google-services.json
 
 # Build artifacts
 .artifacts/
+
+# Supabase CLI local state
+supabase/.temp/

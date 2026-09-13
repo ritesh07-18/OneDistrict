@@ -44,6 +44,23 @@ final phoneController = TextEditingController();
     try {
       setState(() => loading = true);
 
+      final accountExists = await Supabase.instance.client
+          .rpc('check_phone_exists', params: {'p_phone': phoneController.text.trim()});
+
+      if (accountExists != true) {
+        if (mounted) {
+          setState(() => loading = false);
+          final goSignup = await _showNoAccountDialog(tr);
+          if (goSignup == true && mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const SignupScreen()),
+            );
+          }
+        }
+        return;
+      }
+
       await Supabase.instance.client.auth.signInWithPassword(
 email:
     '${phoneController.text.trim()}@onedistrict.app',        password: passwordController.text.trim(),
@@ -68,6 +85,36 @@ email:
         setState(() => loading = false);
       }
     }
+  }
+
+  Future<bool?> _showNoAccountDialog(String Function(String) tr) async {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          tr('no_account_found'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: Text(tr('no_account_found_desc')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              tr('cancel'),
+              style: const TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              tr('create_account'),
+              style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
  @override

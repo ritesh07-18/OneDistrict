@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/analytics_service.dart';
 import '../../core/services/contact_event_service.dart';
+import '../../core/services/listing_expiry_service.dart';
 import 'sections/admin_listings_screen.dart';
 import 'sections/banner_manager_screen.dart';
 import 'sections/notification_center_screen.dart';
@@ -11,8 +12,11 @@ import 'sections/suggestions_admin_screen.dart';
 import 'sections/reset_password_admin_screen.dart';
 import 'sections/analytics_screen.dart';
 import 'sections/home_sections_admin_screen.dart';
+import '../grocery/grocery_owner_orders_screen.dart';
+import '../events/admin/admin_events_hub_screen.dart';
 import 'sections/contact_analytics_screen.dart';
-import 'sections/image_recompress_screen.dart';
+import 'sections/store_vendors_admin_screen.dart';
+import 'admin_shopping_lists_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -24,6 +28,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   Map<String, dynamic>? stats;
   Map<String, int> contactTotals = {'total_calls': 0, 'total_whatsapps': 0};
+  Map<String, int> expiryStats = {'total': 0, 'active': 0, 'expiring_soon': 0, 'expired': 0, 'pending': 0};
   bool loading = true;
 
   @override
@@ -40,6 +45,9 @@ class _AdminScreenState extends State<AdminScreen> {
     try {
       final c = await ContactEventService.getTotals();
       if (mounted) contactTotals = c;
+    } catch (_) {}
+    try {
+      expiryStats = await ListingExpiryService.getExpiryStats();
     } catch (_) {}
     if (mounted) setState(() { loading = false; });
   }
@@ -71,6 +79,16 @@ class _AdminScreenState extends State<AdminScreen> {
                         Expanded(child: _statCard('${stats!['approved_listings']}', tr('approved_listings'), Icons.check_circle, Color(0xFF16A34A))),
                       ],
                     ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: _statCard('${expiryStats['active']}', tr('active'), Icons.verified, const Color(0xFF16A34A))),
+                      const SizedBox(width: 8),
+                      Expanded(child: _statCard('${expiryStats['expiring_soon']}', tr('expiring_soon'), Icons.warning_amber, Colors.orange)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _statCard('${expiryStats['expired']}', tr('expired'), Icons.event_busy, Colors.red)),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -153,12 +171,37 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(
-                    tr('recompress_images'),
-                    Icons.compress,
-                    Colors.brown,
-                    tr('recompress_images_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ImageRecompressScreen())),
+                    'Events & Tickets',
+                    Icons.confirmation_number,
+                    Colors.indigo,
+                    'Events, bookings, QR scanner & reports',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEventsHubScreen())),
                   ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('grocery_management'),
+                    Icons.shopping_basket,
+                    Colors.green,
+                    tr('grocery_management_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('od_store_vendors'),
+                    Icons.person_search,
+                    Colors.lightGreen,
+                    tr('od_store_vendors_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreVendorsAdminScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('od_admin_shopping_lists'),
+                    Icons.list_alt,
+                    Colors.teal,
+                    tr('od_admin_shopping_lists_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminShoppingListsScreen())),
+                  ),
+
                 ],
               ),
             ),
@@ -166,6 +209,7 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Widget _statCard(String value, String label, IconData icon, Color color) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -174,7 +218,11 @@ class _AdminScreenState extends State<AdminScreen> {
             Icon(icon, color: color, size: 28),
             const SizedBox(height: 4),
             Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),
@@ -182,15 +230,16 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Widget _sectionCard(String title, IconData icon, Color color, String subtitle, VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: Colors.transparent,
           child: Icon(icon, color: color),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold, color: scheme.onSurface)),
+        subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+        trailing: Icon(Icons.arrow_forward_ios, size: 16, color: scheme.onSurfaceVariant),
         onTap: onTap,
       ),
     );

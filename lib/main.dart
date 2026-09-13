@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,8 +14,12 @@ import 'package:provider/provider.dart';
 import 'language_provider.dart';
 import 'auth_provider.dart';
 import 'core/widgets/app_background.dart';
+import 'core/theme/app_theme.dart';
 import 'core/services/notification_service_app.dart';
 import 'core/services/auto_notification_service.dart';
+import 'features/grocery/cart_provider.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,11 +30,14 @@ Future<void> main() async {
     anonKey: supabaseAnonKey,
   );
 
+  FCMService.navigatorKey = appNavigatorKey;
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => GroceryCartProvider()),
       ],
       child: const OneDistrictApp(),
     ),
@@ -42,6 +51,9 @@ Future<void> main() async {
 }
 
 Future<void> _initFirebaseNotifications() async {
+  // Push/local notifications are not available on the web build (no Firebase
+  // web config / service worker). Keep the web app lean and skip it entirely.
+  if (kIsWeb) return;
   try {
     await Firebase.initializeApp();
     await FCMService.initialize();
@@ -66,17 +78,32 @@ class NotificationListenerWrapper extends StatefulWidget {
 }
 
 class _NotificationListenerWrapperState extends State<NotificationListenerWrapper> {
+  StreamSubscription<AuthState>? _authSub;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationServiceApp.startListening(context);
+      NotificationServiceApp.startGroceryListening(context);
+    });
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (!mounted) return;
+      if (state.event == AuthChangeEvent.signedIn ||
+          state.event == AuthChangeEvent.tokenRefreshed ||
+          state.event == AuthChangeEvent.initialSession) {
+        NotificationServiceApp.startGroceryListening(context);
+      } else if (state.event == AuthChangeEvent.signedOut) {
+        NotificationServiceApp.stopGroceryListening();
+      }
     });
   }
 
   @override
   void dispose() {
+    _authSub?.cancel();
     NotificationServiceApp.stopListening();
+    NotificationServiceApp.stopGroceryListening();
     super.dispose();
   }
 
@@ -123,6 +150,9 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
   }
 
   Future<void> _check() async {
+    // The web can't force a store update the way the installed app does —
+    // web users always get the latest deployed version on reload.
+    if (kIsWeb) return;
     final result = await UpdateService.checkForUpdate();
     if (!mounted) return;
 
@@ -165,6 +195,7 @@ class OneDistrictApp extends StatelessWidget {
       builder: (context, lang, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          navigatorKey: appNavigatorKey,
           title: 'OneDistrict',
           locale: lang.locale,
           supportedLocales: const [
@@ -178,20 +209,16 @@ class OneDistrictApp extends StatelessWidget {
             DefaultMaterialLocalizations.delegate,
             DefaultWidgetsLocalizations.delegate,
           ],
-          theme: ThemeData(
-            useMaterial3: true,
-            colorSchemeSeed: const Color(0xFF2563EB),
-            scaffoldBackgroundColor: Colors.transparent,
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorSchemeSeed: const Color(0xFF2563EB),
-            brightness: Brightness.dark,
-            scaffoldBackgroundColor: Colors.transparent,
-          ),
+          theme: appLightTheme(),
+          darkTheme: appDarkTheme(),
           themeMode: ThemeMode.system,
           builder: (context, child) => ForceUpdateGate(
-            child: AppBackground(child: child ?? const SizedBox.shrink()),
+            child: AppBackground(
+              // No global width clamp — the desktop-adapted shell (side rail +
+              // responsive content) lives in HomeScreen, so phones keep the
+              // exact mobile UI while desktop web gets a full-width layout.
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
           home: NotificationListenerWrapper(child: const SplashScreen()),
         );

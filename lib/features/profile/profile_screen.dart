@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/admin_screen.dart';
 import '../auth/login_screen.dart';
+import '../grocery/my_orders_screen.dart';
+import '../grocery/grocery_owner_orders_screen.dart';
+import '../../core/services/grocery_service.dart';
 import '../my_listings/my_listings_screen.dart';
+import '../events/screens/my_tickets_screen.dart';
 import 'about_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_screen.dart';
 import 'delete_screen.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
+import '../../core/widgets/responsive_content.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,11 +24,13 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   String userName = '';
+  bool _ownsStore = false;
 
   @override
   void initState() {
     super.initState();
     loadUserName();
+    _checkStoreOwnership();
   }
 
   Future<void> loadUserName() async {
@@ -39,6 +46,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (name.isNotEmpty && mounted) {
         setState(() { userName = name; });
       }
+    } catch (_) {}
+  }
+
+  Future<void> _checkStoreOwnership() async {
+    try {
+      final stores = await GroceryService.fetchMyStores();
+      if (!mounted) return;
+      setState(() => _ownsStore = stores.isNotEmpty);
     } catch (_) {}
   }
 
@@ -114,7 +129,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
             child: SafeArea(
               bottom: false,
-              child: Column(
+              child: ResponsiveContent(
+                maxWidth: 520,
+                child: Column(
                 children: [
                   CircleAvatar(
                     radius: 42,
@@ -146,15 +163,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: Column(
+              child: ResponsiveContent(
+                maxWidth: 720,
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _sectionHeader(lang.tr('account')),
                   const SizedBox(height: 8),
+                  if (_ownsStore)
+                    _menuTile(
+                      Icons.storefront,
+                      const Color(0xFF16A34A),
+                      lang.tr('od_my_store'),
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen()),
+                      ),
+                    ),
                   _menuTile(
                     Icons.list_alt,
                     const Color(0xFF2563EB),
@@ -165,10 +195,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   _menuTile(
-                    Icons.language,
+                    Icons.receipt_long,
+                    const Color(0xFF16A34A),
+                    lang.tr('od_my_orders'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
+                    ),
+                  ),
+                  _menuTile(
+                    Icons.confirmation_number,
                     const Color(0xFF7C3AED),
-                    lang.tr('language'),
-                    () => _showLanguagePicker(context),
+                    'My Tickets',
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyTicketsScreen()),
+                    ),
                   ),
                   if (isAdmin)
                     _menuTile(
@@ -200,6 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       iconColor: const Color(0xFF2563EB),
                       collapsedIconColor: const Color(0xFF2563EB),
                       children: [
+                        _infoTile(Icons.language, const Color(0xFF7C3AED), lang.tr('language'), () => _showLanguagePicker(context)),
                         _infoTile(Icons.info_outline, Colors.blue, lang.tr('about'), () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const AboutScreen()),
@@ -264,6 +307,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+          ),
           ),
         ],
       ),

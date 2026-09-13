@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
@@ -45,31 +44,25 @@ class ImageRecompressService {
           continue;
         }
 
-        final sourceFile = File('${Directory.systemTemp.path}/${file.name}');
-        await sourceFile.writeAsBytes(data);
-
-        final targetPath = '${Directory.systemTemp.path}/${file.name}_compressed.jpg';
-        final compressed = await FlutterImageCompress.compressAndGetFile(
-          sourceFile.path,
-          targetPath,
+        final compressed = await FlutterImageCompress.compressWithList(
+          data,
           quality: 55,
           minWidth: 800,
           minHeight: 800,
           format: CompressFormat.jpeg,
         );
+        if (compressed.isEmpty) {
+          skipped++;
+          continue;
+        }
 
-        if (compressed == null) continue;
-
-        final compressedBytes = await compressed.readAsBytes();
-        savedBytes += data.length - compressedBytes.length;
+        savedBytes += data.length - compressed.length;
 
         await _client.storage.from(_bucket).uploadBinary(
               file.name,
-              compressedBytes,
-              fileOptions: const FileOptions(upsert: true),
+              compressed,
+              fileOptions: const FileOptions(upsert: true, cacheControl: '31536000'),
             );
-
-        await File(compressed.path).delete();
       } catch (_) {
         skipped++;
       }

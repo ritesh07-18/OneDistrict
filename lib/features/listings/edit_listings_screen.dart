@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
@@ -34,7 +34,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
   bool isOtherCategory = false;
   String selectedDistrict = 'Balrampur';
   List<String> _existingImages = [];
-  List<File> _newImages = [];
+  List<Uint8List> _newImages = [];
   static const int _maxImages = 3;
 
   static const _districts = ['Balrampur', 'Tulsipur', 'Utraula', 'Pachperwa'];
@@ -82,11 +82,15 @@ class _EditListingScreenState extends State<EditListingScreen> {
 
   Future<void> pickImage() async {
     final picker = ImagePicker();
-    final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1200,
+      imageQuality: 80,
+    );
     if (image == null) return;
 
-    final file = File(image.path);
-    final sizeKb = file.lengthSync() / 1024;
+    final bytes = await image.readAsBytes();
+    final sizeKb = bytes.length / 1024;
     if (sizeKb > 5120) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -95,7 +99,10 @@ class _EditListingScreenState extends State<EditListingScreen> {
       }
       return;
     }
-    final ext = image.path.split('.').last.toLowerCase();
+    final ext = (image.name.isEmpty ? image.path : image.name)
+        .split('.')
+        .last
+        .toLowerCase();
     if (!['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -113,8 +120,8 @@ class _EditListingScreenState extends State<EditListingScreen> {
       }
       return;
     }
-    final compressedFile = await ImageCompressionService.compress(file);
-    setState(() { _newImages = [..._newImages, compressedFile]; });
+    final compressed = await ImageCompressionService.compressBytes(bytes);
+    setState(() { _newImages = [..._newImages, compressed]; });
   }
 
   Future<String?> uploadImages() async {
@@ -279,7 +286,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.file(_newImages[index], fit: BoxFit.cover),
+                        child: Image.memory(_newImages[index], fit: BoxFit.cover),
                       ),
                       Positioned(
                         top: 4,

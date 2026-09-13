@@ -18,13 +18,28 @@ String? firstImageUrl(String? raw) {
   return urls.isEmpty ? null : urls.first;
 }
 
-String thumbnailUrl(String? url, {int width = 400, int height = 300}) {
+/// Rewrites a Supabase public object URL so it routes through the image
+/// render service (
+/// `/storage/v1/render/image/public/...`), which returns transformed,
+/// cached crops. The plain `/object/public/` path ignores query params.
+String _renderImageUrl(String url) {
+  const marker = '/storage/v1/object/public/';
+  const render = '/storage/v1/render/image/public/';
+  return url.contains(marker) ? url.replaceFirst(marker, render) : url;
+}
+
+String thumbnailUrl(String? url, {int width = 400, int height = 300, int quality = 70}) {
   final first = firstImageUrl(url);
   if (first == null) return '';
-  return '$first?width=$width&height=$height&resize=cover';
+  return '${_renderImageUrl(first)}?width=$width&height=$height&resize=cover&quality=$quality';
+}
+
+String bannerImageUrl(String? url, {int width = 1200, int height = 675, int quality = 70}) {
+  if (url == null || url.isEmpty) return '';
+  return '${_renderImageUrl(url)}?width=$width&height=$height&resize=contain&quality=$quality';
 }
 
 String detailImageUrl(String? url) {
   if (url == null || url.isEmpty) return '';
-  return '$url?width=1200&height=900&resize=contain';
+  return '${_renderImageUrl(url)}?width=800&height=800&resize=contain&quality=70';
 }

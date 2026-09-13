@@ -1,7 +1,23 @@
 -- ============================================================
 -- Server-Side Auto Push Notifications Setup
 -- Run this in Supabase SQL Editor to enable auto-push.
+-- Safe to re-run (IF NOT EXISTS / OR REPLACE).
+--
+-- GOAL: push one random message to EVERY registered device
+-- every ~3 hours automatically.
 -- ============================================================
+
+-- ════════════════════════════════════════════════════════════
+-- STEP 0 (do this BEFORE running the SQL below):
+--  1) Deploy the edge function (needs pg_cron to call it without a JWT):
+--       supabase functions deploy auto-push-notifications --no-verify-jwt
+--  2) In Supabase Dashboard > Edge Functions > auto-push-notifications > Edit:
+--     add env var  FCM_SERVICE_ACCOUNT = <your Firebase service-account JSON
+--     on a single line>  (Firebase Console > Project settings > Service accounts
+--     > Generate new private key).
+--  3) Users' devices must have pushed their FCM token to `device_tokens`
+--     (the app does this automatically on login / when opening the app).
+-- ════════════════════════════════════════════════════════════
 
 -- 1. Notification pool: pre-written messages the server picks from
 CREATE TABLE IF NOT EXISTS notification_pool (
@@ -23,40 +39,17 @@ CREATE TABLE IF NOT EXISTS auto_push_log (
   sent_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 3. Enable pg_cron and pg_net extensions (Supabase free tier)
--- Run these separately if they fail:
--- CREATE EXTENSION IF NOT EXISTS pg_cron;
--- CREATE EXTENSION IF NOT EXISTS pg_net;
+-- 3. Enable the pg_cron and pg_net extensions (required for Option A).
+-- pg_cron is available on all plans. pg_net requires Pro/Team plan;
+-- if it fails, use Option B below.
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+CREATE EXTENSION IF NOT EXISTS pg_net;
 
--- 4. Schedule the auto-push Edge Function to run every 4 hours
--- Replace <SUPABASE_PROJECT_REF> with your project reference
--- and <FUNCTION_SECRET> with a strong random string.
-
--- Option A: Using pg_cron + pg_net (if extensions are enabled):
--- SELECT cron.schedule(
---   'auto-push-notifications',
---   '0 */4 * * *',  -- every 4 hours at :00
---   $$
---   SELECT net.http_post(
---     url := 'https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/auto-push-notifications',
---     headers := '{"Content-Type": "application/json", "apikey": "<SUPABASE_ANON_KEY>"}'::jsonb,
---     body := '{}'::jsonb
---   );
---   $$
--- );
-
--- Option B: External cron service (cron-job.org, GitHub Actions, etc.)
--- POST to: https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/auto-push-notifications
--- Headers:
---   Content-Type: application/json
---   apikey: <SUPABASE_SERVICE_ROLE_KEY>
---   Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>
--- Body: {}
-
--- 5. RLS: only admins can manage the pool
+-- 4. RLS: only admins can manage the pool
 ALTER TABLE notification_pool ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auto_push_log ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Admins can manage notification pool" ON notification_pool;
 CREATE POLICY "Admins can manage notification pool" ON notification_pool
   FOR ALL USING (
     auth.uid() IN (
@@ -66,6 +59,7 @@ CREATE POLICY "Admins can manage notification pool" ON notification_pool
     )
   );
 
+DROP POLICY IF EXISTS "Admins can read push logs" ON auto_push_log;
 CREATE POLICY "Admins can read push logs" ON auto_push_log
   FOR SELECT USING (
     auth.uid() IN (
@@ -74,6 +68,57 @@ CREATE POLICY "Admins can read push logs" ON auto_push_log
          OR raw_app_meta_data->>'is_admin' = 'true'
     )
   );
+
+-- ============================================================
+-- 5. SCHEDULE AUTO-PUSH EVERY 3 HOURS
+--
+-- Option A: pg_cron + pg_net (Supabase Pro/Team, or free tier with pg_net).
+-- Replace <SUPABASE_PROJECT_REF> with your project reference (find it at
+-- Dashboard > Project Settings > General > Reference, e.g. "abcdefghijklmn")
+-- and <SERVICE_ROLE_KEY> with the service_role key (Project Settings > API).
+--
+-- Uses the service_role key as `apikey` so the edge function's internal-call
+-- check passes. The function is deployed with --no-verify-jwt so pg_net's
+-- request is accepted. Runs at HH:00, HH:20 and HH:40 of every 3rd hour.
+-- ============================================================
+
+SELECT cron.unschedule('auto-push-notifications') WHERE EXISTS (
+  SELECT 1 FROM cron.job WHERE jobname = 'auto-push-notifications'
+);
+
+SELECT cron.schedule(
+  'auto-push-notifications',
+  '0 0,3,6,9,12,15,18,21 * * *',   -- every 3 hours at :00
+  $$
+  SELECT net.http_post(
+    url := 'https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/auto-push-notifications',
+    headers := '{"Content-Type": "application/json", "apikey": "<SERVICE_ROLE_KEY>"}'::jsonb,
+    body := '{}'::jsonb
+  );
+  $$
+);
+
+-- Check whether the cron job ran (and what it returned):
+--   SELECT jobname, status, return_message, start_time
+--   FROM cron.job_run_details
+--   WHERE jobname = 'auto-push-notifications'
+--   ORDER BY start_time DESC LIMIT 5;
+--
+-- If pg_net is not available, Option B below is the fallback.
+
+-- ============================================================
+-- Option B: External cron service (cron-job.org, GitHub Actions,
+-- UptimeRobot, etc.) — works on any plan, no extensions needed.
+-- Set it to run every 3 hours and POST to:
+--
+--   https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/auto-push-notifications
+--
+-- Headers:
+--   Content-Type: application/json
+--   apikey: <SERVICE_ROLE_KEY>
+--   Authorization: Bearer <SERVICE_ROLE_KEY>
+-- Body: {}
+-- ============================================================
 
 -- 6. Seed with initial messages (Hinglish)
 INSERT INTO notification_pool (title, body, active) VALUES

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../listings/listing_details_screen.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,7 @@ import '../../core/utils/image_utils.dart';
 import '../../core/widgets/featured_widgets.dart';
 import '../../core/widgets/rating_badge.dart';
 import '../../core/widgets/image_placeholder.dart';
+import '../../core/widgets/responsive_content.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -206,17 +208,20 @@ class _SearchScreenState extends State<SearchScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: TextField(
-              onChanged: (value) {
-                setState(() { searchText = value; });
-                _searchDebounce?.cancel();
-                _searchDebounce =
-                    Timer(const Duration(milliseconds: 350), () => _runSearch(value));
-              },
-              decoration: InputDecoration(
-                hintText: Provider.of<LanguageProvider>(context).tr('search_hint'),
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
+            child: ResponsiveContent(
+              maxWidth: 900,
+              child: TextField(
+                onChanged: (value) {
+                  setState(() { searchText = value; });
+                  _searchDebounce?.cancel();
+                  _searchDebounce =
+                      Timer(const Duration(milliseconds: 350), () => _runSearch(value));
+                },
+                decoration: InputDecoration(
+                  hintText: Provider.of<LanguageProvider>(context).tr('search_hint'),
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
+                ),
               ),
             ),
           ),
@@ -236,7 +241,42 @@ class _SearchScreenState extends State<SearchScreen> {
                           ],
                         ),
                       ))
-                : ListView.builder(
+                : isDesktop
+                    ? Column(
+                        children: [
+                          Expanded(
+                            child: GridView.builder(
+                              padding: const EdgeInsets.all(16),
+                              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 420,
+                                mainAxisExtent: 116,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                              ),
+                              itemCount: displayList.length,
+                              itemBuilder: (context, index) =>
+                                  _resultCard(context, displayList[index]),
+                            ),
+                          ),
+                          if (_hasMore && !isSearching)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: _loadingMore
+                                  ? const Center(child: CircularProgressIndicator())
+                                  : ResponsiveContent(
+                                      maxWidth: 420,
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        child: ElevatedButton(
+                                          onPressed: loadMore,
+                                          child: Text(Provider.of<LanguageProvider>(context).tr('load_more')),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                        ],
+                      )
+                    : ListView.builder(
                     itemCount: displayList.length + ((_hasMore && !isSearching) ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == displayList.length) {
@@ -247,52 +287,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               : SizedBox(width: double.infinity, child: ElevatedButton(onPressed: loadMore, child: Text(Provider.of<LanguageProvider>(context).tr('load_more')))),
                         );
                       }
-                      final listing = displayList[index];
-                      return Card(
-                        margin: const EdgeInsets.all(10),
-                        clipBehavior: Clip.antiAlias,
-                        child: Stack(
-                          children: [
-                            ListTile(
-                              onTap: () {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => ListingDetailsScreen(listing: listing)));
-                              },
-                              leading: listing['image_url'] != null && listing['image_url'].toString().isNotEmpty
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: CachedNetworkImage(
-                                        imageUrl: thumbnailUrl(listing['image_url']),
-                                        width: 60,
-                                        height: 60,
-                                        fit: BoxFit.cover,
-                                        placeholder: (_, _) => const ImagePlaceholder(),
-                                        errorWidget: (context, _, _) => const Icon(Icons.image),
-                                      ),
-                                    )
-                                  : const Icon(Icons.image),
-                              title: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(listing['title'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  if (((listing['rating_count'] as num?)?.toInt() ?? 0) > 0)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 2),
-                                      child: RatingBadge(listing: listing),
-                                    ),
-                                ],
-                              ),
-                              subtitle: Text([
-                                listing['type'],
-                                listing['location'],
-                                if (listing['price']?.toString().trim().isNotEmpty == true) '\u20B9${listing['price']}',
-                              ].where((e) => e != null).join('\n')),
-                              isThreeLine: true,
-                            ),
-                            if (listing['featured'] == true)
-                              Positioned(top: 0, left: 0, child: GoldenStrip(label: Provider.of<LanguageProvider>(context).tr('featured_badge'))),
-                          ],
-                        ),
-                      );
+                      return _resultCard(context, displayList[index]);
                     },
                   ),
           ),
@@ -300,4 +295,56 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
     );
   }
+
+  Widget _resultCard(BuildContext context, dynamic listing) {
+    return Card(
+      margin: const EdgeInsets.all(10),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          ListTile(
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => ListingDetailsScreen(listing: listing)));
+            },
+            leading: listing['image_url'] != null && listing['image_url'].toString().isNotEmpty
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: CachedNetworkImage(
+                      imageUrl: thumbnailUrl(listing['image_url']),
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => const ImagePlaceholder(),
+                      errorWidget: (context, _, _) => const Icon(Icons.image),
+                    ),
+                  )
+                : const Icon(Icons.image),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(listing['title'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (((listing['rating_count'] as num?)?.toInt() ?? 0) > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: RatingBadge(listing: listing),
+                  ),
+              ],
+            ),
+            subtitle: Text([
+              listing['type'],
+              listing['location'],
+              if (listing['price']?.toString().trim().isNotEmpty == true) '\u20B9${listing['price']}',
+            ].where((e) => e != null).join('\n')),
+            isThreeLine: true,
+          ),
+          if (listing['featured'] == true)
+            Positioned(top: 0, left: 0, child: GoldenStrip(label: Provider.of<LanguageProvider>(context).tr('featured_badge'))),
+        ],
+      ),
+    );
+  }
+
+  bool get isDesktop =>
+      kIsWeb &&
+      MediaQuery.sizeOf(context).width >= ResponsiveLayout.desktopWidth;
 }

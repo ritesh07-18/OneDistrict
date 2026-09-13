@@ -4,6 +4,7 @@ import '../../language_provider.dart';
 import '../../core/constants/categories.dart';
 import 'category_listings_screen.dart';
 import 'other_categories_screen.dart';
+import '../../core/widgets/responsive_content.dart';
 
 class AllCategoriesScreen extends StatelessWidget {
   const AllCategoriesScreen({super.key});
@@ -21,7 +22,9 @@ class AllCategoriesScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
       ),
-      body: GridView.builder(
+      body: ResponsiveContent(
+        maxWidth: 1200,
+        child: GridView.builder(
         padding: const EdgeInsets.all(16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
@@ -43,6 +46,7 @@ class AllCategoriesScreen extends StatelessWidget {
             },
           );
         },
+      ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/constants/categories.dart';
 import 'category_listings_screen.dart';
+import '../../core/widgets/responsive_content.dart';
 
 class WeddingEventsScreen extends StatefulWidget {
   const WeddingEventsScreen({super.key});
@@ -21,7 +22,9 @@ class _WeddingEventsScreenState extends State<WeddingEventsScreen> {
         backgroundColor: const Color(0xFFE91E63),
         foregroundColor: Colors.white,
       ),
-      body: GridView.builder(
+      body: ResponsiveContent(
+        maxWidth: 1200,
+        child: GridView.builder(
         padding: const EdgeInsets.all(16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
@@ -60,6 +63,7 @@ class _WeddingEventsScreenState extends State<WeddingEventsScreen> {
             ),
           );
         },
+      ),
       ),
     );
   }

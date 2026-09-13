@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'package:onedistrict/features/search/search_screen.dart';
-import '../businesses/businesses_screen.dart';
 import '../profile/profile_screen.dart';
-import '../properties/properties_screen.dart';
-import '../services/services_screen.dart';
-import '../vehicles/vehicles_screen.dart';
 import '../add_listing/add_listing_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../listings/listing_details_screen.dart';
@@ -16,16 +13,19 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/widgets/rating_badge.dart';
 import '../../core/widgets/image_placeholder.dart';
+import '../../core/widgets/responsive_content.dart';
 import '../../core/utils/image_utils.dart';
 import '../../core/services/banner_service.dart';
 import '../../core/services/home_section_service.dart';
 import '../../core/cache/cache_service.dart';
 import '../../core/constants/categories.dart';
+import '../events/screens/event_details_screen.dart';
 import '../categories/category_listings_screen.dart';
 import '../categories/all_categories_screen.dart';
 import '../categories/wedding_events_screen.dart';
 import '../suggestions/suggestion_center_screen.dart';
 import '../../core/services/suggestion_service.dart';
+import '../grocery/grocery_home_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,23 +37,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int currentIndex = 0;
 
-  final pages = const [
-    DashboardScreen(),
-    SearchScreen(),
-    AddListingScreen(),
-    ProfileScreen(),
+  final GlobalKey<_DashboardScreenState> _dashboardKey =
+      GlobalKey<_DashboardScreenState>();
+
+  late final List<Widget> pages = <Widget>[
+    DashboardScreen(key: _dashboardKey),
+    const GroceryHomeScreen(),
+    const SearchScreen(),
+    const AddListingScreen(),
+    const ProfileScreen(),
   ];
 
   DateTime? _lastBackPressed;
 
   void _handleBack() {
-    // If not on the Home/Dashboard tab, a single back returns to it instead
-    // of exiting the app.
     if (currentIndex != 0) {
       setState(() => currentIndex = 0);
       return;
     }
-    // On the Home tab, require a second back press within 2s to exit.
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     final now = DateTime.now();
     if (_lastBackPressed == null ||
@@ -68,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _lastBackPressed = null;
-    SystemNavigator.pop();
+    if (!kIsWeb) SystemNavigator.pop();
   }
 
   @override
@@ -79,52 +80,207 @@ class _HomeScreenState extends State<HomeScreen> {
         if (didPop) return;
         _handleBack();
       },
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        // IndexedStack keeps all tab pages alive so switching tabs never
-        // rebuilds screens, re-fetches data, or wipes form state.
-        body: IndexedStack(
-          index: currentIndex,
-          children: pages,
-        ),
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(25),
-              topRight: Radius.circular(25),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isDesktop = kIsWeb &&
+              constraints.maxWidth >= ResponsiveLayout.desktopWidth;
+          if (!isDesktop) {
+            return Scaffold(
+              backgroundColor: Colors.transparent,
+              body: IndexedStack(
+                index: currentIndex,
+                children: pages,
+              ),
+              bottomNavigationBar: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(25),
+                    topRight: Radius.circular(25),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2)),
+                  ],
+                ),
+                child: BottomNavigationBar(
+                  currentIndex: currentIndex,
+                  selectedItemColor: const Color(0xFF2563EB),
+                  unselectedItemColor: Colors.blueGrey,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  elevation: 10,
+                  type: BottomNavigationBarType.fixed,
+                  onTap: (value) {
+                    setState(() { currentIndex = value; });
+                    // Coming back to the Home tab refreshes banners so an admin
+                    // upload/edit made elsewhere shows up right away.
+                    if (value == 0) _dashboardKey.currentState?.refreshBanners();
+                  },
+                  items: [
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.home),
+                      label: Provider.of<LanguageProvider>(context).tr('home'),
+                    ),
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.storefront),
+                      label: Provider.of<LanguageProvider>(context).tr('grocery'),
+                    ),
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.search),
+                      label: Provider.of<LanguageProvider>(context).tr('search'),
+                    ),
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.add_circle),
+                      label: Provider.of<LanguageProvider>(context).tr('add'),
+                    ),
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.person),
+                      label: Provider.of<LanguageProvider>(context).tr('profile'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final scheme = Theme.of(context).colorScheme;
+          return Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _DesktopTopBar(),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        NavigationRail(
+                          selectedIndex: currentIndex,
+                          onDestinationSelected: (value) {
+                            setState(() { currentIndex = value; });
+                            if (value == 0) {
+                              _dashboardKey.currentState?.refreshBanners();
+                            }
+                          },
+                          labelType: NavigationRailLabelType.all,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surface
+                              .withValues(alpha: 0.45),
+                          indicatorColor: const Color(0xFF2563EB)
+                              .withValues(alpha: 0.14),
+                          selectedIconTheme: const IconThemeData(
+                            color: Color(0xFF2563EB),
+                          ),
+                          selectedLabelTextStyle: const TextStyle(
+                            color: Color(0xFF2563EB),
+                            fontWeight: FontWeight.w600,
+                          ),
+                          unselectedIconTheme: IconThemeData(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          unselectedLabelTextStyle: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          destinations: [
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.home_outlined),
+                              selectedIcon: const Icon(Icons.home),
+                              label: Text(
+                                Provider.of<LanguageProvider>(context).tr('home'),
+                              ),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.storefront_outlined),
+                              selectedIcon: const Icon(Icons.storefront),
+                              label: Text(
+                                Provider.of<LanguageProvider>(context).tr('grocery'),
+                              ),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.search),
+                              selectedIcon: const Icon(Icons.search),
+                              label: Text(
+                                Provider.of<LanguageProvider>(context).tr('search'),
+                              ),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.add_circle_outline),
+                              selectedIcon: const Icon(Icons.add_circle),
+                              label: Text(
+                                Provider.of<LanguageProvider>(context).tr('add'),
+                              ),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.person_outline),
+                              selectedIcon: const Icon(Icons.person),
+                              label: Text(
+                                Provider.of<LanguageProvider>(context).tr('profile'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const VerticalDivider(width: 1),
+                        Expanded(
+                          child: IndexedStack(
+                            index: currentIndex,
+                            children: pages,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            boxShadow: const [
-              BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2)),
-            ],
-          ),
-          child: BottomNavigationBar(
-            currentIndex: currentIndex,
-            selectedItemColor: const Color(0xFF2563EB),
-            unselectedItemColor: Colors.blueGrey,
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            elevation: 10,
-            type: BottomNavigationBarType.fixed,
-            onTap: (value) { setState(() { currentIndex = value; }); },
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.home),
-                label: Provider.of<LanguageProvider>(context).tr('home'),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Compact brand bar shown at the top of the desktop layout.
+class _DesktopTopBar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface.withValues(alpha: 0.55),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 64),
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/images/logo.png',
+                height: 36,
+                width: 36,
+                fit: BoxFit.cover,
               ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.search),
-                label: Provider.of<LanguageProvider>(context).tr('search'),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'OneDistrict',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                letterSpacing: 0.3,
               ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.add_circle),
-                label: Provider.of<LanguageProvider>(context).tr('add'),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(right: 24),
+              child: Text(
+                'Your District, One App',
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
               ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person),
-                label: Provider.of<LanguageProvider>(context).tr('profile'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -139,7 +295,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   List<dynamic> listings = [];
   List<Map<String, dynamic>> banners = [];
   bool loading = true;
@@ -151,18 +307,22 @@ class _DashboardScreenState extends State<DashboardScreen>
   List<CategoryItem> homeGridCategories = homeCategories;
   String displayName = '';
   late final AnimationController logoController;
-  List<Widget> _bannerItems = [];
   static const int _featuredLoopBase = 50000;
   final PageController featuredSliderController =
       PageController(viewportFraction: 0.85, initialPage: _featuredLoopBase);
   int nextFeaturedIndex = _featuredLoopBase;
   Timer? featuredTimer;
 
+  /// Number of pages shown in the banner carousel. Always >= 1 (a placeholder
+  /// is used when there are no banners) so the PageView's modulo arithmetic on
+  /// it can never divide by zero.
+  int get _bannerSlideCount => banners.isEmpty ? 1 : banners.length;
+
   void startAutoSlider() {
     sliderTimer?.cancel();
     sliderTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!sliderController.hasClients) return;
-      final slideCount = _bannerItems.length;
+      final slideCount = _bannerSlideCount;
       if (slideCount <= 1) return;
       nextBannerIndex += 1;
       currentSlide = nextBannerIndex % slideCount;
@@ -179,8 +339,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final page = sliderController.page;
     if (page == null) return;
     nextBannerIndex = page.round();
-    final slideCount = _bannerItems.length;
-    if (slideCount == 0) return;
+    final slideCount = _bannerSlideCount;
     currentSlide = nextBannerIndex % slideCount;
   }
 
@@ -208,6 +367,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     logoController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
@@ -217,11 +377,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     loadListings();
     loadHomeSections();
     loadUserName();
-    _bannerItems = _buildBannerItems();
     startAutoSlider();
     sliderController.addListener(syncBannerIndex);
     featuredSliderController.addListener(syncFeaturedIndex);
     startFeaturedAutoScroll();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Refetch banners when the app comes back to the foreground so admin
+    // changes are never stuck behind stale cached data.
+    if (state == AppLifecycleState.resumed) refreshBanners();
   }
 
   Future<void> loadUserName() async {
@@ -257,28 +423,39 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<void> loadBanners() async {
     const cacheKey = 'home_banners';
     final cached = CacheService.get(cacheKey);
-    if (cached != null) {
-      final cachedBanners = cached.cast<Map<String, dynamic>>();
-      setState(() {
-        banners = cachedBanners;
-        if (currentSlide >= banners.length) currentSlide = 0;
-      });
-      _bannerItems = _buildBannerItems();
-      startAutoSlider();
-      return;
+    if (cached != null && cached.isNotEmpty) {
+      // Show cached banners instantly, then keep fetching fresh data in the
+      // background (stale-while-revalidate) so we never serve a stale list
+      // for the full cache TTL.
+      _applyBanners(cached.cast<Map<String, dynamic>>());
     }
     try {
       final data = await BannerService.getBanners();
-      if (data.isNotEmpty) CacheService.set(cacheKey, data);
-      if (mounted) {
-        setState(() {
-          banners = data;
-          if (currentSlide >= banners.length) currentSlide = 0;
-        });
-        _bannerItems = _buildBannerItems();
-        startAutoSlider();
+      if (data.isNotEmpty) {
+        CacheService.set(cacheKey, data);
+      } else {
+        // No active banners left: drop any cached list so the next visit
+        // queries the DB instead of showing stale banners.
+        CacheService.invalidate(cacheKey);
       }
-    } catch (_) {}
+      _applyBanners(data);
+    } catch (e) {
+      debugPrint('Failed to load banners: $e');
+    }
+  }
+
+  /// Public entry point used by the Home tab + app-resume callbacks.
+  void refreshBanners() {
+    loadBanners();
+  }
+
+  void _applyBanners(List<Map<String, dynamic>> data) {
+    if (!mounted) return;
+setState(() {
+      banners = data.map((e) => Map<String, dynamic>.from(e)).toList();
+      if (currentSlide >= banners.length) currentSlide = 0;
+    });
+    startAutoSlider();
   }
 
   Future<void> loadListings() async {
@@ -345,65 +522,89 @@ class _DashboardScreenState extends State<DashboardScreen>
     return cats;
   }
 
-  List<Widget> _buildBannerItems() {
+  /// Builds the banner pages for the carousel. Must only be called from
+  /// `build()` — it reads `Theme.of(context)` / `Provider.of(context)`.
+  List<Widget> _buildBannerPages(BuildContext context) {
     if (banners.isEmpty) {
+      // No admin-created banners yet: show a simple, tappable ad placeholder
+      // instead of a hardcoded list. As soon as a banner is uploaded it is
+      // replaced automatically.
+      final tr = Provider.of<LanguageProvider>(context).tr;
       return [
-        GestureDetector(
-          onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const PropertiesScreen())); },
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              image: const DecorationImage(image: AssetImage('assets/images/property.jpeg'), fit: BoxFit.contain),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF2563EB), Color(0xFF60A5FA)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
           ),
-        ),
-        GestureDetector(
-          onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const VehiclesScreen())); },
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              image: const DecorationImage(image: AssetImage('assets/images/vehicle.jpeg'), fit: BoxFit.contain),
-            ),
-          ),
-        ),
-        GestureDetector(
-          onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen())); },
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              image: const DecorationImage(image: AssetImage('assets/images/services.jpeg'), fit: BoxFit.contain),
-            ),
-          ),
-        ),
-        GestureDetector(
-          onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessesScreen())); },
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              image: const DecorationImage(image: AssetImage('assets/images/business.jpeg'), fit: BoxFit.contain),
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.campaign_outlined, size: 34, color: Colors.white),
+              const SizedBox(height: 10),
+              Text(
+                tr('banner_placeholder_title'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tr('banner_placeholder_contact'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ];
     }
     return banners.map((banner) {
-      final imageUrl = thumbnailUrl(banner['image_url'], width: 800, height: 400);
+      final raw = banner['image_url']?.toString() ?? '';
+      final imageUrl = bannerImageUrl(raw);
       return GestureDetector(
         onTap: () {
-          final link = banner['link_url']?.toString();
-          if (link != null && link.isNotEmpty) {
-            // navigate based on link
+          final linkType = banner['link_type']?.toString().trim() ?? '';
+          final eventId = banner['event_id']?.toString() ?? '';
+          if (linkType == 'event' && eventId.isNotEmpty) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => EventDetailsScreen(eventId: eventId)),
+            );
+            return;
+          }
+          final link = banner['link_url']?.toString().trim() ?? '';
+          if (link.isNotEmpty) {
+            // External link handling can be wired here per `link_url`.
           }
         },
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: CachedNetworkImage(
             imageUrl: imageUrl,
-            fit: BoxFit.cover,
-            placeholder: (_, _) => Container(color: Colors.grey[200]),
+            fit: BoxFit.contain,
+            placeholder: (_, _) => Container(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            ),
             errorWidget: (_, _, _) => Container(
-              color: Colors.grey[200],
-              child: const Center(child: Icon(Icons.image, color: Colors.grey)),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Center(
+                child: Icon(
+                  Icons.image,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
         ),
@@ -427,6 +628,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     sliderTimer?.cancel();
     featuredTimer?.cancel();
     sliderController.dispose();
@@ -445,7 +647,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
-          child: Column(
+            child: ResponsiveContent(
+              maxWidth: 1200,
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 8),
@@ -501,30 +705,26 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ],
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                height: 200,
-                child: PageView.builder(
-                  controller: sliderController,
-                  itemCount: _bannerLoopBase * 2,
-                  itemBuilder: (context, index) {
-                    return _bannerItems[index % _bannerItems.length];
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1000),
+                  child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Builder(
+                  builder: (context) {
+                    final bannerPages = _buildBannerPages(context);
+                    return PageView.builder(
+                      controller: sliderController,
+                      itemCount: _bannerLoopBase * 2,
+                      itemBuilder: (context, index) =>
+                          bannerPages[index % bannerPages.length],
+                    );
                   },
                 ),
               ),
-              const SizedBox(height: 4),
-              const Center(
-                child: Text(
-                  'Place your advertisement here',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
-                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              _SuggestionCenterCard(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
               Text(
                 Provider.of<LanguageProvider>(context).tr('featured'),
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -573,34 +773,48 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 14),
-              GridView.count(
-                crossAxisCount: 4,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 0.92,
-                children: [
-                  for (final cat in homeGridCategories)
-                    _CategoryTile(
-                      name: cat.name,
-                      icon: cat.icon,
-                      color: cat.color,
-                      onTap: () => _openCategory(cat),
-                    ),
-                  _CategoryTile(
-                    name: 'More',
-                    icon: otherCategory.icon,
-                    color: otherCategory.color,
-                    onTap: () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const AllCategoriesScreen()));
-                    },
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, gridConstraints) {
+                  // Mobiles keep the app's exact 4-column layout; desktops
+                  // gain more columns as the content area widens.
+                  final isDesktop = gridConstraints.maxWidth >=
+                      ResponsiveLayout.desktopWidth;
+                  final count = isDesktop
+                      ? (gridConstraints.maxWidth / 150).floor().clamp(5, 8)
+                      : 4;
+                  return GridView.count(
+                    crossAxisCount: count,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: 0.92,
+                    children: [
+                      for (final cat in homeGridCategories)
+                        _CategoryTile(
+                          name: cat.name,
+                          icon: cat.icon,
+                          color: cat.color,
+                          onTap: () => _openCategory(cat),
+                        ),
+                      _CategoryTile(
+                        name: 'More',
+                        icon: otherCategory.icon,
+                        color: otherCategory.color,
+                        onTap: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => const AllCategoriesScreen()));
+                        },
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 20),
-              _StudentZoneCard(),
+              _SuggestionCenterCard(),
+              const SizedBox(height: 12),
+              // _StudentZoneCard(), // TODO: re-enable later
             ],
+          ),
           ),
         ),
       ),

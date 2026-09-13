@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/utils/contact_utils.dart';
 import '../../language_provider.dart';
 
 const _adminPhone = '7398500509';
@@ -10,7 +10,7 @@ class ForgotPasswordScreen extends StatelessWidget {
   const ForgotPasswordScreen({super.key});
 
   Future<void> _callAdmin() async {
-    await FlutterPhoneDirectCaller.callNumber(_adminPhone);
+    await ContactUtils.callPhone(_adminPhone);
   }
 
   Future<void> _whatsappAdmin() async {

@@ -1,0 +1,395 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
+import '../../core/services/grocery_service.dart';
+import 'models.dart';
+
+class GroceryStoreEditScreen extends StatefulWidget {
+  final GroceryStore? store;
+  const GroceryStoreEditScreen({super.key, this.store});
+
+  bool get isNew => store == null;
+
+  @override
+  State<GroceryStoreEditScreen> createState() => _GroceryStoreEditScreenState();
+}
+
+class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _locationCtrl;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _descCtrl;
+  late final TextEditingController _imageCtrl;
+  late final TextEditingController _nextOpenCtrl;
+  late final TextEditingController _deliveryInfoCtrl;
+  late final TextEditingController _windowCtrl;
+  late final TextEditingController _radiusCtrl;
+  late final TextEditingController _openingHoursCtrl;
+  late final TextEditingController _closingHoursCtrl;
+  bool _open = true;
+  bool _deliveryAvailable = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.store;
+    _nameCtrl = TextEditingController(text: s?.name ?? '');
+    _locationCtrl = TextEditingController(text: s?.location ?? '');
+    _phoneCtrl = TextEditingController(text: s?.phone ?? '');
+    _descCtrl = TextEditingController(text: s?.description ?? '');
+    _imageCtrl = TextEditingController(text: s?.imageUrl ?? '');
+    _nextOpenCtrl = TextEditingController(text: s?.nextOpenTime ?? '');
+    _deliveryInfoCtrl = TextEditingController(text: s?.deliveryInfo ?? '');
+    _windowCtrl = TextEditingController(text: s?.expectedDeliveryWindow ?? '');
+    _radiusCtrl = TextEditingController(text: (s?.serviceRadiusKm ?? 5).toString());
+    _openingHoursCtrl = TextEditingController(text: s?.openingHours ?? '');
+    _closingHoursCtrl = TextEditingController(text: s?.closingHours ?? '');
+    _open = s?.operatingStatus != 'closed';
+    _deliveryAvailable = s?.deliveryAvailable ?? true;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _locationCtrl.dispose();
+    _phoneCtrl.dispose();
+    _descCtrl.dispose();
+    _imageCtrl.dispose();
+    _nextOpenCtrl.dispose();
+    _deliveryInfoCtrl.dispose();
+    _windowCtrl.dispose();
+    _radiusCtrl.dispose();
+    _openingHoursCtrl.dispose();
+    _closingHoursCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _removeImage() async {
+    if (_imageCtrl.text.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(Provider.of<LanguageProvider>(ctx, listen: false).tr('od_remove_image')),
+        content: Text(Provider.of<LanguageProvider>(ctx, listen: false).tr('od_remove_image_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(Provider.of<LanguageProvider>(ctx, listen: false).tr('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(Provider.of<LanguageProvider>(ctx, listen: false).tr('od_remove_image')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) setState(() => _imageCtrl.clear());
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    try {
+      final radius = double.tryParse(_radiusCtrl.text.trim()) ?? 5;
+      if (widget.isNew) {
+        await GroceryService.createStore(
+          name: _nameCtrl.text.trim(),
+          location: _locationCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          description: _descCtrl.text.trim(),
+          imageUrl: _imageCtrl.text.trim(),
+          operatingStatus: _open ? 'open' : 'closed',
+          nextOpenTime: _nextOpenCtrl.text.trim(),
+          deliveryAvailable: _deliveryAvailable,
+          deliveryInfo: _deliveryInfoCtrl.text.trim(),
+          expectedDeliveryWindow: _windowCtrl.text.trim(),
+          serviceRadiusKm: radius,
+          openingHours: _openingHoursCtrl.text.trim(),
+          closingHours: _closingHoursCtrl.text.trim(),
+        );
+      } else {
+        await GroceryService.updateStore(
+          widget.store!.id,
+          name: _nameCtrl.text.trim(),
+          location: _locationCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          description: _descCtrl.text.trim(),
+          imageUrl: _imageCtrl.text.trim(),
+          operatingStatus: _open ? 'open' : 'closed',
+          nextOpenTime: _nextOpenCtrl.text.trim(),
+          deliveryAvailable: _deliveryAvailable,
+          deliveryInfo: _deliveryInfoCtrl.text.trim(),
+          expectedDeliveryWindow: _windowCtrl.text.trim(),
+          serviceRadiusKm: radius,
+          openingHours: _openingHoursCtrl.text.trim(),
+          closingHours: _closingHoursCtrl.text.trim(),
+        );
+      }
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')} $e'),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text(widget.isNew ? tr('od_add_store') : tr('od_edit_store')),
+        backgroundColor: const Color(0xFF2563EB),
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_imageCtrl.text.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(
+                          _imageCtrl.text,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            height: 140,
+                            color: Theme.of(context).colorScheme.surface,
+                            child: const Icon(Icons.storefront, size: 48, color: Colors.grey),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Material(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
+                            tooltip: tr('od_remove_image'),
+                            onPressed: _removeImage,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              TextFormField(
+                controller: _nameCtrl,
+                decoration: InputDecoration(
+                  labelText: tr('od_store_name'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_field_required') : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _locationCtrl,
+                decoration: InputDecoration(
+                  labelText: tr('od_store_location'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: tr('phone_number'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descCtrl,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: tr('od_store_description'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _imageCtrl,
+                decoration: InputDecoration(
+                  labelText: tr('od_store_image_url'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                elevation: 0,
+                color: Theme.of(context).colorScheme.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      value: _open,
+                      onChanged: (v) => setState(() => _open = v),
+                      title: Text(tr('od_store_open')),
+                      subtitle: Text(_open ? tr('od_open_now') : tr('od_closed_now')),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _TimePickerField(
+                              label: tr('od_opening_time'),
+                              value: _openingHoursCtrl.text,
+                              onTap: () async {
+                                final t = await _pickTime(context);
+                                if (t != null) setState(() => _openingHoursCtrl.text = t);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _TimePickerField(
+                              label: tr('od_closing_time'),
+                              value: _closingHoursCtrl.text,
+                              onTap: () async {
+                                final t = await _pickTime(context);
+                                if (t != null) setState(() => _closingHoursCtrl.text = t);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!_open)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        child: TextFormField(
+                          controller: _nextOpenCtrl,
+                          decoration: InputDecoration(
+                            labelText: tr('od_next_open_time'),
+                            hintText: tr('od_next_open_hint'),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    SwitchListTile(
+                      value: _deliveryAvailable,
+                      onChanged: (v) => setState(() => _deliveryAvailable = v),
+                      title: Text(tr('od_delivery_available')),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _deliveryInfoCtrl,
+                decoration: InputDecoration(
+                  labelText: tr('od_delivery_info'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _windowCtrl,
+                decoration: InputDecoration(
+                  labelText: tr('od_delivery_window'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _radiusCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: tr('od_service_radius_km'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return tr('od_field_required');
+                  if (double.tryParse(v.trim()) == null) return tr('od_invalid_number');
+                  return null;
+                },
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2563EB),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text(widget.isNew ? tr('od_create_store') : tr('save_changes'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<String?> _pickTime(BuildContext context) async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (t == null) return null;
+    final hour = t.hour.toString().padLeft(2, '0');
+    final minute = t.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+}
+
+class _TimePickerField extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  const _TimePickerField({required this.label, required this.value, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: const Icon(Icons.schedule, size: 20),
+          suffixIcon: const Icon(Icons.arrow_drop_down, size: 20),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(
+          value.isEmpty ? '--:--' : value,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}

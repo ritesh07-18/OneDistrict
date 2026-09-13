@@ -8,6 +8,7 @@ import '../../core/utils/image_utils.dart';
 import '../../core/widgets/featured_widgets.dart';
 import '../../core/widgets/rating_badge.dart';
 import '../../core/widgets/image_placeholder.dart';
+import '../../core/widgets/responsive_content.dart';
 import '../../core/constants/categories.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -166,7 +167,9 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
       ),
-      body: Column(
+      body: ResponsiveContent(
+        maxWidth: 1200,
+        child: Column(
         children: [
           const SizedBox(height: 10),
           SizedBox(
@@ -258,6 +261,7 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
                   ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/utils/image_utils.dart';
+import '../../core/utils/contact_utils.dart';
 import '../../core/services/review_service.dart';
 import '../../core/services/contact_event_service.dart';
 import '../../core/widgets/image_placeholder.dart';
+import '../../core/widgets/responsive_content.dart';
 
 class ListingDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> listing;
@@ -80,7 +81,7 @@ class _ListingDetailsScreenState
       }
       return;
     }
-    await FlutterPhoneDirectCaller.callNumber(phone);
+    await ContactUtils.callPhone(phone);
     ContactEventService.logEvent(
       listingId: widget.listing['id']?.toString() ?? '',
       listingTitle: widget.listing['title']?.toString() ?? '',
@@ -250,7 +251,9 @@ class _ListingDetailsScreenState
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
+        child: ResponsiveContent(
+          maxWidth: 1000,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (images.isNotEmpty)
@@ -556,6 +559,7 @@ class _ListingDetailsScreenState
               ),
             ),
           ],
+        ),
         ),
       ),
     );

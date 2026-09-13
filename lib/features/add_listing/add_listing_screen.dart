@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
@@ -9,6 +9,7 @@ import '../../core/services/image_deduplication_service.dart';
 import '../../core/cache/cache_service.dart';
 import '../../core/constants/categories.dart';
 import '../categories/category_picker_screen.dart';
+import '../../core/widgets/responsive_content.dart';
 
 String _sanitize(String input) {
   return input.trim().replaceAll(RegExp(r'[<>&"()]'), '').replaceAll("'", '');
@@ -35,7 +36,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
   bool isOtherCategory = false;
   String selectedDistrict = 'Balrampur';
   bool loading = false;
-  List<File> selectedImages = [];
+  List<Uint8List> selectedImages = [];
   static const int _maxImages = 3;
 
   Future<void> pickCategory() async {
@@ -96,11 +97,15 @@ class _AddListingScreenState extends State<AddListingScreen> {
     if (source == null) return;
 
     final picker = ImagePicker();
-    final image = await picker.pickImage(source: source);
+    final image = await picker.pickImage(
+      source: source,
+      maxWidth: 1200,
+      imageQuality: 70,
+    );
     if (image == null) return;
 
-    final file = File(image.path);
-    final sizeKb = file.lengthSync() / 1024;
+    final bytes = await image.readAsBytes();
+    final sizeKb = bytes.length / 1024;
     if (sizeKb > 5120) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -109,7 +114,12 @@ class _AddListingScreenState extends State<AddListingScreen> {
       }
       return;
     }
-    final ext = image.path.split('.').last.toLowerCase();
+    final ext = (image.name.isEmpty
+            ? image.path
+            : image.name)
+        .split('.')
+        .last
+        .toLowerCase();
     if (!['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -119,7 +129,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
       return;
     }
 
-    final compressedFile = await ImageCompressionService.compress(file);
+    final compressed = await ImageCompressionService.compressBytes(bytes);
     if (selectedImages.length >= _maxImages) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -128,7 +138,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
       }
       return;
     }
-    setState(() { selectedImages = [...selectedImages, compressedFile]; });
+    setState(() { selectedImages = [...selectedImages, compressed]; });
   }
 
   Future<String?> uploadImage() async {
@@ -226,7 +236,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
         key: _formKey,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          child: Column(
+          child: ResponsiveContent(
+            maxWidth: 700,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildPhotoSection(context),
@@ -376,6 +388,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -408,7 +421,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.file(img, fit: BoxFit.cover),
+                    child: Image.memory(img, fit: BoxFit.cover),
                   ),
                   Positioned(
                     top: 4,

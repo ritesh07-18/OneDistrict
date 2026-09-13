@@ -1,0 +1,737 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../language_provider.dart';
+import '../../core/services/grocery_service.dart';
+import '../../core/utils/contact_utils.dart';
+import 'models.dart';
+import 'order_status.dart';
+import 'edit_order_screen.dart';
+import 'support_request_screen.dart';
+
+class OrderTrackingScreen extends StatefulWidget {
+  final int orderId;
+  const OrderTrackingScreen({super.key, required this.orderId});
+
+  @override
+  State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
+}
+
+class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBindingObserver {
+  GroceryOrder? _order;
+  bool _loading = true;
+  String _loadError = '';
+  bool _busy = false;
+  Timer? _pollTimer;
+  bool _visible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _load(silent: true));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _visible = state == AppLifecycleState.resumed;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!_visible) return;
+    if (silent && _order != null) {
+      final terminal = _order!.status == OrderStatus.delivered ||
+          _order!.status == OrderStatus.failed ||
+          _order!.status == OrderStatus.rejected ||
+          _order!.status == OrderStatus.cancelled;
+      if (terminal) _pollTimer?.cancel();
+    }
+    if (!silent) setState(() { _loading = true; });
+    try {
+      final order = await GroceryService.fetchOrderDetail(widget.orderId);
+      if (!mounted) return;
+      final reachedTerminal = order.status == OrderStatus.delivered ||
+          order.status == OrderStatus.failed ||
+          order.status == OrderStatus.rejected ||
+          order.status == OrderStatus.cancelled;
+      setState(() {
+        _order = order;
+        _loading = false;
+        _loadError = '';
+      });
+      if (reachedTerminal) _pollTimer?.cancel();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
+
+  Future<void> _confirmOrder(bool accept) async {
+    setState(() => _busy = true);
+    try {
+      final res = await GroceryService.confirmOrder(widget.orderId, accept);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['status'] == 'CUSTOMER_CANCELLED'
+              ? 'Order cancelled'
+              : 'Order confirmed'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showError(e);
+    }
+  }
+
+  Future<void> _cancelOrder() async {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(tr('od_cancel_order_title')),
+        content: Text(tr('od_cancel_order_confirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('od_cancel_order_yes'), style: const TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await GroceryService.cancelOrder(widget.orderId);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Order cancelled'), behavior: SnackBarBehavior.floating),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showError(e);
+    }
+  }
+
+  void _showError(Object e) {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    String msg = tr('error_generic');
+    if (e is GroceryException) {
+      final key = GroceryService.errorKeyFor(e.code);
+      if (key != null) msg = tr(key);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
+    );
+  }
+
+  void _call(String phone) {
+    if (phone.isEmpty) return;
+    ContactUtils.callPhone(phone);
+  }
+
+  Future<void> _openSupport() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SupportRequestScreen(order: _order!)),
+    );
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    final order = _order;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text(tr('od_track_order')),
+        backgroundColor: const Color(0xFF2563EB),
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _loadError.isNotEmpty && order == null
+              ? _ErrorView(message: _loadError, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: order == null
+                      ? ListView(children: const [])
+                      : _buildBody(context, order, tr),
+                ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, GroceryOrder order, String Function(String) tr) {
+    final isTerminal =
+        order.status == OrderStatus.delivered ||
+        order.status == OrderStatus.failed ||
+        order.status == OrderStatus.rejected ||
+        order.status == OrderStatus.cancelled;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black12, offset: Offset(0, 2))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.orderNo.isNotEmpty ? order.orderNo : 'Order #${order.id}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  _StatusChip(status: order.status),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                truncateStatus(status: order.status, tr: tr),
+                style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.primary),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${tr('od_eta')}: ${order.storeOperatingStatus == 'closed' ? tr('od_store_closed') : _expectedWindow(order, tr)}',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+              if (order.delayReason.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${tr('od_delay_note')}: ${order.delayReason}',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFF59E0B)),
+                ),
+              ],
+              if (order.status == OrderStatus.rejected && order.rejectionReason.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFEF4444)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.cancel_outlined, color: Color(0xFFDC2626), size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(tr('od_rejected_reason'),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF991B1B))),
+                            const SizedBox(height: 2),
+                            Text(order.rejectionReason,
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF7F1D1D))),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        if (order.needsCustomerReview) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF3C7),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFF59E0B)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('od_review_required'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                const SizedBox(height: 6),
+                Text(
+                  tr('od_review_required_note'),
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF92400E)),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _busy ? null : () => _confirmOrder(true),
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+                        child: Text(tr('od_accept_order')),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _busy ? null : () => _confirmOrder(false),
+                        style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFEF4444)),
+                        child: Text(tr('od_reject_order')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 18),
+        Text(tr('od_order_status'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        _Timeline(order: order),
+
+        const SizedBox(height: 18),
+        Text(tr('od_items'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        for (final item in order.items)
+          _OrderItemRow(item: item),
+
+        const SizedBox(height: 18),
+        _PriceCard(order: order),
+
+        if (order.delivery.deliveryPersonName.isNotEmpty || order.delivery.deliveryPersonPhone.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black12, offset: Offset(0, 2))],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('od_delivery_person'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${order.delivery.deliveryPersonName}${order.delivery.deliveryPersonPhone.isNotEmpty ? ' \u00b7 ${order.delivery.deliveryPersonPhone}' : ''}',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    if (order.delivery.deliveryPersonPhone.isNotEmpty)
+                      IconButton(
+                        onPressed: () => _call(order.delivery.deliveryPersonPhone),
+                        icon: const Icon(Icons.call, color: Color(0xFF2563EB)),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black12, offset: Offset(0, 2))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(tr('od_delivery_address'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(order.deliveryAddress, style: const TextStyle(fontSize: 13)),
+              if (order.deliveryLandmark.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('${tr('od_landmark')}: ${order.deliveryLandmark}', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+              ],
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openSupport(),
+                      icon: const Icon(Icons.support_agent, size: 18),
+                      label: Text(tr('od_support')),
+                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF2563EB)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _call(order.customerPhone),
+                      icon: const Icon(Icons.call, size: 18),
+                      label: Text(tr('od_call')),
+                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF2563EB)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        if (!isTerminal) ...[
+          const SizedBox(height: 24),
+          if (order.canEdit)
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _openEdit,
+                icon: const Icon(Icons.edit),
+                label: Text(tr('od_edit_order')),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF2563EB),
+                  side: const BorderSide(color: Color(0xFF2563EB)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          if (order.canEdit || order.canCancel) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _cancelOrder,
+                icon: const Icon(Icons.cancel_outlined),
+                label: Text(tr('od_cancel_order')),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFEF4444),
+                  side: const BorderSide(color: Color(0xFFEF4444)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          ],
+        ],
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  String _expectedWindow(GroceryOrder order, String Function(String) tr) {
+    final hours = order.orderType == 'large' ? 24 : 6;
+    return '${tr('od_within')} ~$hours ${tr('od_hours')}';
+  }
+
+  String truncateStatus({required String status, required String Function(String) tr}) {
+    final human = status.replaceAll('_', ' ').toLowerCase();
+    final key = OrderStatus.labelKey(status);
+    final label = tr('od_status_$key');
+    return label.startsWith('od_status_') ? human : label;
+  }
+
+  Future<void> _openEdit() async {
+    if (_order == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => EditOrderScreen(order: _order!)),
+    );
+    _load();
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String status;
+  const _StatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final base = status == OrderStatus.waiting
+        ? const Color(0xFFF59E0B)
+        : status == OrderStatus.failed || status == OrderStatus.cancelled || status == OrderStatus.rejected
+            ? const Color(0xFFEF4444)
+            : const Color(0xFF16A34A);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: base.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        OrderStatus.labelKey(status).replaceAll('_', ' ').toUpperCase(),
+        style: TextStyle(color: base, fontSize: 11, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
+class _Timeline extends StatelessWidget {
+  final GroceryOrder order;
+  const _Timeline({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = order.status;
+    final isFailed = status == OrderStatus.failed;
+    final isCancelled = status == OrderStatus.rejected || status == OrderStatus.cancelled;
+    final currentStep = OrderStatus.stepOf(status);
+    final steps = OrderStatus.timeline;
+    return Column(
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          _TimelineRow(
+            label: label(steps[i]),
+            done: isFailed ? currentStep > i : currentStep >= i,
+            active: !isFailed && !isCancelled && currentStep == i && OrderStatus.isActive(status),
+            last: i == steps.length - 1,
+          ),
+      ],
+    );
+  }
+
+  String label(String s) {
+    final map = {
+      OrderStatus.accepted: 'Accepted',
+      OrderStatus.outForDelivery: 'Out for delivery',
+      OrderStatus.delivered: 'Delivered',
+    };
+    return map[s] ?? s;
+  }
+}
+
+class _TimelineRow extends StatelessWidget {
+  final String label;
+  final bool done;
+  final bool active;
+  final bool last;
+  const _TimelineRow({required this.label, required this.done, required this.active, required this.last});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = done ? const Color(0xFF2563EB) : Colors.grey.shade300;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 26,
+            child: Column(
+              children: [
+                Container(
+                  width: 18,
+                  height: 18,
+                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: done ? color : Colors.transparent,
+                    border: Border.all(color: color, width: 2),
+                  ),
+                  child: done
+                      ? const Icon(Icons.check, color: Colors.white, size: 12)
+                      : null,
+                ),
+                if (!last)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: done ? color : Colors.grey.shade300,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Padding(
+            padding: const EdgeInsets.only(top: 1, bottom: 12),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: done ? FontWeight.bold : FontWeight.w500,
+                color: done ? Theme.of(context).colorScheme.onSurface : Colors.grey[500],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderItemRow extends StatelessWidget {
+  final OrderItem item;
+  const _OrderItemRow({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final replaced = item.availability == 'replaced';
+    final unavailable = item.availability == 'unavailable' || item.availability == 'removed';
+    final proposed = item.availability == 'replacement_proposed';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black12, offset: Offset(0, 1))],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.displayName,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    decoration: unavailable ? TextDecoration.lineThrough : TextDecoration.none,
+                    color: unavailable ? Colors.grey : null,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (replaced)
+                  Text(
+                    'Replaced: ${item.unit.isEmpty ? '' : item.unit} \u00b7 ${item.replacementName}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB)),
+                  )
+                else if (proposed)
+                  Text(
+                    'Replacement pending your approval: ${item.replacementName}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFFF59E0B)),
+                  )
+                else if (unavailable)
+                  Text('Unavailable - removed', style: const TextStyle(fontSize: 12, color: Colors.grey))
+                else
+                  Row(
+                    children: [
+                      Text(item.unit.isEmpty ? '' : item.unit, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${item.effectiveQty} \u00d7 \u20B9${item.effectivePrice.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(
+                unavailable
+                    ? '-'
+                    : '\u20B9${(item.effectivePrice * item.effectiveQty).toStringAsFixed(0)}',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: unavailable ? Colors.grey : const Color(0xFF2563EB)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceCard extends StatelessWidget {
+  final GroceryOrder order;
+  const _PriceCard({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black12, offset: Offset(0, 2))],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('subtotal'), style: const TextStyle(fontSize: 13)),
+              Text('\u20B9${order.subtotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('delivery'), style: const TextStyle(fontSize: 13)),
+              Text(order.deliveryCharge == 0 ? tr('free') : '\u20B9${order.deliveryCharge.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ],
+          ),
+          const Divider(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('total'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              Text('\u20B9${order.total.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('payment_method'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              Text(
+                order.paymentMethod == 'cod' ? 'COD' : order.paymentMethod.toUpperCase(),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Colors.grey),
+          const SizedBox(height: 10),
+          Text(message, style: const TextStyle(color: Colors.grey)),
+          const SizedBox(height: 12),
+          FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(tr('retry'))),
+        ],
+      ),
+    );
+  }
+}

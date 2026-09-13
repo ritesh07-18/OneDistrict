@@ -1,11 +1,11 @@
 {
-    "name": "onedistrict",
-    "short_name": "onedistrict",
+    "name": "OneDistrict",
+    "short_name": "OneDistrict",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8FCFF",
+    "theme_color": "#2563EB",
+    "description": "OneDistrict is a local marketplace for Balrampur District. Buy, sell and discover properties, vehicles, businesses and services in your district.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

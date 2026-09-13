@@ -3,7 +3,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../features/listings/listing_details_screen.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -18,12 +20,20 @@ class FCMService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  /// App-wide navigator key, assigned from main() so notification taps
+  /// can open screens (e.g. a newly added listing) from anywhere.
+  static GlobalKey<NavigatorState>? navigatorKey;
+
   /// The last known FCM token. Kept in memory so we can save it to Supabase
   /// as soon as the user signs in (the token is fetched at app start, possibly
   /// before the user is logged in).
   static String? _lastToken;
 
   static Future<void> initialize() async {
+    // Firebase push + local notifications require a web Firebase config and a
+    // service worker; skip entirely on the web build.
+    if (kIsWeb) return;
+
     // 1. Request Permissions (especially for iOS and Android 13+)
     NotificationSettings settings = await _firebaseMessaging.requestPermission(
       alert: true,
@@ -50,6 +60,7 @@ class FCMService {
         if (kDebugMode) {
           print("Notification clicked: ${response.payload}");
         }
+        _openListingFromPayload(response.payload);
       },
     );
 
@@ -89,7 +100,14 @@ class FCMService {
       if (kDebugMode) {
         print('A new onMessageOpenedApp event was published!');
       }
-      // Navigate or handle the message
+      _openListingFromData(message.data);
+    });
+
+    // 6b. Handle tap on a locally-shown (foreground) notification.
+    _localNotificationsPlugin.getNotificationAppLaunchDetails().then((details) {
+      if (details?.didNotificationLaunchApp ?? false) {
+        _openListingFromPayload(details?.notificationResponse?.payload);
+      }
     });
 
     // 7. Get the token and save it to Supabase so the backend can target
@@ -156,6 +174,43 @@ class FCMService {
         ),
         payload: message.data.toString(),
       );
+    }
+  }
+
+  /// FCM push message arrived carrying a listing_id in its data payload.
+  static void _openListingFromData(Map<String, dynamic> data) {
+    final id = int.tryParse(data['listing_id']?.toString() ?? '');
+    if (id != null && id > 0) _openListingById(id);
+  }
+
+  /// Local-notification payload is the data map formatted as a Dart string
+  /// (e.g. "{listing_id: 5}") — pull the id out of it.
+  static void _openListingFromPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    final match = RegExp(r'listing_id[:,]?\s*(\d+)').firstMatch(payload);
+    if (match == null) return;
+    _openListingById(int.parse(match.group(1)!));
+  }
+
+  static Future<void> _openListingById(int listingId) async {
+    final nav = navigatorKey?.currentState;
+    if (nav == null) return;
+    try {
+      final rows = await Supabase.instance.client
+          .from('listings')
+          .select()
+          .eq('id', listingId)
+          .limit(1);
+      if (rows.isEmpty) return;
+      nav.push(
+        MaterialPageRoute(
+          builder: (_) => ListingDetailsScreen(
+            listing: Map<String, dynamic>.from(rows.first),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('OPEN LISTING FROM FCM ERROR: $e');
     }
   }
 }

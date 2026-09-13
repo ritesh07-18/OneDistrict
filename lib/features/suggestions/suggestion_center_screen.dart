@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/suggestion_service.dart';
 import '../../language_provider.dart';
+import '../../core/widgets/responsive_content.dart';
 
 class SuggestionCenterScreen extends StatefulWidget {
   const SuggestionCenterScreen({super.key});
@@ -216,7 +217,9 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
         icon: const Icon(Icons.add),
         label: Text(tr('suggest_a_feature')),
       ),
-      body: Column(
+      body: ResponsiveContent(
+        maxWidth: 1000,
+        child: Column(
         children: [
           _header(tr),
           const SizedBox(height: 4),
@@ -227,6 +230,7 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
