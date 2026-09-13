@@ -230,6 +230,13 @@ class _StoreTile extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (store.hoursLabel.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            store.hoursLabel,
+                            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                          ),
+                        ],
                         if (store.location.isNotEmpty) ...[
                           const SizedBox(width: 8),
                           Expanded(

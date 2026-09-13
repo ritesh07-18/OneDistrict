@@ -6,6 +6,43 @@ import 'package:flutter/material.dart';
 
 num _toNum(dynamic v) => v is num ? v : (v == null ? 0 : num.tryParse(v.toString()) ?? 0);
 
+/// Parses a free-text hour string ("09:30 PM", "9 am", "1730", "09:00") into
+/// minutes since midnight. Returns null when unparseable.
+int? _hourToMinutes(String t) {
+  final s = t.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  if (s.isEmpty) return null;
+  var isPm = false;
+  var body = s;
+  if (s.endsWith('pm')) {
+    isPm = true;
+    body = s.substring(0, s.length - 2).trim();
+  } else if (s.endsWith('am')) {
+    body = s.substring(0, s.length - 2).trim();
+  }
+  final colon = body.contains(':');
+  final digits = body.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return null;
+  int h;
+  int m;
+  if (colon) {
+    h = int.tryParse(body.split(':')[0].trim()) ?? -1;
+    m = int.tryParse(body.split(':')[1].replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+  } else if (digits.length == 3) {
+    h = int.parse(digits[0]);
+    m = int.parse(digits.substring(1));
+  } else if (digits.length == 4) {
+    h = int.parse(digits.substring(0, 2));
+    m = int.parse(digits.substring(2));
+  } else {
+    h = int.tryParse(digits) ?? -1;
+    m = 0;
+  }
+  if (h < 0 || h > 23 || m > 59) return null;
+  if (isPm && h != 12) h += 12;
+  if (!isPm && h == 12) h = 0;
+  return h * 60 + m;
+}
+
 /// Returns the closest-relatable Material icon for a grocery product based on
 /// its name. Falls back to [Icons.shopping_basket] when no keyword matches.
 IconData productFallbackIcon(String name) {
@@ -126,7 +163,27 @@ class GroceryStore {
     this.closingHours = '',
   });
 
-  bool get isOpen => operatingStatus == 'open';
+  bool get isOpen => isOpenAt(DateTime.now());
+
+  /// True when the shop's [operatingStatus] is 'open' AND the current local
+  /// time falls inside [openingHours]..[closingHours] (when both are set).
+  bool isOpenAt(DateTime now) {
+    if (operatingStatus != 'open') return false;
+    final open = _hourToMinutes(openingHours);
+    final close = _hourToMinutes(closingHours);
+    if (open == null || close == null) return true;
+    final cur = now.hour * 60 + now.minute;
+    if (close > open) return cur >= open && cur < close;
+    if (close < open) return cur >= open || cur < close;
+    return true; // open == close => 24h
+  }
+
+  /// Human-readable hours label, e.g. "09:00 AM - 08:00 PM".
+  String get hoursLabel {
+    if (openingHours.isNotEmpty && closingHours.isNotEmpty) return '$openingHours - $closingHours';
+    if (openingHours.isNotEmpty) return openingHours;
+    return closingHours;
+  }
 
   factory GroceryStore.fromJson(Map<String, dynamic> m) => GroceryStore(
         id: _toNum(m['id']).toInt(),

@@ -677,6 +677,15 @@ class GroceryService {
       return await Supabase.instance.client.rpc(fn, params: params);
     } catch (e) {
       final raw = e.toString();
+      if (raw.contains('new row violates row-level security policy')) {
+        throw GroceryException('NEW_ROW_VIOLATES_RLS', raw);
+      }
+      if (raw.contains('PGRST202') || raw.contains('Could not find the function')) {
+        throw GroceryException('FUNCTION_NOT_FOUND', raw);
+      }
+      if (raw.contains('extension "pg_net"') || raw.contains('pg_net') && raw.contains('extension')) {
+        throw GroceryException('PG_NET_MISSING', raw);
+      }
       final code = knownCodes.firstWhere(raw.contains, orElse: () => 'RPC_ERROR');
       throw GroceryException(code, raw);
     }
@@ -700,6 +709,9 @@ class GroceryService {
     'REJECTION_REASON_REQUIRED',
     'SAVE_FAILED',
     'DELETE_FAILED',
+    'FUNCTION_NOT_FOUND',
+    'NEW_ROW_VIOLATES_RLS',
+    'PG_NET_MISSING',
   ];
 
   /// Human readable message key for a known grocery error code.
@@ -727,6 +739,12 @@ class GroceryService {
         return 'error_rejection_reason_required';
       case 'RPC_ERROR':
         return 'error_generic';
+      case 'FUNCTION_NOT_FOUND':
+        return 'error_func_not_found';
+      case 'NEW_ROW_VIOLATES_RLS':
+        return 'error_rls_violation';
+      case 'PG_NET_MISSING':
+        return 'error_pg_net_missing';
       default:
         return null;
     }
