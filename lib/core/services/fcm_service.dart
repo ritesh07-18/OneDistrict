@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../features/grocery/order_tracking_screen.dart';
 import '../../features/listings/listing_details_screen.dart';
 
 @pragma('vm:entry-point')
@@ -60,7 +61,7 @@ class FCMService {
         if (kDebugMode) {
           print("Notification clicked: ${response.payload}");
         }
-        _openListingFromPayload(response.payload);
+        _openFromPayload(response.payload);
       },
     );
 
@@ -100,13 +101,13 @@ class FCMService {
       if (kDebugMode) {
         print('A new onMessageOpenedApp event was published!');
       }
-      _openListingFromData(message.data);
+      _openFromData(message.data);
     });
 
     // 6b. Handle tap on a locally-shown (foreground) notification.
     _localNotificationsPlugin.getNotificationAppLaunchDetails().then((details) {
       if (details?.didNotificationLaunchApp ?? false) {
-        _openListingFromPayload(details?.notificationResponse?.payload);
+        _openFromPayload(details?.notificationResponse?.payload);
       }
     });
 
@@ -177,19 +178,44 @@ class FCMService {
     }
   }
 
-  /// FCM push message arrived carrying a listing_id in its data payload.
-  static void _openListingFromData(Map<String, dynamic> data) {
-    final id = int.tryParse(data['listing_id']?.toString() ?? '');
-    if (id != null && id > 0) _openListingById(id);
+  /// FCM push data map — can carry a listing_id (open listing) or an
+  /// order_id (open grocery order tracking).
+  static void _openFromData(Map<String, dynamic> data) {
+    final listingId = int.tryParse(data['listing_id']?.toString() ?? '');
+    if (listingId != null && listingId > 0) {
+      _openListingById(listingId);
+      return;
+    }
+    final orderId = int.tryParse(data['order_id']?.toString() ?? '');
+    if (orderId != null && orderId > 0) _openOrderById(orderId);
   }
 
   /// Local-notification payload is the data map formatted as a Dart string
-  /// (e.g. "{listing_id: 5}") — pull the id out of it.
-  static void _openListingFromPayload(String? payload) {
+  /// (e.g. "{listing_id: 5}" or "{order_id: 12}") — pull the id out of it.
+  static void _openFromPayload(String? payload) {
     if (payload == null || payload.isEmpty) return;
-    final match = RegExp(r'listing_id[:,]?\s*(\d+)').firstMatch(payload);
-    if (match == null) return;
-    _openListingById(int.parse(match.group(1)!));
+    final listingMatch = RegExp(r'listing_id[:,]?\s*(\d+)').firstMatch(payload);
+    if (listingMatch != null) {
+      _openListingById(int.parse(listingMatch.group(1)!));
+      return;
+    }
+    final orderMatch = RegExp(r'order_id[:,]?\s*(\d+)').firstMatch(payload);
+    if (orderMatch != null) {
+      _openOrderById(int.parse(orderMatch.group(1)!));
+      return;
+    }
+  }
+
+  /// Opens the grocery order tracker — works for both the customer who placed
+  /// the order and the store staff managing it.
+  static void _openOrderById(int orderId) {
+    final nav = navigatorKey?.currentState;
+    if (nav == null) return;
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => OrderTrackingScreen(orderId: orderId),
+      ),
+    );
   }
 
   static Future<void> _openListingById(int listingId) async {

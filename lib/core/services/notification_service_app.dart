@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../language_provider.dart';
 import '../../features/grocery/order_status.dart';
+import '../../features/grocery/order_tracking_screen.dart';
 import '../../features/listings/listing_details_screen.dart';
+import 'fcm_service.dart';
 
 class NotificationServiceApp {
   static RealtimeChannel? _channel;
@@ -21,9 +23,14 @@ class NotificationServiceApp {
             final body = payload.newRecord['body']?.toString() ?? '';
             final listingId =
                 int.tryParse(payload.newRecord['listing_id']?.toString() ?? '');
+            final orderId =
+                int.tryParse(payload.newRecord['order_id']?.toString() ?? '');
             if (listingId != null && listingId > 0) {
               _snack(context, title, body.isEmpty ? null : body,
                   onTap: () => _openListing(context, listingId));
+            } else if (orderId != null && orderId > 0) {
+              _snack(context, title, body.isEmpty ? null : body,
+                  onTap: () => _openOrder(orderId));
             } else {
               _snack(context, title, body.isEmpty ? null : body);
             }
@@ -50,6 +57,14 @@ class NotificationServiceApp {
     } catch (e) {
       debugPrint('OPEN LISTING FROM NOTIFICATION ERROR: $e');
     }
+  }
+
+  static void _openOrder(int orderId) {
+    FCMService.navigatorKey?.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => OrderTrackingScreen(orderId: orderId),
+      ),
+    );
   }
 
   /// Listens to grocery order events.
