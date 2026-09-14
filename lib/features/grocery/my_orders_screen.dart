@@ -123,7 +123,7 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Provider.of<LanguageProvider>(context).tr;
     final status = order.status;
-    final base = status == OrderStatus.waiting
+    final base = status == OrderStatus.waiting || status == OrderStatus.awaitingPayment
         ? const Color(0xFFF59E0B)
         : status == OrderStatus.failed || status == OrderStatus.cancelled || status == OrderStatus.rejected
             ? const Color(0xFFEF4444)

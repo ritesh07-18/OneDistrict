@@ -559,7 +559,9 @@ class GroceryOrder {
   });
 
   bool get canCancel =>
-      status == 'PENDING_STORE_APPROVAL' || status == 'WAITING_FOR_CUSTOMER_CONFIRMATION';
+      status == 'AWAITING_PAYMENT' ||
+      status == 'PENDING_STORE_APPROVAL' ||
+      status == 'WAITING_FOR_CUSTOMER_CONFIRMATION';
   bool get needsCustomerReview => status == 'WAITING_FOR_CUSTOMER_CONFIRMATION';
   bool get canEdit => status == 'PENDING_STORE_APPROVAL';
 

@@ -500,6 +500,7 @@ class GroceryService {
         .from('v_grocery_orders')
         .select()
         .eq('store_id', storeId)
+        .neq('status', 'AWAITING_PAYMENT')
         .order('created_at', ascending: false);
     return data.map((e) => GroceryOrder.fromJson(Map<String, dynamic>.from(e))).toList();
   }

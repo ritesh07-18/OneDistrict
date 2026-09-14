@@ -76,7 +76,7 @@ serve(async (req) => {
     // Find the grocery order by gateway_order_id
     const { data: order, error: oErr } = await superuser
       .from("grocery_orders")
-      .select("id, payment_status, customer_id")
+      .select("id, payment_status, customer_id, status")
       .eq("gateway_order_id", razorpay_order_id)
       .maybeSingle();
     if (oErr || !order) return json({ error: "ORDER_NOT_FOUND" }, 404);
@@ -89,21 +89,26 @@ serve(async (req) => {
       return json({ ok: true, payment_status: "paid" });
     }
 
-    // Mark as paid
-    const { error: payErr } = await superuser
-      .from("grocery_orders")
-      .update({
-        payment_status: "paid",
-        gateway_payment_id: razorpay_payment_id,
-        gateway_signature: razorpay_signature,
-      })
-      .eq("id", order.id);
+    // Mark as paid and (for AWAITING_PAYMENT orders) forward to the store.
+    const { data: confirmRes, error: payErr } = await superuser.rpc(
+      "grocery_confirm_online_payment",
+      {
+        p_order_id: order.id,
+        p_payment_id: razorpay_payment_id,
+        p_signature: razorpay_signature,
+      },
+    );
     if (payErr) {
-      console.error("payment update error", payErr);
+      console.error("payment confirm error", payErr);
       return json({ error: "PAYMENT_UPDATE_FAILED" }, 500);
     }
 
-    return json({ ok: true, payment_status: "paid" });
+    return json({
+      ok: true,
+      payment_status: "paid",
+      status: (confirmRes as Record<string, unknown> | null)?.["status"] ??
+        order.status,
+    });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }

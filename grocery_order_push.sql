@@ -121,22 +121,22 @@ BEGIN
       IF v_from <> 'PENDING_STORE_APPROVAL' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'STORE_ACCEPTED';
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Order accepted by store' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_ACCEPTED', v_customer, p_order_id, 'Order accepted', 'Your grocery order #' || p_order_id || ' has been accepted by the store.');
+      PERFORM grocery_notify('ORDER_ACCEPTED', v_customer, p_order_id, 'Order accepted', 'Your order has been accepted by the store.');
     WHEN 'reject' THEN
       IF v_from <> 'PENDING_STORE_APPROVAL' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'STORE_REJECTED';
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Order rejected by store' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_REJECTED', v_customer, p_order_id, 'Order rejected', 'Your grocery order #' || p_order_id || ' was rejected by the store.');
+      PERFORM grocery_notify('ORDER_REJECTED', v_customer, p_order_id, 'Order rejected', 'Your order was rejected by the store.');
     WHEN 'start_preparing' THEN
       IF v_from <> 'STORE_ACCEPTED' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'PREPARING';
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Preparation started' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_PREPARING', v_customer, p_order_id, 'Preparing', 'Your grocery order #' || p_order_id || ' is being prepared.');
+      PERFORM grocery_notify('ORDER_PREPARING', v_customer, p_order_id, 'Preparing', 'Your order is being prepared.');
     WHEN 'mark_packed' THEN
       IF v_from <> 'PREPARING' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'PACKED';
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Order packed' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_PACKED', v_customer, p_order_id, 'Order packed', 'Your grocery order #' || p_order_id || ' has been packed.');
+      PERFORM grocery_notify('ORDER_PACKED', v_customer, p_order_id, 'Order packed', 'Your order has been packed.');
     WHEN 'out_for_delivery' THEN
       IF v_from <> 'PACKED' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'OUT_FOR_DELIVERY';
@@ -147,7 +147,7 @@ BEGIN
         delivery_person_phone = EXCLUDED.delivery_person_phone,
         dispatched_at = now(), failed_at = NULL, failure_reason = '', delivered_at = NULL;
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Order out for delivery' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_OUT_FOR_DELIVERY', v_customer, p_order_id, 'Out for delivery', 'Your grocery order #' || p_order_id || ' is out for delivery.');
+      PERFORM grocery_notify('ORDER_OUT_FOR_DELIVERY', v_customer, p_order_id, 'Out for delivery', 'Your order is out for delivery.');
     WHEN 'delivered' THEN
       IF v_from <> 'OUT_FOR_DELIVERY' THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'DELIVERED';
@@ -155,7 +155,7 @@ BEGIN
       VALUES (p_order_id, now())
       ON CONFLICT (order_id) DO UPDATE SET delivered_at = now();
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Order delivered' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_DELIVERED', v_customer, p_order_id, 'Delivered', 'Your grocery order #' || p_order_id || ' has been delivered.');
+      PERFORM grocery_notify('ORDER_DELIVERED', v_customer, p_order_id, 'Delivered', 'Your order has been delivered.');
     WHEN 'delivery_failed' THEN
       IF v_from NOT IN ('OUT_FOR_DELIVERY', 'PACKED') THEN RAISE EXCEPTION 'INVALID_TRANSITION'; END IF;
       v_to := 'DELIVERY_FAILED';
@@ -163,14 +163,14 @@ BEGIN
       VALUES (p_order_id, now(), v_note)
       ON CONFLICT (order_id) DO UPDATE SET failed_at = now(), failure_reason = v_note;
       PERFORM grocery_record_history(p_order_id, v_from, v_to, v_role, CASE WHEN v_note = '' THEN 'Delivery failed' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('DELIVERY_FAILED', v_customer, p_order_id, 'Delivery failed', 'Your grocery order #' || p_order_id || ' could not be delivered.');
+      PERFORM grocery_notify('DELIVERY_FAILED', v_customer, p_order_id, 'Delivery failed', 'Your order could not be delivered.');
     WHEN 'add_delay' THEN
       v_to := v_from;
       UPDATE grocery_orders SET delay_reason = v_note, updated_at = now() WHERE id = p_order_id;
       PERFORM grocery_record_history(p_order_id, v_from, v_from, v_role, CASE WHEN v_note = '' THEN 'Order delayed' ELSE v_note END, auth.uid());
-      PERFORM grocery_notify('ORDER_DELAYED', v_customer, p_order_id, 'Order delayed', 'Your grocery order #' || p_order_id || ' has been delayed. ' || v_note);
+      PERFORM grocery_notify('ORDER_DELAYED', v_customer, p_order_id, 'Order delayed', 'Your order has been delayed. ' || v_note);
       PERFORM grocery_notify('ORDER_DELAYED', (SELECT id FROM auth.users WHERE email = '7398500509@onedistrict.app'), p_order_id,
-        'Order delayed', 'Grocery order #' || p_order_id || ' delayed. ' || v_note);
+        'Order delayed', 'A grocery order has been delayed. ' || v_note);
     ELSE
       RAISE EXCEPTION 'UNKNOWN_ACTION';
   END CASE;
@@ -190,7 +190,7 @@ BEGIN
         WHEN 'delivery_failed' THEN 'DELIVERY_FAILED' END,
       v_store.store_owner_id, p_order_id,
       'Order ' || replace(v_to, '_', ' '),
-      'Grocery order #' || p_order_id || ' is now ' || replace(v_to, '_', ' ') || '.'
+      'Order is now ' || replace(v_to, '_', ' ') || '.'
     );
   END IF;
 
@@ -203,7 +203,8 @@ BEGIN
         WHEN 'start_preparing' THEN 'ORDER_PREPARING' WHEN 'mark_packed' THEN 'ORDER_PACKED'
         WHEN 'out_for_delivery' THEN 'ORDER_OUT_FOR_DELIVERY' END,
       (SELECT id FROM auth.users WHERE email = '7398500509@onedistrict.app'), p_order_id,
-      'Grocery order ' || v_to, 'Grocery order #' || p_order_id || ' is now ' || replace(v_to, '_', ' ') || '.');
+      'Order ' || replace(v_to, '_', ' '),
+      'Order is now ' || replace(v_to, '_', ' ') || '.');
   END IF;
 
   RETURN jsonb_build_object('order_id', p_order_id, 'from', v_from, 'to', v_to);

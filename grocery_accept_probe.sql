@@ -30,7 +30,7 @@ BEGIN
 
   -- step 2: notify customer
   PERFORM grocery_notify('ORDER_ACCEPTED', v_uid, v_oid, 'Order accepted',
-                         'Your grocery order #' || v_oid || ' has been accepted by the store.');
+                         'Your order has been accepted by the store.');
   RAISE NOTICE 'step2 notify OK';
 
   -- step 3: status update

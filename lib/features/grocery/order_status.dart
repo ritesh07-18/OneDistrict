@@ -1,5 +1,6 @@
 /// Order status labels / timeline / action mapping for the grocery module.
 class OrderStatus {
+  static const awaitingPayment = 'AWAITING_PAYMENT';
   static const pending = 'PENDING_STORE_APPROVAL';
   static const waiting = 'WAITING_FOR_CUSTOMER_CONFIRMATION';
   static const accepted = 'STORE_ACCEPTED';
@@ -21,6 +22,7 @@ class OrderStatus {
   /// Translation key fragment for a status (used as 'od_status_' + key).
   static String labelKey(String status) {
     const map = {
+      awaitingPayment: 'awaiting_payment',
       pending: 'pending',
       waiting: 'waiting',
       accepted: 'accepted',
@@ -51,7 +53,7 @@ class OrderStatus {
   }
 
   /// Actions the customer may take given the status.
-  static bool canCancel(String s) => s == pending || s == waiting;
+  static bool canCancel(String s) => s == awaitingPayment || s == pending || s == waiting;
   static bool canEdit(String s) => s == pending;
   static bool needsReview(String s) => s == waiting;
 
