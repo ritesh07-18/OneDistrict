@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
 import '../../core/utils/image_utils.dart';
+import '../events/services/razorpay_service.dart';
 import 'models.dart';
 import 'cart_provider.dart';
 import 'order_tracking_screen.dart';
@@ -36,10 +38,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _orderNo;
   double _finalTotal = 0;
 
+  Razorpay? _razorpay;
+  String _lastOrderId = '';
+  String _lastPaymentId = '';
+  String _lastSignature = '';
+
   @override
   void initState() {
     super.initState();
+    if (RazorpayService.isConfigured) {
+      _razorpay = Razorpay();
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    }
     _prefill();
+  }
+
+  @override
+  void dispose() {
+    _razorpay?.clear();
+    _razorpay = null;
+    _addressCtrl.dispose();
+    _landmarkCtrl.dispose();
+    _instructionsCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _prefill() async {
@@ -72,14 +95,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   double get _total => _subtotal + _delivery;
 
-  @override
-  void dispose() {
-    _addressCtrl.dispose();
-    _landmarkCtrl.dispose();
-    _instructionsCtrl.dispose();
-    super.dispose();
-  }
-
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate()) return;
     final cart = context.read<GroceryCartProvider>();
@@ -101,18 +116,107 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         items: cart.items,
       );
       if (!mounted) return;
+      _orderId = res['order_id']?.toString() ?? '';
+      _orderNo = res['order_no']?.toString() ?? '';
+      _finalTotal = (res['total'] is num ? (res['total'] as num).toDouble() : _total);
+
+      if (_payment == 'online') {
+        cart.clear();
+        await _startRazorpay();
+        return;
+      }
+
       cart.clear();
-      setState(() {
-        _processing = false;
-        _success = true;
-        _orderId = res['order_id']?.toString() ?? '';
-        _orderNo = res['order_no']?.toString() ?? '';
-        _finalTotal = (res['total'] is num ? (res['total'] as num).toDouble() : _total);
-      });
+      setState(() { _processing = false; _success = true; });
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
       _showGroceryError(e);
+    }
+  }
+
+  Future<void> _startRazorpay() async {
+    if (_razorpay == null || _orderId == null || _orderId!.isEmpty) {
+      setState(() => _processing = false);
+      _showError('Payment could not start. Order placed — you can pay from My Orders.');
+      return;
+    }
+    try {
+      final data = await RazorpayService.createGroceryOrder(orderId: _orderId!);
+      final options = RazorpayService.checkoutOptions(
+        orderId: data['order_id'].toString(),
+        amountPaise: (data['amount_paise'] as num).toInt(),
+        currency: data['currency']?.toString() ?? 'INR',
+        eventName: widget.store.name,
+        bookingNo: _orderNo ?? '',
+        contact: _phone.trim(),
+      );
+      _razorpay!.open(options);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      _showError('Payment could not start. Order placed (ID: ${_orderNo ?? ""}). You can pay later from My Orders.');
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse? response) async {
+    if (!mounted || response == null) return;
+    _lastOrderId = response.orderId ?? '';
+    _lastPaymentId = response.paymentId ?? '';
+    _lastSignature = response.signature ?? '';
+    try {
+      await RazorpayService.verifyGroceryAndConfirm(
+        orderId: _lastOrderId,
+        paymentId: _lastPaymentId,
+        signature: _lastSignature,
+      );
+      if (!mounted) return;
+      setState(() { _processing = false; _success = true; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Payment received but confirmation pending. Tap to verify again.'),
+          action: SnackBarAction(label: 'VERIFY', onPressed: _verifyLast),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handlePaymentError(PaymentFailureResponse? response) async {
+    if (!mounted) return;
+    setState(() => _processing = false);
+    final code = response?.code;
+    _showError(
+      code == 2
+          ? 'Payment cancelled. Order placed — you can pay later from My Orders.'
+          : 'Payment failed. Order placed — you can pay later from My Orders.',
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse? response) {}
+
+  Future<void> _verifyLast() async {
+    if (_lastOrderId.isEmpty) return;
+    setState(() => _processing = true);
+    try {
+      await RazorpayService.verifyGroceryAndConfirm(
+        orderId: _lastOrderId,
+        paymentId: _lastPaymentId,
+        signature: _lastSignature,
+      );
+      if (!mounted) return;
+      setState(() { _processing = false; _success = true; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Verification pending. Check My Orders later.'),
+          action: SnackBarAction(label: 'RETRY', onPressed: _verifyLast),
+        ),
+      );
     }
   }
 
@@ -229,14 +333,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     icon: Icons.qr_code,
                     selected: _payment == 'online',
                     onTap: () => setState(() => _payment = 'online'),
-                  ),
-                  const SizedBox(height: 10),
-                  _PaymentOption(
-                    title: tr('card'),
-                    subtitle: tr('debit_or_credit'),
-                    icon: Icons.credit_card,
-                    selected: _payment == 'card',
-                    onTap: () => setState(() => _payment = 'card'),
                   ),
                   if (_payment != 'cod') ...[
                     const SizedBox(height: 10),

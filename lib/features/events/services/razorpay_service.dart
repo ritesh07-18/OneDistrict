@@ -46,6 +46,34 @@ class RazorpayService {
     });
   }
 
+  /// Creates a Razorpay Order for a pending grocery order (payment_method
+  /// 'online'). Returns the `order_id` (and paise amount) for checkout.
+  static Future<Map<String, dynamic>> createGroceryOrder({
+    required String orderId,
+  }) async {
+    final res = await _invoke('grocery-create-order', {
+      'order_id': orderId,
+    });
+    final data = _asMap(res);
+    if ((data['order_id']?.toString() ?? '').isEmpty) {
+      throw RazorpayException('ORDER_CREATE_FAILED');
+    }
+    return data;
+  }
+
+  /// Verifies the Razorpay signature and marks the grocery order as paid.
+  static Future<void> verifyGroceryAndConfirm({
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    await _invoke('grocery-verify', {
+      'razorpay_order_id': orderId,
+      'razorpay_payment_id': paymentId,
+      'razorpay_signature': signature,
+    });
+  }
+
   /// Builds the Razorpay checkout options object.
   static Map<String, Object> checkoutOptions({
     required String orderId,
