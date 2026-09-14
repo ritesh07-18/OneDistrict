@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/analytics_service.dart';
@@ -178,29 +179,31 @@ class _AdminScreenState extends State<AdminScreen> {
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEventsHubScreen())),
                   ),
                   const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('grocery_management'),
-                    Icons.shopping_basket,
-                    Colors.green,
-                    tr('grocery_management_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('od_store_vendors'),
-                    Icons.person_search,
-                    Colors.lightGreen,
-                    tr('od_store_vendors_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreVendorsAdminScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('od_admin_shopping_lists'),
-                    Icons.list_alt,
-                    Colors.teal,
-                    tr('od_admin_shopping_lists_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminShoppingListsScreen())),
-                  ),
+                  if (kIsWeb) ...[
+                    _sectionCard(
+                      tr('grocery_management'),
+                      Icons.shopping_basket,
+                      Colors.green,
+                      tr('grocery_management_sub'),
+                      () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen())),
+                    ),
+                    const SizedBox(height: 12),
+                    _sectionCard(
+                      tr('od_store_vendors'),
+                      Icons.person_search,
+                      Colors.lightGreen,
+                      tr('od_store_vendors_sub'),
+                      () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreVendorsAdminScreen())),
+                    ),
+                    const SizedBox(height: 12),
+                    _sectionCard(
+                      tr('od_admin_shopping_lists'),
+                      Icons.list_alt,
+                      Colors.teal,
+                      tr('od_admin_shopping_lists_sub'),
+                      () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminShoppingListsScreen())),
+                    ),
+                  ],
 
                 ],
               ),

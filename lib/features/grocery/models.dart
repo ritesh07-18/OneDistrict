@@ -137,6 +137,7 @@ class GroceryStore {
   final double? longitude;
   final double serviceRadiusKm;
   final bool deliveryAvailable;
+  final double minimumOrderValue;
   final String deliveryInfo;
   final String expectedDeliveryWindow;
   final String openingHours;
@@ -157,6 +158,7 @@ class GroceryStore {
     this.longitude,
     this.serviceRadiusKm = 5,
     this.deliveryAvailable = true,
+    this.minimumOrderValue = 0,
     this.deliveryInfo = '',
     this.expectedDeliveryWindow = 'Same-day delivery',
     this.openingHours = '',
@@ -200,6 +202,7 @@ class GroceryStore {
         longitude: m['longitude'] is num ? (m['longitude'] as num).toDouble() : null,
         serviceRadiusKm: _toNum(m['service_radius_km']).toDouble(),
         deliveryAvailable: m['delivery_available'] ?? true,
+        minimumOrderValue: _toNum(m['minimum_order_value']).toDouble(),
         deliveryInfo: m['delivery_info']?.toString() ?? '',
         expectedDeliveryWindow: m['expected_delivery_window']?.toString() ?? 'Same-day delivery',
         openingHours: m['opening_hours']?.toString() ?? '',

@@ -15,6 +15,13 @@ class GroceryException implements Exception {
 /// All mutations go through SECURITY DEFINER RPCs so the backend enforces
 /// the order state machine regardless of which client calls.
 class GroceryService {
+  /// Grocery ordering is held until the October launch. On web the
+  /// product catalog stays browsable and store owners can manage
+  /// (products, categories, store settings), but placing customer
+  /// orders is blocked with a "Coming Soon" banner. Set to true
+  /// when launching ordering.
+  static const bool orderingEnabled = false;
+
   static String? get userId => Supabase.instance.client.auth.currentUser?.id;
 
   static bool get isAdmin {
@@ -74,26 +81,37 @@ class GroceryService {
     double serviceRadiusKm = 5,
     String openingHours = '',
     String closingHours = '',
+    double minimumOrderValue = 0,
   }) async {
-    await Supabase.instance.client
-        .from('grocery_shops')
-        .update({
-          'name': name,
-          'location': location,
-          'phone': phone,
-          'description': description,
-          'image_url': imageUrl,
-          'operating_status': operatingStatus,
-          'next_open_time': nextOpenTime,
-          'delivery_available': deliveryAvailable,
-          'delivery_info': deliveryInfo,
-          'expected_delivery_window': expectedDeliveryWindow,
-          'service_radius_km': serviceRadiusKm,
-          'opening_hours': openingHours,
-          'closing_hours': closingHours,
-          'updated_at': DateTime.now().toIso8601String(),
-        })
-        .eq('id', storeId);
+    try {
+      await Supabase.instance.client
+          .from('grocery_shops')
+          .update({
+            'name': name,
+            'location': location,
+            'phone': phone,
+            'description': description,
+            'image_url': imageUrl,
+            'operating_status': operatingStatus,
+            'next_open_time': nextOpenTime,
+            'delivery_available': deliveryAvailable,
+            'delivery_info': deliveryInfo,
+            'expected_delivery_window': expectedDeliveryWindow,
+            'service_radius_km': serviceRadiusKm,
+            'opening_hours': openingHours,
+            'closing_hours': closingHours,
+            'minimum_order_value': minimumOrderValue,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', storeId);
+    } catch (e) {
+      final raw = e.toString();
+      if (raw.contains('new row violates row-level security policy') ||
+          raw.contains('row-level security policy')) {
+        throw GroceryException('NEW_ROW_VIOLATES_RLS', raw);
+      }
+      throw GroceryException('SAVE_FAILED', raw);
+    }
   }
 
   static Future<List<GroceryCategory>> fetchCategories(int storeId) async {
@@ -354,7 +372,12 @@ class GroceryService {
   }
 
   static Future<void> deleteProduct(int productId) async {
-    await Supabase.instance.client.from('grocery_products').delete().eq('id', productId);
+    final removed = await Supabase.instance.client
+        .from('grocery_products')
+        .delete()
+        .eq('id', productId)
+        .select('id');
+    if (removed.isEmpty) throw GroceryException('DELETE_FAILED');
   }
 
   static Future<int?> createCategory(int storeId, String name, {int sortOrder = 0}) async {
@@ -407,10 +430,12 @@ class GroceryService {
   /// Deletes a category. Products assigned to it lose their category
   /// reference (category_id becomes NULL via ON DELETE SET NULL).
   static Future<void> deleteCategory(int categoryId) async {
-    await Supabase.instance.client
+    final removed = await Supabase.instance.client
         .from('grocery_categories')
         .delete()
-        .eq('id', categoryId);
+        .eq('id', categoryId)
+        .select('id');
+    if (removed.isEmpty) throw GroceryException('DELETE_FAILED');
   }
 
   // ------------------------------------------------------------------
@@ -602,7 +627,12 @@ class GroceryService {
   /// Order items / status history / support / delivery details are
   /// removed automatically via ON DELETE CASCADE.
   static Future<void> deleteOrder(int orderId) async {
-    await Supabase.instance.client.from('grocery_orders').delete().eq('id', orderId);
+    final removed = await Supabase.instance.client
+        .from('grocery_orders')
+        .delete()
+        .eq('id', orderId)
+        .select('id');
+    if (removed.isEmpty) throw GroceryException('DELETE_FAILED');
   }
 
   // ------------------------------------------------------------------
@@ -649,6 +679,7 @@ class GroceryService {
     double serviceRadiusKm = 5,
     String openingHours = '',
     String closingHours = '',
+    double minimumOrderValue = 0,
   }) async {
     final data = await _rpc('admin_create_store', {
       'p_name': name,
@@ -662,8 +693,7 @@ class GroceryService {
       'p_delivery_info': deliveryInfo,
       'p_delivery_window': expectedDeliveryWindow,
       'p_service_radius_km': serviceRadiusKm,
-      'p_opening_hours': openingHours,
-      'p_closing_hours': closingHours,
+      'p_minimum_order_value': minimumOrderValue,
     });
     if (data is! Map) return {};
     return Map<String, dynamic>.from(data);
@@ -699,6 +729,7 @@ class GroceryService {
     'STORE_CLOSED',
     'DELIVERY_UNAVAILABLE',
     'OUTSIDE_SERVICE_AREA',
+    'MINIMUM_ORDER_NOT_MET',
     'ORDER_CREATE_FAILED',
     'NO_ORDERABLE_ITEMS',
     'ORDER_NOT_FOUND',
@@ -726,6 +757,8 @@ class GroceryService {
         return 'error_delivery_unavailable';
       case 'OUTSIDE_SERVICE_AREA':
         return 'error_outside_service_area';
+      case 'MINIMUM_ORDER_NOT_MET':
+        return 'error_minimum_order_not_met';
       case 'NO_ORDERABLE_ITEMS':
         return 'error_no_orderable_items';
       case 'ORDER_NOT_FOUND':
@@ -738,6 +771,8 @@ class GroceryService {
         return 'error_invalid_transition';
       case 'REJECTION_REASON_REQUIRED':
         return 'error_rejection_reason_required';
+      case 'DELETE_FAILED':
+        return 'error_delete_failed';
       case 'RPC_ERROR':
         return 'error_generic';
       case 'FUNCTION_NOT_FOUND':

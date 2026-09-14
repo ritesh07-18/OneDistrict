@@ -28,6 +28,9 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
   late final TextEditingController _organizerContact;
   late final TextEditingController _maxPerOrder;
 
+  List<EventTicketType> _ticketTypes = [];
+  List<TextEditingController> _priceControllers = [];
+
   String _type = 'dandiya';
   String _status = 'draft';
   bool _featured = false;
@@ -59,6 +62,24 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     _date = e?.eventDate != null ? DateTime.tryParse(e!.eventDate!) : null;
     _start = _parseTime(e?.startTime);
     _end = _parseTime(e?.endTime);
+    if (widget.event != null) _loadTicketPrices();
+  }
+
+  Future<void> _loadTicketPrices() async {
+    try {
+      final types = await EventService.fetchAllTicketTypes(widget.event!.id);
+      if (!mounted) return;
+      setState(() {
+        _ticketTypes = types;
+        _priceControllers = [
+          for (final t in types)
+            TextEditingController(text: t.price.toStringAsFixed(2)),
+        ];
+      });
+    } catch (_) {
+      // Ticket prices section stays hidden if it can't load; the event can
+      // still be edited.
+    }
   }
 
   TimeOfDay? _parseTime(String? t) {
@@ -80,10 +101,28 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     _organizerName.dispose();
     _organizerContact.dispose();
     _maxPerOrder.dispose();
+    for (final c in _priceControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   String _fmtTime(TimeOfDay? t) => t == null ? '' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:00';
+
+  /// Saves each changed ticket price through the same upsert RPC the app uses
+  /// everywhere (`event_upsert_ticket_type`). Unchanged values are left alone.
+  Future<void> _saveTicketPrices() async {
+    if (_ticketTypes.isEmpty) return;
+    for (var i = 0; i < _ticketTypes.length; i++) {
+      final tt = _ticketTypes[i];
+      final next = double.tryParse(_priceControllers[i].text.trim());
+      if (next == null || next < 0) {
+        throw EventException('INVALID_PRICE', 'Invalid ticket price');
+      }
+      if (next == tt.price) continue;
+      await EventService.changeTicketTypePrice(tt, next);
+    }
+  }
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -137,6 +176,7 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
         featuredOnHome: _featured,
         maxTicketsPerOrder: int.tryParse(_maxPerOrder.text.trim()) ?? 10,
       );
+      await _saveTicketPrices();
       if (!mounted) return;
       Navigator.pop(context, true);
     } on EventException catch (e) {
@@ -326,6 +366,32 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
                     value: _featured,
                     onChanged: (v) => setState(() => _featured = v),
                   ),
+                  if (_ticketTypes.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    const _SectionTitle('TICKET PRICES'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Prices are charged per ticket mode and saved when you tap SAVE EVENT.',
+                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 8),
+                    for (var i = 0; i < _ticketTypes.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TextFormField(
+                          controller: _priceControllers[i],
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(
+                            labelText: '${_ticketTypes[i].name} price (₹)',
+                            prefixIcon: const Icon(Icons.currency_rupee),
+                          ),
+                          validator: (v) {
+                            final d = double.tryParse((v ?? '').trim());
+                            return (d == null || d < 0) ? 'Valid price' : null;
+                          },
+                        ),
+                      ),
+                  ],
                   const SizedBox(height: 24),
                   SizedBox(
                     height: 54,

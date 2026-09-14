@@ -232,6 +232,24 @@ class EventService {
     return EventTicketType.fromMap(Map<String, dynamic>.from(res));
   }
 
+  /// Quick admin price change — re-uses the same upsert RPC as the full
+  /// ticket type form so every other field and stat is preserved.
+  static Future<EventTicketType> changeTicketTypePrice(
+      EventTicketType tt, double price) {
+    return saveTicketType(
+      ticketTypeId: tt.id,
+      eventId: tt.eventId,
+      name: tt.name,
+      description: tt.description,
+      price: price,
+      ageRule: tt.ageRule,
+      totalQuantity: tt.totalQuantity,
+      maxPerOrder: tt.maxPerOrder,
+      active: tt.active,
+      sortOrder: tt.sortOrder,
+    );
+  }
+
   static Future<void> setTicketTypeStatus(String ticketTypeId, bool active) async {
     await _rpc('event_set_ticket_type_status', {
       'p_ticket_type_id': ticketTypeId,

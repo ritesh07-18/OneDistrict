@@ -142,18 +142,30 @@ class _GroceryStorefrontState extends State<GroceryStorefront> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF16A34A).withValues(alpha: 0.08),
+            color: GroceryService.orderingEnabled
+                ? const Color(0xFF16A34A).withValues(alpha: 0.08)
+                : const Color(0xFF2563EB).withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.25)),
+            border: Border.all(
+              color: GroceryService.orderingEnabled
+                  ? const Color(0xFF16A34A).withValues(alpha: 0.25)
+                  : const Color(0xFF2563EB).withValues(alpha: 0.25),
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.delivery_dining, size: 18, color: Color(0xFF16A34A)),
+              Icon(
+                GroceryService.orderingEnabled ? Icons.delivery_dining : Icons.schedule,
+                size: 18,
+                color: GroceryService.orderingEnabled ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  tr('od_delivery_note'),
+                  GroceryService.orderingEnabled
+                      ? tr('od_delivery_note')
+                      : tr('od_coming_soon'),
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
                 ),
               ),
@@ -730,7 +742,27 @@ class GroceryProductCard extends StatelessWidget {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.onSurface),
             ),
             const SizedBox(height: 5),
-            if (qty == 0)
+            if (!GroceryService.orderingEnabled)
+              SizedBox(
+                height: 27,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      tr('od_coming_soon_short'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                    ),
+                  ),
+                ),
+              )
+            else if (qty == 0)
               SizedBox(
                 height: 27,
                 child: OutlinedButton(
@@ -1007,6 +1039,7 @@ class GroceryCartBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final cart = context.watch<GroceryCartProvider>();
     if (cart.isEmpty) return const SizedBox.shrink();
+    if (!GroceryService.orderingEnabled) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
       decoration: BoxDecoration(

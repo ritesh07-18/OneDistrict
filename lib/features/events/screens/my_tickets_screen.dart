@@ -139,48 +139,64 @@ class _TicketCard extends StatelessWidget {
                   children: [
                     SizedBox(
                       height: 20,
-                      child: Text(
-                        ticket.event?.name ?? 'Event',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          ticket.event?.name ?? 'Event',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 3),
                     SizedBox(
                       height: 17,
-                      child: Text(
-                        ticket.ticketTypeName.isEmpty
-                            ? ticket.ticketNo
-                            : '${ticket.ticketTypeName}  ·  ${ticket.ticketNo}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          ticket.ticketTypeName.isEmpty
+                              ? ticket.ticketNo
+                              : '${ticket.ticketTypeName}  ·  ${ticket.ticketNo}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                        ),
                       ),
                     ),
                     SizedBox(
                       height: 16,
-                      child: Text(
-                        ticket.event != null &&
-                                ticket.event!.eventDate != null &&
-                                ticket.event!.eventDate!.isNotEmpty
-                            ? formatEventDate(ticket.event!.eventDate!)
-                            : '—',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          ticket.event != null &&
+                                  ticket.event!.eventDate != null &&
+                                  ticket.event!.eventDate!.isNotEmpty
+                              ? formatEventDate(ticket.event!.eventDate!)
+                              : '—',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 7),
-                    StatusChip(
-                      status: ticket.ticketStatus,
-                      icon: usable ? Icons.verified : null,
+                    SizedBox(
+                      height: 26,
+                      child: StatusChip(
+                        status: ticket.ticketStatus,
+                        icon: usable ? Icons.verified : null,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Icon(Icons.chevron_right, size: 24, color: scheme.onSurfaceVariant),
+              ),
             ],
           ),
         ),

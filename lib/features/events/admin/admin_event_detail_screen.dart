@@ -127,6 +127,61 @@ void _syncPaymentForm(EventPaymentSettings ps) {
     );
   }
 
+  Future<void> _changePrice(EventTicketType tt) async {
+    final controller = TextEditingController(text: tt.price.toStringAsFixed(2));
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change ticket price'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'New price (₹)',
+              prefixIcon: Icon(Icons.currency_rupee),
+            ),
+            validator: (v) {
+              final d = double.tryParse((v ?? '').trim());
+              return (d == null || d < 0) ? 'Enter a valid price' : null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (saved != true) return;
+    final price = double.tryParse(controller.text.trim());
+    if (price == null) return;
+    try {
+      await EventService.changeTicketTypePrice(tt, price);
+      if (!mounted) return;
+      _load();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Price updated.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not update the price.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -278,7 +333,38 @@ void _syncPaymentForm(EventPaymentSettings ps) {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(tt.active ? '${formatINR(tt.price)} · sold ${tt.soldQuantity}/${tt.totalQuantity <= 0 ? '∞' : tt.totalQuantity}' : 'Inactive'),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(tt.active
+                      ? '${formatINR(tt.price)} · sold ${tt.soldQuantity}/${tt.totalQuantity <= 0 ? '∞' : tt.totalQuantity}'
+                      : 'Inactive'),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () => _changePrice(tt),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.edit, size: 12, color: AppColors.primary),
+                        const SizedBox(width: 2),
+                        Text(
+                          'Change price',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
             Text('Max ${tt.maxPerOrder} per order', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
           ],
         ),

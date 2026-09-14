@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/admin_screen.dart';
 import '../auth/login_screen.dart';
@@ -175,7 +176,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   _sectionHeader(lang.tr('account')),
                   const SizedBox(height: 8),
-                  if (_ownsStore)
+                  if (kIsWeb && _ownsStore)
                     _menuTile(
                       Icons.storefront,
                       const Color(0xFF16A34A),
@@ -194,6 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       MaterialPageRoute(builder: (_) => const MyListingsScreen()),
                     ),
                   ),
+                  if (kIsWeb)
                   _menuTile(
                     Icons.receipt_long,
                     const Color(0xFF16A34A),

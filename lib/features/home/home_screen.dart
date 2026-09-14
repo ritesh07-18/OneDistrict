@@ -42,7 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final List<Widget> pages = <Widget>[
     DashboardScreen(key: _dashboardKey),
-    const GroceryHomeScreen(),
+    // Grocery ships on web only until the October launch. When it goes
+    // live on mobile, replace `kIsWeb` with `true`.
+    if (kIsWeb) const GroceryHomeScreen(),
     const SearchScreen(),
     const AddListingScreen(),
     const ProfileScreen(),
@@ -120,10 +122,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: const Icon(Icons.home),
                       label: Provider.of<LanguageProvider>(context).tr('home'),
                     ),
-                    BottomNavigationBarItem(
-                      icon: const Icon(Icons.storefront),
-                      label: Provider.of<LanguageProvider>(context).tr('grocery'),
-                    ),
+                    if (kIsWeb)
+                      BottomNavigationBarItem(
+                        icon: const Icon(Icons.storefront),
+                        label: Provider.of<LanguageProvider>(context).tr('grocery'),
+                      ),
                     BottomNavigationBarItem(
                       icon: const Icon(Icons.search),
                       label: Provider.of<LanguageProvider>(context).tr('search'),
@@ -189,13 +192,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Provider.of<LanguageProvider>(context).tr('home'),
                               ),
                             ),
-                            NavigationRailDestination(
-                              icon: const Icon(Icons.storefront_outlined),
-                              selectedIcon: const Icon(Icons.storefront),
-                              label: Text(
-                                Provider.of<LanguageProvider>(context).tr('grocery'),
+                            if (kIsWeb)
+                              NavigationRailDestination(
+                                icon: const Icon(Icons.storefront_outlined),
+                                selectedIcon: const Icon(Icons.storefront),
+                                label: Text(
+                                  Provider.of<LanguageProvider>(context).tr('grocery'),
+                                ),
                               ),
-                            ),
                             NavigationRailDestination(
                               icon: const Icon(Icons.search),
                               selectedIcon: const Icon(Icons.search),

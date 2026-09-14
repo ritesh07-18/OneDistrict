@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/services/grocery_service.dart';
-import '../../core/utils/error_message.dart';
 import 'models.dart';
 
 class GroceryStoreEditScreen extends StatefulWidget {
@@ -26,6 +25,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
   late final TextEditingController _deliveryInfoCtrl;
   late final TextEditingController _windowCtrl;
   late final TextEditingController _radiusCtrl;
+  late final TextEditingController _minOrderCtrl;
   late final TextEditingController _openingHoursCtrl;
   late final TextEditingController _closingHoursCtrl;
   bool _open = true;
@@ -45,6 +45,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     _deliveryInfoCtrl = TextEditingController(text: s?.deliveryInfo ?? '');
     _windowCtrl = TextEditingController(text: s?.expectedDeliveryWindow ?? '');
     _radiusCtrl = TextEditingController(text: (s?.serviceRadiusKm ?? 5).toString());
+    _minOrderCtrl = TextEditingController(text: (s?.minimumOrderValue ?? 0).toStringAsFixed(2));
     _openingHoursCtrl = TextEditingController(text: s?.openingHours ?? '');
     _closingHoursCtrl = TextEditingController(text: s?.closingHours ?? '');
     _open = s?.operatingStatus != 'closed';
@@ -62,6 +63,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     _deliveryInfoCtrl.dispose();
     _windowCtrl.dispose();
     _radiusCtrl.dispose();
+    _minOrderCtrl.dispose();
     _openingHoursCtrl.dispose();
     _closingHoursCtrl.dispose();
     super.dispose();
@@ -96,6 +98,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     setState(() => _saving = true);
     try {
       final radius = double.tryParse(_radiusCtrl.text.trim()) ?? 5;
+      final minOrder = double.tryParse(_minOrderCtrl.text.trim()) ?? 0;
       if (widget.isNew) {
         await GroceryService.createStore(
           name: _nameCtrl.text.trim(),
@@ -111,6 +114,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
           serviceRadiusKm: radius,
           openingHours: _openingHoursCtrl.text.trim(),
           closingHours: _closingHoursCtrl.text.trim(),
+          minimumOrderValue: minOrder,
         );
       } else {
         await GroceryService.updateStore(
@@ -128,16 +132,20 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
           serviceRadiusKm: radius,
           openingHours: _openingHoursCtrl.text.trim(),
           closingHours: _closingHoursCtrl.text.trim(),
+          minimumOrderValue: minOrder,
         );
       }
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
+      debugPrint('[GroceryStoreEdit] save failed: $e');
       if (!mounted) return;
       setState(() => _saving = false);
+      final tr2 = Provider.of<LanguageProvider>(context, listen: false).tr;
+      final key = e is GroceryException ? GroceryService.errorKeyFor(e.code) : null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(userErrorMessage(e)),
+          content: Text(key != null && tr2(key).isNotEmpty ? tr2(key) : tr2('error_generic')),
           backgroundColor: const Color(0xFFEF4444),
         ),
       );
@@ -322,6 +330,22 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: tr('od_service_radius_km'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return tr('od_field_required');
+                  if (double.tryParse(v.trim()) == null) return tr('od_invalid_number');
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _minOrderCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: tr('od_min_order_value'),
+                  prefixText: '\u20B9 ',
+                  helperText: tr('od_min_order_hint'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 validator: (v) {

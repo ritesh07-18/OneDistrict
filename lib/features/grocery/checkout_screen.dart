@@ -90,6 +90,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   double get _subtotal => context.read<GroceryCartProvider>().subtotal;
 
+  double get _minOrder => widget.store.minimumOrderValue;
+
+  bool get _belowMin => _minOrder > 0 && _subtotal < _minOrder;
+
   double get _delivery =>
       _subtotal < _deliveryThreshold ? _deliveryBelow : _deliveryAtOrAbove;
 
@@ -97,9 +101,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!GroceryService.orderingEnabled) {
+      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+      _showError(tr('od_coming_soon'));
+      return;
+    }
     final cart = context.read<GroceryCartProvider>();
     if (cart.items.isEmpty) {
       _showError('Cart is empty');
+      return;
+    }
+    if (_belowMin) {
+      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+      _showError('${tr('error_minimum_order_not_met')}\n'
+          '${tr('od_min_order_value')}: \u20B9${_minOrder.toStringAsFixed(2)}');
       return;
     }
     setState(() => _processing = true);
@@ -414,6 +429,55 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (!GroceryService.orderingEnabled) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.schedule, size: 18, color: Color(0xFF2563EB)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr('od_coming_soon'),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_belowMin) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: Colors.amber.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${tr('error_minimum_order_not_met')} '
+                      '(${tr('od_min_order_value')}: \u20B9${_minOrder.toStringAsFixed(0)}).',
+                      style: TextStyle(fontSize: 12.5, color: Colors.amber.shade900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -442,7 +506,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: _processing ? null : _placeOrder,
+              onPressed: (_processing || _belowMin || !GroceryService.orderingEnabled)
+              ? null
+              : _placeOrder,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
