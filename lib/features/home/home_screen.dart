@@ -15,6 +15,7 @@ import '../../core/widgets/rating_badge.dart';
 import '../../core/widgets/image_placeholder.dart';
 import '../../core/widgets/responsive_content.dart';
 import '../../core/utils/image_utils.dart';
+import '../../core/utils/seo_helper.dart';
 import '../../core/services/banner_service.dart';
 import '../../core/services/home_section_service.dart';
 import '../../core/cache/cache_service.dart';
@@ -371,6 +372,11 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void initState() {
     super.initState();
+    seo.set(
+      title: 'Navratri Dandiya Night & Garba Night Ticket Booking in Balrampur | OneDistrict',
+      description:
+          'Book Dandiya Night tickets, Garba Night tickets and Navratri event tickets online in Balrampur. Local marketplace for Balrampur District - OneDistrict.',
+    );
     WidgetsBinding.instance.addObserver(this);
     logoController = AnimationController(
       vsync: this,

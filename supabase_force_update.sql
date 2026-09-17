@@ -7,6 +7,20 @@
 --   * installed < latest_version  AND force_update = true  -> FORCED update
 --   * installed < min_version                              -> FORCED update
 --   * installed < latest_version (otherwise)               -> optional update
+--
+-- AFTER PUBLISHING A NEW VERSION, UPDATE THIS ROW so old app versions get
+-- forced to update. Example:
+--
+--   UPDATE app_updates
+--   SET latest_version = '1.0.4',
+--       min_version    = '1.0.4',
+--       force_update   = true,
+--       updated_at     = now()
+--   WHERE id = (SELECT id FROM app_updates WHERE active = true ORDER BY id LIMIT 1);
+--   -- OR, if you only keep a single active row:
+--   -- UPDATE app_updates SET latest_version='1.0.4', min_version='1.0.4',
+--   --   force_update=true, updated_at=now() WHERE active = true;
+--
 -- If an update is required, the admin can also push a notification to every
 -- registered device (see the admin "Force Update" screen + send-notification
 -- edge function) so users hear about it even before opening the app.

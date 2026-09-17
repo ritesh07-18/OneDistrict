@@ -57,3 +57,7 @@ android/app/google-services.json
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Local tooling artifacts
+.last_build_id
+.opencode/

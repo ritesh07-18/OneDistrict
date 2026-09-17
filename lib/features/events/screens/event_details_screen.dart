@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../language_provider.dart';
 import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/seo_helper.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_content.dart';
 import '../../auth/login_screen.dart';
@@ -45,6 +46,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    seo.set(
+      title: 'Dandiya Night, Garba Night & Event Ticket Booking in Balrampur | OneDistrict',
+      description:
+          'Book event tickets online in Balrampur - Dandiya Night tickets, Garba Night tickets and Navratri event tickets with OneDistrict ticket booking.',
+    );
     _load();
   }
 
@@ -60,8 +66,15 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         EventService.fetchPaymentSettings(widget.eventId),
       ]);
       if (!mounted) return;
+      final event = results[0] as Event;
+      seo.set(
+        title:
+            '${event.name} Ticket Booking in ${event.venueDisplay} - Dandiya Night & Garba Night | OneDistrict',
+        description:
+            'Book ${event.name} tickets online at ${event.venueDisplay}, Balrampur. Secure Dandiya Night and Garba Night ticket booking with OneDistrict.',
+      );
       setState(() {
-        _event = results[0] as Event;
+        _event = event;
         _ticketTypes = (results[1] as List<dynamic>).cast<EventTicketType>();
         _paymentSettings = results[2] as EventPaymentSettings;
         _loading = false;
