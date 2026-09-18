@@ -7,7 +7,11 @@ import 'forgot_password_screen.dart';
 import '../home/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// When true (used by the login gate), a successful login pops back to the
+  /// caller instead of navigating to the Home screen.
+  final bool popOnSuccess;
+
+  const LoginScreen({super.key, this.popOnSuccess = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -54,7 +58,7 @@ final phoneController = TextEditingController();
           if (goSignup == true && mounted) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (_) => const SignupScreen()),
+              MaterialPageRoute(builder: (_) => SignupScreen(popOnSuccess: widget.popOnSuccess)),
             );
           }
         }
@@ -67,12 +71,16 @@ email:
       );
 
       if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => HomeScreen(),
-          ),
-        );
+        if (widget.popOnSuccess) {
+          Navigator.pop(context, true);
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => HomeScreen(),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -266,7 +274,7 @@ Widget build(BuildContext context) {
           context,
           MaterialPageRoute(
             builder: (_) =>
-                const SignupScreen(),
+                SignupScreen(popOnSuccess: widget.popOnSuccess),
           ),
         );
       },

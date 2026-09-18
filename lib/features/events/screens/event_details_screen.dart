@@ -1,13 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../language_provider.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/seo_helper.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_content.dart';
-import '../../auth/login_screen.dart';
+import '../../../core/utils/auth_gate.dart';
 import '../models/event_models.dart';
 import '../services/event_service.dart';
 import 'ticket_selection_screen.dart';
@@ -30,13 +29,13 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   EventPaymentSettings _paymentSettings = const EventPaymentSettings(
     id: '',
     eventId: '',
-    paymentMethod: 'manual',
+    paymentMethod: 'gateway',
     upiId: '',
     upiQrImage: '',
     bankDetails: '',
     instructions: '',
-    gatewayEnabled: false,
-    gatewayProvider: '',
+    gatewayEnabled: true,
+    gatewayProvider: 'razorpay',
     gatewayMerchantId: '',
     currency: 'INR',
   );
@@ -97,33 +96,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   Future<void> _startBooking() async {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) {
-      final goLogin = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Login required'),
-          content: const Text('Please login to book tickets for this event.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Not now'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Login'),
-            ),
-          ],
-        ),
-      );
-      if (goLogin != true || !mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
-      if (!mounted) return;
-      if (Supabase.instance.client.auth.currentUser == null) return;
-    }
+    if (!await requireLogin(context)) return;
+    if (!mounted) return;
 
     final event = _event;
     if (event == null) return;

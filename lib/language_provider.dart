@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'translations.dart';
 
 class LanguageProvider extends ChangeNotifier {
+  /// Last known app language, readable from non-widget code (e.g. the local
+  /// notification scheduler) so notifications greet in the user's language.
+  static String lastLocaleCode = 'en';
+
   Locale _locale = const Locale('en');
 
   Locale get locale => _locale;
@@ -14,6 +18,7 @@ class LanguageProvider extends ChangeNotifier {
         ? const Locale('en')
         : const Locale('hi');
 
+    lastLocaleCode = _locale.languageCode;
     notifyListeners();
   }
 

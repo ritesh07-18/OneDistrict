@@ -4,8 +4,8 @@ import '../models/event_models.dart';
 import '../services/event_service.dart';
 import 'my_tickets_screen.dart';
 
-/// Shown right after payment is submitted. Booking remains `pending` until an
-/// organizer verifies the payment — the user is told this clearly.
+/// Shown right after a successful Razorpay payment. The booking is confirmed
+/// automatically once the gateway verifies the payment signature.
 class BookingSuccessScreen extends StatefulWidget {
   final Booking booking;
   final Event event;
@@ -31,7 +31,7 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
     email: '',
     totalTickets: 0,
     totalAmount: 0,
-    paymentMethod: 'manual',
+    paymentMethod: 'gateway',
     paymentStatus: 'pending',
     bookingStatus: 'pending',
     paymentRef: '',
@@ -45,8 +45,8 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
     _refresh();
   }
 
-  /// Pull fresh status so "pending → confirmed" shows immediately after admin
-  /// verification without a manual restart.
+  /// Pull fresh status so "pending → confirmed" shows immediately after the
+  /// gateway confirmation without a manual restart.
   Future<void> _refresh() async {
     setState(() => _refreshing = true);
     try {
@@ -104,8 +104,8 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                   Text(
                     confirmed
                         ? 'Your tickets are ready. Scan the QR at the venue entry.'
-                        : 'Your payment is being verified by the organizer. '
-                            'Once verified, your tickets will appear below.',
+                        : 'Your payment confirmation is being processed. '
+                            'Once confirmed, your tickets will appear below.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, height: 1.4, color: scheme.onSurfaceVariant),
                   ),

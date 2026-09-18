@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -46,16 +44,12 @@ class _SplashScreenState
       const Duration(milliseconds: 1350),
       () {
         if (!mounted) return;
-        final user = Supabase
-            .instance.client.auth.currentUser;
-
+        // The app always opens on the Home screen — browsing is public.
+        // Login is only required when the user taps a gated feature, at which
+        // point a "Login or Create Account" prompt is shown.
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (_) => user == null
-                ? const LoginScreen()
-                : const HomeScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
         );
       },
     );

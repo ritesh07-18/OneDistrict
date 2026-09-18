@@ -290,13 +290,13 @@ class EventPaymentSettings {
       return const EventPaymentSettings(
         id: '',
         eventId: '',
-        paymentMethod: 'manual',
+        paymentMethod: 'gateway',
         upiId: '',
         upiQrImage: '',
         bankDetails: '',
         instructions: '',
-        gatewayEnabled: false,
-        gatewayProvider: '',
+        gatewayEnabled: true,
+        gatewayProvider: 'razorpay',
         gatewayMerchantId: '',
         currency: 'INR',
       );
@@ -304,7 +304,7 @@ class EventPaymentSettings {
     return EventPaymentSettings(
       id: map['id']?.toString() ?? '',
       eventId: map['event_id']?.toString() ?? '',
-      paymentMethod: map['payment_method']?.toString() ?? 'manual',
+      paymentMethod: map['payment_method']?.toString() ?? 'gateway',
       upiId: map['upi_id']?.toString() ?? '',
       upiQrImage: map['upi_qr_image']?.toString() ?? '',
       bankDetails: map['bank_details']?.toString() ?? '',

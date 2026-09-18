@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../admin/admin_screen.dart';
-import '../auth/login_screen.dart';
+import '../home/home_screen.dart';
 import '../grocery/my_orders_screen.dart';
 import '../grocery/grocery_owner_orders_screen.dart';
 import '../../core/services/grocery_service.dart';
@@ -26,12 +27,26 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   String userName = '';
   bool _ownsStore = false;
+  StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
     loadUserName();
     _checkStoreOwnership();
+    // Refresh the profile whenever the user signs in/out via the login gate.
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) {
+        loadUserName();
+        _checkStoreOwnership();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> loadUserName() async {
@@ -92,9 +107,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Supabase.instance.client.auth.signOut();
 
     if (context.mounted) {
+      // Logout lands the user back on the public Home screen.
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
         (route) => false,
       );
     }

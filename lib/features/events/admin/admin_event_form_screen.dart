@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/event_models.dart';
 import '../services/event_service.dart';
+import 'ticket_type_edit_sheet.dart';
 
 /// Admin: create / edit an event. No hardcoded values — every field maps
 /// directly to the `events` table.
@@ -29,7 +30,6 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
   late final TextEditingController _maxPerOrder;
 
   List<EventTicketType> _ticketTypes = [];
-  List<TextEditingController> _priceControllers = [];
 
   String _type = 'dandiya';
   String _status = 'draft';
@@ -62,23 +62,19 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     _date = e?.eventDate != null ? DateTime.tryParse(e!.eventDate!) : null;
     _start = _parseTime(e?.startTime);
     _end = _parseTime(e?.endTime);
-    if (widget.event != null) _loadTicketPrices();
+    if (widget.event != null) _loadTicketTypes();
   }
 
-  Future<void> _loadTicketPrices() async {
+  Future<void> _loadTicketTypes() async {
     try {
       final types = await EventService.fetchAllTicketTypes(widget.event!.id);
       if (!mounted) return;
       setState(() {
         _ticketTypes = types;
-        _priceControllers = [
-          for (final t in types)
-            TextEditingController(text: t.price.toStringAsFixed(2)),
-        ];
       });
     } catch (_) {
-      // Ticket prices section stays hidden if it can't load; the event can
-      // still be edited.
+      // Ticket list stays hidden if it can't load; the event can still be
+      // edited and ticket types can be managed on the event's settings page.
     }
   }
 
@@ -101,26 +97,56 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     _organizerName.dispose();
     _organizerContact.dispose();
     _maxPerOrder.dispose();
-    for (final c in _priceControllers) {
-      c.dispose();
-    }
     super.dispose();
   }
 
   String _fmtTime(TimeOfDay? t) => t == null ? '' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:00';
 
-  /// Saves each changed ticket price through the same upsert RPC the app uses
-  /// everywhere (`event_upsert_ticket_type`). Unchanged values are left alone.
-  Future<void> _saveTicketPrices() async {
-    if (_ticketTypes.isEmpty) return;
-    for (var i = 0; i < _ticketTypes.length; i++) {
-      final tt = _ticketTypes[i];
-      final next = double.tryParse(_priceControllers[i].text.trim());
-      if (next == null || next < 0) {
-        throw EventException('INVALID_PRICE', 'Invalid ticket price');
-      }
-      if (next == tt.price) continue;
-      await EventService.changeTicketTypePrice(tt, next);
+  Future<void> _openTicketTypeForm({EventTicketType? tt}) async {
+    if (widget.event == null) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TicketTypeEditSheet(
+        eventId: widget.event!.id,
+        existing: tt,
+        onSaved: _loadTicketTypes,
+      ),
+    );
+  }
+
+  Future<void> _deleteTicketType(EventTicketType tt) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete ticket type?'),
+        content: Text('"${tt.name}" will be removed. This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await EventService.deleteTicketType(tt.id);
+      await _loadTicketTypes();
+    } on EventException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.code == 'TICKET_TYPE_HAS_SOLD'
+            ? 'This type has sold tickets and cannot be deleted. Pause it instead.'
+            : 'Could not delete.'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not delete the ticket type.')),
+      );
     }
   }
 
@@ -176,7 +202,6 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
         featuredOnHome: _featured,
         maxTicketsPerOrder: int.tryParse(_maxPerOrder.text.trim()) ?? 10,
       );
-      await _saveTicketPrices();
       if (!mounted) return;
       Navigator.pop(context, true);
     } on EventException catch (e) {
@@ -366,31 +391,34 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
                     value: _featured,
                     onChanged: (v) => setState(() => _featured = v),
                   ),
-                  if (_ticketTypes.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const _SectionTitle('TICKET PRICES'),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Prices are charged per ticket mode and saved when you tap SAVE EVENT.',
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 8),
-                    for (var i = 0; i < _ticketTypes.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextFormField(
-                          controller: _priceControllers[i],
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(
-                            labelText: '${_ticketTypes[i].name} price (₹)',
-                            prefixIcon: const Icon(Icons.currency_rupee),
-                          ),
-                          validator: (v) {
-                            final d = double.tryParse((v ?? '').trim());
-                            return (d == null || d < 0) ? 'Valid price' : null;
-                          },
-                        ),
+                  const SizedBox(height: 18),
+                  const _SectionTitle('TICKETS'),
+                  const SizedBox(height: 4),
+                  Text(
+                    _isEdit
+                        ? 'Ticket types, prices, age rules and stock are all editable here.'
+                        : 'Save the event first, then add ticket types here or from Event Settings.',
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_isEdit && _ticketTypes.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      child: const Text('No ticket types yet. Tap "Add Ticket Type" below to start selling.'),
+                    )
+                  else
+                    for (final tt in _ticketTypes) _ticketTypeCard(tt),
+                  if (_isEdit) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => _openTicketTypeForm(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Ticket Type'),
+                    ),
                   ],
                   const SizedBox(height: 24),
                   SizedBox(
@@ -414,6 +442,57 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
   String _dateString() {
     final d = _date!;
     return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  Widget _ticketTypeCard(EventTicketType tt) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        contentPadding: const EdgeInsets.only(left: 14, right: 4),
+        leading: Icon(Icons.sell_outlined, color: tt.active ? AppColors.success : scheme.onSurfaceVariant),
+        title: Text(tt.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    tt.active
+                        ? '${formatINR(tt.price)} · ${tt.soldQuantity}/${tt.totalQuantity <= 0 ? '∞' : tt.totalQuantity}'
+                        : 'Inactive',
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+            if (tt.ageRule.isNotEmpty)
+              Text('Age: ${tt.ageRule}', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+            if (tt.description.isNotEmpty && tt.description != tt.ageRule)
+              Text(tt.description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Edit',
+              onPressed: () => _openTicketTypeForm(tt: tt),
+              icon: const Icon(Icons.edit_outlined, size: 20),
+            ),
+            IconButton(
+              tooltip: 'Delete',
+              onPressed: () => _deleteTicketType(tt),
+              icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.danger),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

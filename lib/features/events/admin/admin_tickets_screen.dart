@@ -124,7 +124,7 @@ class _AdminTicketsScreenState extends State<AdminTicketsScreen> {
                 width: 48,
                 height: 48,
                 child: Container(
-                  padding: const EdgeInsets.all(3),
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
@@ -135,6 +135,7 @@ class _AdminTicketsScreenState extends State<AdminTicketsScreen> {
                           data: t.qrValue,
                           version: QrVersions.auto,
                           size: 42,
+                          padding: const EdgeInsets.all(2),
                           backgroundColor: Colors.white,
                           eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square),
                           dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square),

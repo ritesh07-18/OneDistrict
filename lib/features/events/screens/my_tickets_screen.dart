@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../auth/login_screen.dart';
+import '../../../core/utils/auth_gate.dart';
 import '../models/event_models.dart';
 import '../services/event_service.dart';
 import '../widgets/event_widgets.dart';
@@ -58,7 +58,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
       body: ResponsiveContent(
           maxWidth: 1200,
           child: user == null
-          ? _LoginPrompt()
+          ? _LoginPrompt(onLoggedIn: _load)
           : _loading
               ? const Center(child: CircularProgressIndicator())
               : _error != null
@@ -206,6 +206,10 @@ class _TicketCard extends StatelessWidget {
 }
 
 class _LoginPrompt extends StatelessWidget {
+  final VoidCallback onLoggedIn;
+
+  const _LoginPrompt({required this.onLoggedIn});
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -231,10 +235,9 @@ class _LoginPrompt extends StatelessWidget {
             const SizedBox(height: 18),
             FilledButton.icon(
               onPressed: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                );
+                final ok = await requireLogin(context);
+                if (!ok || !context.mounted) return;
+                onLoggedIn();
               },
               icon: const Icon(Icons.login),
               label: const Text('Login'),

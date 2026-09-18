@@ -93,15 +93,6 @@ class EventService {
     return fetchBooking(bookingId);
   }
 
-  /// Customer marks payment as submitted (booking is NOT self-confirmed —
-  /// admin must verify before the booking becomes confirmed).
-  static Future<void> submitPayment(String bookingId, {String paymentRef = ''}) async {
-    await _rpc('event_submit_payment', {
-      'p_booking_id': bookingId,
-      'p_payment_ref': paymentRef,
-    });
-  }
-
   static Future<Booking> fetchBooking(String bookingId) async {
     final row = await Supabase.instance.client
         .from('bookings')
@@ -259,30 +250,6 @@ class EventService {
 
   static Future<void> deleteTicketType(String ticketTypeId) async {
     await _rpc('event_delete_ticket_type', {'p_ticket_type_id': ticketTypeId});
-  }
-
-  static Future<void> savePaymentSettings({
-    required String eventId,
-    required String paymentMethod,
-    required String upiId,
-    required String upiQrImage,
-    required String bankDetails,
-    required String instructions,
-    required bool gatewayEnabled,
-    required String gatewayProvider,
-    required String gatewayMerchantId,
-  }) async {
-    await _rpc('event_save_payment_settings', {
-      'p_event_id': eventId,
-      'p_payment_method': paymentMethod,
-      'p_upi_id': upiId,
-      'p_upi_qr_image': upiQrImage,
-      'p_bank_details': bankDetails,
-      'p_instructions': instructions,
-      'p_gateway_enabled': gatewayEnabled,
-      'p_gateway_provider': gatewayProvider,
-      'p_gateway_merchant_id': gatewayMerchantId,
-    });
   }
 
   // --------------------------------------------------------------------

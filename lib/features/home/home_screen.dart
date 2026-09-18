@@ -20,6 +20,7 @@ import '../../core/services/banner_service.dart';
 import '../../core/services/home_section_service.dart';
 import '../../core/cache/cache_service.dart';
 import '../../core/constants/categories.dart';
+import '../../core/utils/friendly_greeting.dart';
 import '../events/screens/events_browse_screen.dart';
 import '../categories/category_listings_screen.dart';
 import '../categories/all_categories_screen.dart';
@@ -27,6 +28,7 @@ import '../categories/wedding_events_screen.dart';
 import '../suggestions/suggestion_center_screen.dart';
 import '../../core/services/suggestion_service.dart';
 import '../grocery/grocery_home_screen.dart';
+import '../../core/utils/auth_gate.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -52,6 +54,28 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   DateTime? _lastBackPressed;
+
+  /// Tabs that require a signed-in user (Profile, Add Listing, Grocery).
+  bool _requiresLogin(int index) {
+    if (index < 0 || index >= pages.length) return false;
+    return pages[index] is GroceryHomeScreen ||
+        pages[index] is AddListingScreen ||
+        pages[index] is ProfileScreen;
+  }
+
+  Future<void> _selectTab(int value) async {
+    if (_requiresLogin(value)) {
+      final ok = await requireLogin(context);
+      if (!ok || !mounted) return;
+      // The greeting reloads so the newly signed-in user's name shows up.
+      _dashboardKey.currentState?.loadUserName();
+    }
+    if (!mounted) return;
+    setState(() { currentIndex = value; });
+    // Coming back to the Home tab refreshes banners so an admin
+    // upload/edit made elsewhere shows up right away.
+    if (value == 0) _dashboardKey.currentState?.refreshBanners();
+  }
 
   void _handleBack() {
     if (currentIndex != 0) {
@@ -112,12 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   elevation: 10,
                   type: BottomNavigationBarType.fixed,
-                  onTap: (value) {
-                    setState(() { currentIndex = value; });
-                    // Coming back to the Home tab refreshes banners so an admin
-                    // upload/edit made elsewhere shows up right away.
-                    if (value == 0) _dashboardKey.currentState?.refreshBanners();
-                  },
+                  onTap: _selectTab,
                   items: [
                     BottomNavigationBarItem(
                       icon: const Icon(Icons.home),
@@ -159,12 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         NavigationRail(
                           selectedIndex: currentIndex,
-                          onDestinationSelected: (value) {
-                            setState(() { currentIndex = value; });
-                            if (value == 0) {
-                              _dashboardKey.currentState?.refreshBanners();
-                            }
-                          },
+                          onDestinationSelected: _selectTab,
                           labelType: NavigationRailLabelType.all,
                           backgroundColor: Theme.of(context)
                               .colorScheme
@@ -391,6 +405,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     sliderController.addListener(syncBannerIndex);
     featuredSliderController.addListener(syncFeaturedIndex);
     startFeaturedAutoScroll();
+    // Refresh the greeting after the user logs in/out via the login gate.
+    Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) loadUserName();
+    });
   }
 
   @override
@@ -682,9 +700,11 @@ setState(() {
                         const SizedBox(width: 12),
                         Flexible(
                           child: _GradientGreeting(
-                            text: displayName.isEmpty
-                                ? Provider.of<LanguageProvider>(context).tr('hello')
-                                : '${Provider.of<LanguageProvider>(context).tr('hello')} $displayName!',
+                            text: FriendlyGreeting.dashText(
+                              displayName.isEmpty ? null : displayName,
+                              hindi:
+                                  Provider.of<LanguageProvider>(context).isHindi,
+                            ),
                           ),
                         ),
                       ],

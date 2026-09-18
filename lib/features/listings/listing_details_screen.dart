@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../language_provider.dart';
 import '../../core/utils/image_utils.dart';
 import '../../core/utils/contact_utils.dart';
+import '../../core/utils/auth_gate.dart';
 import '../../core/services/review_service.dart';
 import '../../core/services/contact_event_service.dart';
 import '../../core/widgets/image_placeholder.dart';
@@ -73,6 +74,7 @@ class _ListingDetailsScreenState
   }
 
   Future<void> makeCall(String phone) async {
+    if (!await requireLogin(context)) return;
     if (phone.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -91,6 +93,7 @@ class _ListingDetailsScreenState
   }
 
   Future<void> openWhatsApp(String phone) async {
+    if (!await requireLogin(context)) return;
     final Uri uri = Uri.parse('https://wa.me/$phone');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
     ContactEventService.logEvent(
@@ -464,6 +467,16 @@ class _ListingDetailsScreenState
                           icon: Icon(myReview() == null ? Icons.edit : Icons.rate_review, size: 18),
                           label: Text(myReview() == null ? tr('write') : tr('edit_review')),
                           onPressed: () => _showReviewDialog(review: myReview()),
+                        ),
+                      if (user == null)
+                        TextButton.icon(
+                          icon: const Icon(Icons.rate_review, size: 18),
+                          label: Text(tr('write')),
+                          onPressed: () async {
+                            if (!await requireLogin(context)) return;
+                            if (!mounted) return;
+                            _showReviewDialog(review: myReview());
+                          },
                         ),
                     ],
                   ),

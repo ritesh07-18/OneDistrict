@@ -8,7 +8,11 @@ import '../home/home_screen.dart';
 import '../profile/privacy_policy_screen.dart';
 import '../profile/terms_screen.dart';
 class SignupScreen extends StatefulWidget {
-  const SignupScreen({super.key});
+  /// When true (used by the login gate), a successful signup pops back to the
+  /// caller instead of navigating to the Home screen.
+  final bool popOnSuccess;
+
+  const SignupScreen({super.key, this.popOnSuccess = false});
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -51,13 +55,17 @@ email:
 'phone': phoneController.text.trim(),        });
 
        if (mounted) {
-  Navigator.pushAndRemoveUntil(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const HomeScreen(),
-    ),
-    (route) => false,
-  );
+  if (widget.popOnSuccess) {
+    Navigator.pop(context, true);
+  } else {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const HomeScreen(),
+      ),
+      (route) => false,
+    );
+  }
 }
       }
     } catch (e) {
@@ -310,7 +318,7 @@ Widget build(BuildContext context) {
                           context,
                           MaterialPageRoute(
                             builder: (_) =>
-                                const LoginScreen(),
+                                LoginScreen(popOnSuccess: widget.popOnSuccess),
                           ),
                         );
                       },

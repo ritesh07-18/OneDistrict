@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../../core/theme/app_colors.dart';
@@ -9,12 +8,10 @@ import 'booking_success_screen.dart';
 
 /// Payment step. The booking already exists (pending).
 ///
-/// Two modes:
-///  - Gateway (Razorpay, when the event has it enabled): the user pays via the
-///    Razorpay checkout. On success the Edge Function verifies the signature
-///    server-side and confirms the booking automatically (QR becomes usable).
-///  - Manual (default): tap "I have paid" to submit evidence — an admin must
-///    then verify and confirm.
+/// Every event is paid through the Razorpay gateway — there is no other
+/// payment method. The user pays via the Razorpay checkout. On success the
+/// Edge Function verifies the signature server-side and confirms the booking
+/// automatically (QR becomes usable).
 class PaymentScreen extends StatefulWidget {
   final Booking booking;
   final Event event;
@@ -41,18 +38,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String _lastPaymentId = '';
   String _lastSignature = '';
 
-  bool get _gateway =>
-      widget.paymentSettings.gatewayEnabled && RazorpayService.isConfigured;
-
   @override
   void initState() {
     super.initState();
-    if (widget.paymentSettings.gatewayEnabled) {
-      _razorpay = Razorpay();
-      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
-    }
+    _razorpay = Razorpay();
+    _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
   }
 
   @override
@@ -161,32 +153,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     // the success/error event fires from the checkout itself.
   }
 
-  // ── Manual flow ───────────────────────────────────────────────────────
-
-  Future<void> _iHavePaid() async {
-    setState(() => _submitting = true);
-    try {
-      await EventService.submitPayment(widget.booking.id);
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => BookingSuccessScreen(
-            booking: widget.booking,
-            event: widget.event,
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _submitting = false);
-      _showMsg(
-        'Could not send your payment confirmation. Please try again. '
-        'Your booking ID is ${widget.booking.bookingNo}.',
-      );
-    }
-  }
-
   void _showMsg(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -242,70 +208,60 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 18),
-                if (_gateway) ...[
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'ONLINE PAYMENT',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.shield_outlined, size: 18, color: AppColors.primary),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'You will pay ${formatINR(widget.booking.totalAmount)} securely via '
-                                'Razorpay (UPI, cards, netbanking & wallets). Your booking is '
-                                'confirmed automatically once payment succeeds.',
-                                style: const TextStyle(fontSize: 12.5, height: 1.4),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  if (_needVerify) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusTint(context, AppColors.statusPending(context)),
-                        borderRadius: BorderRadius.circular(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'ONLINE PAYMENT',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                          color: AppColors.primary,
+                        ),
                       ),
-                      child: const Row(
+                      const SizedBox(height: 10),
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.verified_user_outlined, size: 18),
-                          SizedBox(width: 8),
+                          const Icon(Icons.shield_outlined, size: 18, color: AppColors.primary),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Your payment was received. Tap "Verify again" to confirm your booking.',
-                              style: TextStyle(fontSize: 12.5),
+                              'You will pay ${formatINR(widget.booking.totalAmount)} securely via '
+                              'Razorpay (UPI, cards, netbanking & wallets). Your booking is '
+                              'confirmed automatically once payment succeeds.',
+                              style: const TextStyle(fontSize: 12.5, height: 1.4),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ] else ...[
-                  _manualInstructionsSection(scheme),
-                  const SizedBox(height: 14),
+                      const SizedBox(height: 10),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.lock_outline, size: 18, color: AppColors.primary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Razorpay is the only accepted payment method for this event. '
+                              'No other payment options are available.',
+                              style: const TextStyle(fontSize: 12.5, height: 1.4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (_needVerify) ...[
+                  const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -319,8 +275,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'After payment, tap "I have paid". An organizer verifies your payment manually and confirms the booking. '
-                            'Your booking will show as "Pending" until then.',
+                            'Your payment was received. Tap "Verify again" to confirm your booking.',
                             style: TextStyle(fontSize: 12.5),
                           ),
                         ),
@@ -338,7 +293,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               child: SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: _gateway && !_needVerify
+                child: !_needVerify
                     ? FilledButton.icon(
                         onPressed: _submitting || _verifying ? null : _payWithRazorpay,
                         icon: _submitting
@@ -357,126 +312,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
                       )
-                    : _gateway && _needVerify
-                        ? FilledButton.icon(
-                            onPressed: _verifying ? null : _verifyLastPayment,
-                            icon: _verifying
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : const Icon(Icons.verified),
-                            label: Text(
-                              _verifying ? 'Confirming…' : 'VERIFY AGAIN',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                            ),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.success,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            ),
-                          )
-                        : FilledButton.icon(
-                            onPressed: _submitting ? null : _iHavePaid,
-                            icon: _submitting
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : const Icon(Icons.check_circle),
-                            label: Text(
-                              _submitting ? 'Sending…' : 'I HAVE PAID',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                            ),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.success,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            ),
-                          ),
+                    : FilledButton.icon(
+                        onPressed: _verifying ? null : _verifyLastPayment,
+                        icon: _verifying
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.verified),
+                        label: Text(
+                          _verifying ? 'Confirming…' : 'VERIFY AGAIN',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _manualInstructionsSection(ColorScheme scheme) {
-    final ps = widget.paymentSettings;
-    if (ps.upiId.isEmpty && ps.upiQrImage.isEmpty && ps.bankDetails.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.money_off, color: AppColors.statusPending(context)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Payment details for this event are not set yet. Please pay via the organizer and then tap "I have paid".',
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'PAYMENT INSTRUCTIONS',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (ps.upiQrImage.isNotEmpty)
-              Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: CachedNetworkImage(
-                    imageUrl: ps.upiQrImage,
-                    width: 170,
-                    height: 170,
-                    fit: BoxFit.contain,
-                    placeholder: (_, _) => const SizedBox(
-                      width: 170,
-                      height: 170,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                    errorWidget: (_, _, _) => const SizedBox(width: 170, height: 170),
-                  ),
-                ),
-              ),
-            if (ps.upiId.isNotEmpty) ...[
-              if (ps.upiQrImage.isNotEmpty) const SizedBox(height: 10),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.qr_code, color: AppColors.primary),
-                title: const Text('UPI ID'),
-                subtitle: Text(ps.upiId, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              ),
-            ],
-            if (ps.bankDetails.isNotEmpty)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.account_balance, color: AppColors.primary),
-                title: const Text('Bank Details'),
-                subtitle: Text(ps.bankDetails),
-              ),
-          ],
-        ),
       ),
     );
   }

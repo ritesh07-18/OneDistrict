@@ -124,6 +124,42 @@ class _EditListingScreenState extends State<EditListingScreen> {
     setState(() { _newImages = [..._newImages, compressed]; });
   }
 
+  void _openFullImage(String url) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: const Text(''),
+          ),
+          body: LayoutBuilder(
+            builder: (context, constraints) => InteractiveViewer(
+              maxScale: 6,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth,
+                  maxHeight: constraints.maxHeight,
+                ),
+                child: CachedNetworkImage(
+                  imageUrl: url,
+                  fit: BoxFit.contain,
+                  placeholder: (context, _) => const Center(
+                    child: CircularProgressIndicator(color: Colors.white70),
+                  ),
+                  errorWidget: (context, _, _) => const Center(
+                    child: Icon(Icons.broken_image, color: Colors.white54, size: 48),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<String?> uploadImages() async {
     // Upload any newly added local files.
     final newUrls = <String>[];
@@ -252,11 +288,14 @@ class _EditListingScreenState extends State<EditListingScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-                          imageUrl: thumbnailUrl(_existingImages[index]),
-                          fit: BoxFit.cover,
-                          placeholder: (context, _) => const Center(child: CircularProgressIndicator()),
-                          errorWidget: (context, _, _) => const Center(child: Icon(Icons.image)),
+                        child: GestureDetector(
+                          onTap: () => _openFullImage(_existingImages[index]),
+                          child: CachedNetworkImage(
+                            imageUrl: thumbnailUrl(_existingImages[index]),
+                            fit: BoxFit.cover,
+                            placeholder: (context, _) => const Center(child: CircularProgressIndicator()),
+                            errorWidget: (context, _, _) => const Center(child: Icon(Icons.image)),
+                          ),
                         ),
                       ),
                       Positioned(

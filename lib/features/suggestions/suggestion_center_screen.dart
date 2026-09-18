@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/services/suggestion_service.dart';
 import '../../language_provider.dart';
 import '../../core/widgets/responsive_content.dart';
+import '../../core/utils/auth_gate.dart';
 
 class SuggestionCenterScreen extends StatefulWidget {
   const SuggestionCenterScreen({super.key});
@@ -42,6 +43,8 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
   }
 
   Future<void> _toggleVote(int id) async {
+    if (!await requireLogin(context)) return;
+    if (!mounted) return;
     final index = _suggestions.indexWhere((s) => s['id'] == id);
     if (index < 0) return;
     final voted = _votedIds.contains(id);
@@ -114,6 +117,8 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
   }
 
   Future<void> _openAddDialog() async {
+    if (!await requireLogin(context)) return;
+    if (!mounted) return;
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     final titleController = TextEditingController();
     final descController = TextEditingController();

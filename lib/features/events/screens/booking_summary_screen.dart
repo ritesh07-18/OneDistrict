@@ -56,7 +56,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
         customerName: widget.customerName,
         mobile: widget.mobile,
         email: widget.email,
-        paymentMethod: widget.paymentSettings.paymentMethod,
+        paymentMethod: 'gateway',
         quantities: widget.quantities,
       );
       if (!mounted) return;
@@ -192,7 +192,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Your booking is not confirmed until the organizer verifies your payment.',
+                                'Your booking is confirmed automatically once your Razorpay payment succeeds.',
                                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                               ),
                             ),

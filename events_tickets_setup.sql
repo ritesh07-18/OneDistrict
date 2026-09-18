@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS public.bookings (
   email TEXT DEFAULT '',
   total_tickets INT NOT NULL DEFAULT 0,
   total_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
-  payment_method TEXT DEFAULT 'manual',       -- manual | gateway
+  payment_method TEXT DEFAULT 'gateway',      -- gateway only (Razorpay)
   payment_status TEXT DEFAULT 'pending',      -- pending | submitted | verified | failed | refunded
   booking_status TEXT DEFAULT 'pending',      -- pending | confirmed | cancelled | completed
   payment_ref TEXT DEFAULT '',
@@ -197,13 +197,13 @@ CREATE INDEX IF NOT EXISTS idx_tickets_qr ON public.tickets(qr_value);
 CREATE TABLE IF NOT EXISTS public.event_payment_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   event_id UUID NOT NULL UNIQUE REFERENCES public.events(id) ON DELETE CASCADE,
-  payment_method TEXT DEFAULT 'manual',       -- manual | gateway
+  payment_method TEXT DEFAULT 'gateway',      -- gateway only (Razorpay)
   upi_id TEXT DEFAULT '',
   upi_qr_image TEXT DEFAULT '',
   bank_details TEXT DEFAULT '',
   instructions TEXT DEFAULT '',
-  gateway_enabled BOOLEAN DEFAULT false,
-  gateway_provider TEXT DEFAULT '',
+  gateway_enabled BOOLEAN DEFAULT true,
+  gateway_provider TEXT DEFAULT 'razorpay',
   gateway_merchant_id TEXT DEFAULT '',
   currency TEXT DEFAULT 'INR',
   updated_at TIMESTAMPTZ DEFAULT now()
@@ -616,22 +616,24 @@ CREATE OR REPLACE FUNCTION public.event_save_payment_settings(
 DECLARE v_row RECORD;
 BEGIN
   IF NOT public.event_is_admin() THEN RAISE EXCEPTION 'UNAUTHORIZED'; END IF;
+  -- Every event is held by the Razorpay gateway. Manual/UPI/bank details are
+  -- never accepted, so whatever the caller passes, we always write gateway.
   INSERT INTO public.event_payment_settings (
     event_id, payment_method, upi_id, upi_qr_image, bank_details, instructions,
     gateway_enabled, gateway_provider, gateway_merchant_id
   ) VALUES (
-    p_event_id, COALESCE(p_payment_method,'manual'), COALESCE(p_upi_id,''), COALESCE(p_upi_qr_image,''),
-    COALESCE(p_bank_details,''), COALESCE(p_instructions,''),
-    COALESCE(p_gateway_enabled,false), COALESCE(p_gateway_provider,''), COALESCE(p_gateway_merchant_id,'')
+    p_event_id, 'gateway', '', '', '',
+    COALESCE(p_instructions,''),
+    true, 'razorpay', COALESCE(p_gateway_merchant_id,'')
   )
   ON CONFLICT (event_id) DO UPDATE SET
-    payment_method = EXCLUDED.payment_method,
-    upi_id = EXCLUDED.upi_id,
-    upi_qr_image = EXCLUDED.upi_qr_image,
-    bank_details = EXCLUDED.bank_details,
+    payment_method = 'gateway',
+    upi_id = '',
+    upi_qr_image = '',
+    bank_details = '',
     instructions = EXCLUDED.instructions,
-    gateway_enabled = EXCLUDED.gateway_enabled,
-    gateway_provider = EXCLUDED.gateway_provider,
+    gateway_enabled = true,
+    gateway_provider = 'razorpay',
     gateway_merchant_id = EXCLUDED.gateway_merchant_id
   RETURNING * INTO v_row;
   RETURN to_jsonb(v_row);
@@ -687,7 +689,7 @@ BEGIN
     payment_method, payment_status, booking_status
   ) VALUES (
     v_booking_no, v_user, p_event_id, v_name, COALESCE(p_mobile,''),
-    COALESCE(NULLIF(p_email,''),''), COALESCE(NULLIF(p_payment_method,''),'manual'),
+    COALESCE(NULLIF(p_email,''),''), COALESCE(NULLIF(p_payment_method,''),'gateway'),
     'pending', 'pending'
   ) RETURNING id INTO v_booking_id;
 
@@ -1245,8 +1247,8 @@ SELECT e.id, 'Girls above 10 years', 'Girls above 10 years of age', 149, 'Girls 
 FROM public.events e WHERE e.event_code = 'DN'
 ON CONFLICT (event_id, name) DO NOTHING;
 
-INSERT INTO public.event_payment_settings (event_id, payment_method, upi_id, instructions)
-SELECT e.id, 'manual', '', 'Pay via UPI/QR to the organizer and tap "I have paid". Your booking is confirmed after manual verification.'
+INSERT INTO public.event_payment_settings (event_id, payment_method, instructions)
+SELECT e.id, 'gateway', ''
 FROM public.events e WHERE e.event_code = 'DN'
 ON CONFLICT (event_id) DO NOTHING;
 
@@ -1255,3 +1257,32 @@ ON CONFLICT (event_id) DO NOTHING;
 -- INSERT INTO public.banners (image_url, title, link_type, event_id, sort_order, active)
 -- SELECT '', 'DANDIYA NIGHT - BOOK YOUR TICKET', 'event', e.id, 1, true
 -- FROM public.events e WHERE e.event_code = 'DN' ON CONFLICT DO NOTHING;
+
+-- ════════════════════════════════════════════════════════════════════════
+-- MIGRATION: Razorpay is the ONLY payment method for every event.
+--   * Existing events → payment settings forced to gateway/razorpay.
+--   * New bookings default to 'gateway' (table defaults above).
+-- Historical bookings keep their original payment_method for audit, but new
+-- bookings are always gateway-held.
+-- ════════════════════════════════════════════════════════════════════════
+
+UPDATE public.event_payment_settings
+SET payment_method = 'gateway',
+    upi_id = '',
+    upi_qr_image = '',
+    bank_details = '',
+    gateway_enabled = true,
+    gateway_provider = 'razorpay',
+    updated_at = now();
+
+-- Any event missing a payment-settings row gets a gateway row now.
+INSERT INTO public.event_payment_settings (event_id, payment_method, gateway_enabled, gateway_provider)
+SELECT e.id, 'gateway', true, 'razorpay'
+FROM public.events e
+LEFT JOIN public.event_payment_settings s ON s.event_id = e.id
+WHERE s.id IS NULL
+ON CONFLICT (event_id) DO UPDATE SET
+  payment_method = 'gateway',
+  gateway_enabled = true,
+  gateway_provider = 'razorpay',
+  updated_at = now();
