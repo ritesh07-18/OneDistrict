@@ -237,6 +237,7 @@ class GroceryProduct {
   final String name;
   final String imageUrl;
   final double price;
+  final double mrp;
   final String unit;
   final String description;
   final String brand;
@@ -255,6 +256,7 @@ class GroceryProduct {
     required this.name,
     required this.imageUrl,
     required this.price,
+    this.mrp = 0,
     required this.unit,
     required this.description,
     required this.brand,
@@ -270,12 +272,18 @@ class GroceryProduct {
 
   bool get orderable => isAvailable && !isHidden && inStock;
 
+  // Whether this product is on an offer, and by how much, is deliberately not
+  // decided here. GroceryPrice owns that rule so the catalogue, the cart and an
+  // order line cannot drift apart; read it off the widget rather than
+  // recomputing `mrp > price` at each call site.
+
   factory GroceryProduct.fromJson(Map<String, dynamic> m) => GroceryProduct(
         id: _toNum(m['id']).toInt(),
         storeId: _toNum(m['store_id']).toInt(),
         name: m['name']?.toString() ?? '',
         imageUrl: m['image_url']?.toString() ?? '',
         price: _toNum(m['price']).toDouble(),
+        mrp: _toNum(m['mrp']).toDouble(),
         unit: m['unit']?.toString() ?? '',
         description: m['description']?.toString() ?? '',
         brand: m['brand']?.toString() ?? '',
@@ -296,12 +304,14 @@ class GroceryProduct {
 class CatalogItem {
   final String name;
   final double suggestedPrice;
+  final double suggestedMrp;
   final String unit;
   final String brand;
 
   const CatalogItem({
     required this.name,
     required this.suggestedPrice,
+    this.suggestedMrp = 0,
     required this.unit,
     required this.brand,
   });
@@ -309,6 +319,7 @@ class CatalogItem {
   factory CatalogItem.fromJson(Map<String, dynamic> m) => CatalogItem(
         name: m['name']?.toString() ?? '',
         suggestedPrice: _toNum(m['suggested_price']).toDouble(),
+        suggestedMrp: _toNum(m['suggested_mrp']).toDouble(),
         unit: m['unit']?.toString() ?? '',
         brand: m['brand']?.toString() ?? '',
       );

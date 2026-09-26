@@ -8,6 +8,7 @@ import '../../core/services/grocery_service.dart';
 import '../../core/utils/image_utils.dart';
 import '../events/services/razorpay_service.dart';
 import 'models.dart';
+import 'grocery_price.dart';
 import 'cart_provider.dart';
 import 'order_tracking_screen.dart';
 
@@ -754,10 +755,13 @@ class _CartItemTile extends StatelessWidget {
               children: [
                 _ExpandableProductName(name: product.name),
                 const SizedBox(height: 3),
-                Text(
-                  '\u20B9${product.price.toStringAsFixed(0)}'
-                  '${product.unit.isNotEmpty ? '/${product.unit}' : ''}',
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
+                GroceryPrice(
+                  price: product.price,
+                  mrp: product.mrp,
+                  unit: product.unit,
+                  priceSize: 12.5,
+                  priceWeight: FontWeight.w600,
+                  showUnit: true,
                 ),
                 const SizedBox(height: 6),
                 Row(

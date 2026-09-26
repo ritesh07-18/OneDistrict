@@ -7,6 +7,7 @@ import '../../core/services/notification_service_app.dart';
 import '../../core/utils/contact_utils.dart';
 import '../../core/utils/error_message.dart';
 import 'models.dart';
+import 'grocery_price.dart';
 import 'order_status.dart';
 import 'grocery_products_screen.dart';
 import 'grocery_categories_screen.dart';
@@ -1041,7 +1042,18 @@ class _ReviewItemRow extends StatelessWidget {
             child: Text(item.productName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
           ),
           const SizedBox(width: 8),
-          Text('${item.qty} \u00d7 \u20B9${item.priceAtOrder.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12.5)),
+          Row(
+            children: [
+              Text('${item.qty} \u00d7 ', style: const TextStyle(fontSize: 12.5)),
+              // No MRP on an order line -- the price was frozen at purchase time
+              // -- so this renders as a plain single price.
+              GroceryPrice(
+                price: item.priceAtOrder,
+                priceSize: 12.5,
+                priceWeight: FontWeight.w400,
+              ),
+            ],
+          ),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1106,7 +1118,14 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
             for (final p in _products.where((p) => p.id != item.productId))
               ListTile(
                 title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('\u20B9${p.price.toStringAsFixed(0)}${p.unit.isNotEmpty ? '/${p.unit}' : ''}'),
+                subtitle: GroceryPrice(
+                  price: p.price,
+                  mrp: p.mrp,
+                  unit: p.unit,
+                  priceSize: 14,
+                  priceWeight: FontWeight.w400,
+                  showUnit: true,
+                ),
                 trailing: const Icon(Icons.add_circle_outline),
                 onTap: () => Navigator.pop(ctx, p),
               ),

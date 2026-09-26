@@ -6,6 +6,7 @@ import '../../core/services/grocery_service.dart';
 import '../../core/utils/contact_utils.dart';
 import '../../core/utils/error_message.dart';
 import 'models.dart';
+import 'grocery_price.dart';
 import 'order_status.dart';
 import 'edit_order_screen.dart';
 import 'support_request_screen.dart';
@@ -639,8 +640,19 @@ class _OrderItemRow extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('${item.effectiveQty} \u00d7 \u20B9${item.effectivePrice.toStringAsFixed(0)}',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Row(
+                children: [
+                  Text('${item.effectiveQty} \u00d7 ',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  // No MRP on an order line -- the price was frozen at purchase
+                  // time -- so this renders as a plain single price.
+                  GroceryPrice(
+                    price: item.effectivePrice,
+                    priceSize: 13,
+                    priceWeight: FontWeight.w600,
+                  ),
+                ],
+              ),
               const SizedBox(height: 4),
               Text(
                 unavailable

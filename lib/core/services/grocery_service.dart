@@ -313,6 +313,7 @@ class GroceryService {
     required int storeId,
     required String name,
     required num price,
+    num? mrp,
     required String unit,
     String brand = '',
     String description = '',
@@ -327,6 +328,7 @@ class GroceryService {
       'shop_id': storeId,
       'name': name,
       'price': price,
+      'mrp': mrp,
       'unit': unit,
       'brand': brand,
       'description': description,
@@ -346,6 +348,7 @@ class GroceryService {
     int productId, {
     required String name,
     required num price,
+    num? mrp,
     required String unit,
     String brand = '',
     String description = '',
@@ -359,6 +362,7 @@ class GroceryService {
     await Supabase.instance.client.from('grocery_products').update({
       'name': name,
       'price': price,
+      'mrp': mrp,
       'unit': unit,
       'brand': brand,
       'description': description,

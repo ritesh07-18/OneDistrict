@@ -19,6 +19,10 @@ class AppColors {
   static const Color teal = Color(0xFF0D9488);
   static const Color purple = Color(0xFF8B5CF6);
 
+  /// Savings/offer accent. Shares the success green on purpose — a discount is
+  /// a good-news number.
+  static const Color discount = Color(0xFF16A34A);
+
   /// Brand-consistent primary for buttons/bars (blue).
   static Color primaryOf(BuildContext context) => Theme.of(context).colorScheme.primary;
 

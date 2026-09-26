@@ -7,6 +7,7 @@ import '../../core/services/grocery_service.dart';
 import '../../core/utils/error_message.dart';
 import '../../core/utils/image_utils.dart';
 import 'models.dart';
+import 'grocery_price.dart';
 
 /// Admin: full product inventory for a store (add / edit / delete).
 /// Products are read from the base `grocery_products` table so hidden and
@@ -211,10 +212,26 @@ class _ProductAdminCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 3),
-                  Text(
-                    '\u20B9${product.price.toStringAsFixed(0)}${product.unit.isNotEmpty ? '/${product.unit}' : ''}'
-                    '${product.brand.isNotEmpty ? ' \u00b7 ${product.brand}' : ''}',
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: GroceryPrice(
+                          price: product.price,
+                          mrp: product.mrp,
+                          unit: product.unit,
+                          priceSize: 12.5,
+                          priceWeight: FontWeight.w400,
+                          showUnit: true,
+                          showPercent: true,
+                        ),
+                      ),
+                      if (product.brand.isNotEmpty)
+                        Flexible(
+                          child: Text(' · ${product.brand}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB))),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   Wrap(
@@ -278,6 +295,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _priceCtrl;
+  late final TextEditingController _mrpCtrl;
   late final TextEditingController _unitCtrl;
   late final TextEditingController _brandCtrl;
   late final TextEditingController _descCtrl;
@@ -301,6 +319,8 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     final p = widget.product;
     _nameCtrl = TextEditingController(text: p?.name ?? '');
     _priceCtrl = TextEditingController(text: p != null ? p.price.toStringAsFixed(0) : '');
+    _mrpCtrl = TextEditingController(
+        text: (p != null && p.mrp > 0) ? p.mrp.toStringAsFixed(0) : '');
     _unitCtrl = TextEditingController(text: p?.unit ?? '');
     _brandCtrl = TextEditingController(text: p?.brand ?? '');
     _descCtrl = TextEditingController(text: p?.description ?? '');
@@ -323,6 +343,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     _suggestDebounce?.cancel();
     _nameCtrl.dispose();
     _priceCtrl.dispose();
+    _mrpCtrl.dispose();
     _unitCtrl.dispose();
     _brandCtrl.dispose();
     _descCtrl.dispose();
@@ -359,6 +380,9 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     if (_priceCtrl.text.trim().isEmpty && item.suggestedPrice > 0) {
       _priceCtrl.text = item.suggestedPrice.toStringAsFixed(0);
     }
+    if (_mrpCtrl.text.trim().isEmpty && item.suggestedMrp > 0) {
+      _mrpCtrl.text = item.suggestedMrp.toStringAsFixed(0);
+    }
     if (_unitCtrl.text.trim().isEmpty && item.unit.isNotEmpty) {
       _unitCtrl.text = item.unit;
     }
@@ -382,6 +406,8 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
       }
 
       final price = double.tryParse(_priceCtrl.text.trim()) ?? 0;
+      final mrpText = _mrpCtrl.text.trim();
+      final mrp = mrpText.isEmpty ? null : double.tryParse(mrpText);
       final sort = int.tryParse(_sortCtrl.text.trim()) ?? 0;
 
       if (_editing) {
@@ -389,6 +415,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           widget.product!.id,
           name: _nameCtrl.text.trim(),
           price: price,
+          mrp: mrp,
           unit: _unitCtrl.text.trim(),
           brand: _brandCtrl.text.trim(),
           description: _descCtrl.text.trim(),
@@ -404,6 +431,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           storeId: widget.store.id,
           name: _nameCtrl.text.trim(),
           price: price,
+          mrp: mrp,
           unit: _unitCtrl.text.trim(),
           brand: _brandCtrl.text.trim(),
           description: _descCtrl.text.trim(),
@@ -466,11 +494,13 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
                       leading: const Icon(Icons.lightbulb_outline, size: 20, color: Color(0xFF2563EB)),
                       title: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                      subtitle: (s.suggestedPrice > 0 || s.unit.isNotEmpty)
+                      subtitle: (s.suggestedPrice > 0 || s.suggestedMrp > 0 || s.unit.isNotEmpty)
                           ? Text(
-                              [if (s.suggestedPrice > 0) '\u20B9${s.suggestedPrice.toStringAsFixed(0)}',
+                              [if (s.suggestedMrp > s.suggestedPrice && s.suggestedMrp > 0)
+                                 'MRP ${s.suggestedMrp.toStringAsFixed(0)}',
+                               if (s.suggestedPrice > 0) '₹${s.suggestedPrice.toStringAsFixed(0)}',
                                if (s.unit.isNotEmpty) s.unit, if (s.brand.isNotEmpty) s.brand]
-                                  .join(' \u00b7 '),
+                                  .join(' · '),
                               maxLines: 1, overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 11.5),
                             )
@@ -505,6 +535,24 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _mrpCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: _in(tr('od_product_mrp'), Icons.sell_outlined).copyWith(
+                helperText: tr('od_product_mrp_hint'),
+                helperStyle: const TextStyle(fontSize: 11.5),
+              ),
+              validator: (v) {
+                final t = (v ?? '').trim();
+                if (t.isEmpty) return null; // optional
+                final parsed = double.tryParse(t);
+                if (parsed == null) return tr('od_invalid_price');
+                final price = double.tryParse(_priceCtrl.text.trim());
+                if (price != null && parsed < price) return tr('od_mrp_below_price');
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(

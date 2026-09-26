@@ -10,6 +10,7 @@ import '../../core/widgets/image_placeholder.dart';
 import '../../core/theme/app_colors.dart';
 import 'models.dart';
 import 'cart_provider.dart';
+import 'grocery_price.dart';
 import 'my_orders_screen.dart';
 import 'grocery_list_upload_screen.dart';
 import 'checkout_screen.dart';
@@ -735,11 +736,12 @@ class GroceryProductCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            Text(
-              '\u20B9${product.price.toStringAsFixed(0)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.onSurface),
+            GroceryPrice(
+              price: product.price,
+              mrp: product.mrp,
+              unit: product.unit,
+              priceSize: 13,
+              priceColor: scheme.onSurface,
             ),
             const SizedBox(height: 5),
             if (!GroceryService.orderingEnabled)
@@ -935,9 +937,15 @@ class _ProductDetailDialog extends StatelessWidget {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Text(
-                          '\u20B9${product.price.toStringAsFixed(0)}${product.unit.isNotEmpty ? '/${product.unit}' : ''}',
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                        Flexible(
+                          child: GroceryPrice(
+                            price: product.price,
+                            mrp: product.mrp,
+                            unit: product.unit,
+                            priceSize: 20,
+                            showUnit: true,
+                            showPercent: true,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Container(
