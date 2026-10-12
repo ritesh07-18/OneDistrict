@@ -8,6 +8,9 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/features/location/providers/user_location_provider.dart';
+import 'package:onedistrict/features/location/utils/nearby.dart';
+import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -188,9 +191,12 @@ class _SearchScreenState extends State<SearchScreen> {
         ? searchResults.where((l) => l['featured'] != true).toList()
         : listings.where((l) => l['featured'] != true).toList();
 
+    final userLoc = Provider.of<UserLocationProvider>(context).location;
+    final nearbyActive = !isSearching && userLoc != null;
+
     final displayList = <dynamic>[
-      ...filteredFeatured,
-      ...searchBody,
+      ...(nearbyActive ? Nearby.filter(filteredFeatured, userLoc) : filteredFeatured),
+      ...(nearbyActive ? Nearby.filter(searchBody, userLoc) : searchBody),
     ];
 
     return Scaffold(
@@ -221,6 +227,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           ),
+          const NearbyBar(),
           Expanded(
             child: displayList.isEmpty
                 ? (searching

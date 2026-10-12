@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
+import 'package:onedistrict/features/location/providers/user_location_provider.dart';
+import 'package:onedistrict/features/location/utils/nearby.dart';
+import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
 
 class VehiclesScreen extends StatefulWidget {
   const VehiclesScreen({super.key});
@@ -125,18 +128,22 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         ),
       );
     }
-    final filteredVehicles =
+    final userLoc = Provider.of<UserLocationProvider>(context).location;
+    final nearbyActive = selectedCity == 'All Cities' && userLoc != null;
+    final baseVehicles =
       selectedCity == 'All Cities'
           ? vehicles
           : vehicles.where((vehicle) {
               return (vehicle['district'] ?? '').toString().toLowerCase() == selectedCity.toLowerCase();
             }).toList();
-    final filteredFeatured =
+    final baseFeatured =
       selectedCity == 'All Cities'
           ? featured
           : featured.where((item) {
               return (item['district'] ?? '').toString().toLowerCase() == selectedCity.toLowerCase();
             }).toList();
+    final filteredVehicles = nearbyActive ? Nearby.filter(baseVehicles, userLoc) : baseVehicles;
+    final filteredFeatured = nearbyActive ? Nearby.filter(baseFeatured, userLoc) : baseFeatured;
     final displayList = <dynamic>[
       ...filteredFeatured,
       ...filteredVehicles.where((v) => v['featured'] != true),
@@ -150,6 +157,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
       ),
       body: Column(
         children: [
+          const NearbyBar(),
           const SizedBox(height: 10),
           SizedBox(
             height: 45,

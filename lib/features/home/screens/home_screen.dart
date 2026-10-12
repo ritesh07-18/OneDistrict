@@ -30,10 +30,8 @@ import 'package:onedistrict/features/suggestions/services/suggestion_service.dar
 import 'package:onedistrict/features/grocery/screens/grocery_home_screen.dart';
 import 'package:onedistrict/features/home/widgets/floating_nav_bar.dart';
 import 'package:onedistrict/features/auth/utils/auth_gate.dart';
-import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
-import 'package:onedistrict/features/location/services/device_location_service.dart';
-import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
+import 'package:onedistrict/features/location/widgets/location_selector.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -315,7 +313,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   Timer? sliderTimer;
   List<CategoryItem> homeGridCategories = homeCategories;
   String displayName = '';
-  bool _locating = false;
   late final AnimationController logoController;
   static const int _featuredLoopBase = 50000;
   final PageController featuredSliderController =
@@ -630,93 +627,28 @@ setState(() {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
-  /// "Use my current location" from the home top bar.
-  ///
-  /// Reads the device GPS, reverse-geocodes it and stores the result in
-  /// [UserLocationProvider] for the rest of the session.
-  Future<void> pickCurrentLocation() async {
-    if (_locating) return;
-    final provider = Provider.of<UserLocationProvider>(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
-    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
-    setState(() => _locating = true);
-
-    final result = await DeviceLocationService.getCurrent();
-    if (!mounted) return;
-
-    if (!result.ok) {
-      setState(() => _locating = false);
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(tr(result.messageKey)),
-          action: (result.status ==
-                      CurrentLocationStatus.permissionDeniedForever &&
-                  !kIsWeb)
-              ? SnackBarAction(
-                  label: tr('open_settings'),
-                  onPressed: DeviceLocationService.openSettings,
-                )
-              : null,
-        ),
-      );
-      return;
-    }
-
-    final point = result.position!;
-    final address = await MapboxGeocodingService.reverse(
-      point.latitude,
-      point.longitude,
-    );
-    if (!mounted) return;
-
-    setState(() => _locating = false);
-    provider.setLocation(PickedLocation(
-      latitude: point.latitude,
-      longitude: point.longitude,
-      address: address ?? '',
-    ));
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          (address != null && address.isNotEmpty)
-              ? '${tr('location_set')}: $address'
-              : tr('location_set'),
-        ),
-      ),
-    );
-  }
-
+  /// Opens the location selector (current GPS or a point on the map) and
+  /// stores the choice in [UserLocationProvider] so nearby feeds react.
   Widget _buildLocationButton(BuildContext context) {
     final tr = Provider.of<LanguageProvider>(context).tr;
     return Consumer<UserLocationProvider>(
       builder: (context, userLocation, _) => Tooltip(
-        message: tr('use_my_location'),
+        message: userLocation.hasLocation
+            ? tr('change_location')
+            : tr('use_my_location'),
         child: GestureDetector(
-          onTap: _locating ? null : pickCurrentLocation,
+          onTap: () => showLocationSelector(context),
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: const BoxDecoration(
               color: Color(0xFF2563EB),
               shape: BoxShape.circle,
             ),
-            child: _locating
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : Icon(
-                    userLocation.hasLocation
-                        ? Icons.location_on
-                        : Icons.my_location,
-                    color: Colors.white,
-                    size: 18,
-                  ),
+            child: Icon(
+              userLocation.hasLocation ? Icons.location_on : Icons.my_location,
+              color: Colors.white,
+              size: 18,
+            ),
           ),
         ),
       ),

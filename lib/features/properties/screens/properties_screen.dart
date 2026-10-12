@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
+import 'package:onedistrict/features/location/providers/user_location_provider.dart';
+import 'package:onedistrict/features/location/utils/nearby.dart';
+import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
 
 class PropertiesScreen extends StatefulWidget {
   const PropertiesScreen({super.key});
@@ -125,18 +128,22 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
         ),
       );
     }
-    final filteredProperties =
+    final userLoc = Provider.of<UserLocationProvider>(context).location;
+    final nearbyActive = selectedCity == 'All Cities' && userLoc != null;
+    final baseProperties =
       selectedCity == 'All Cities'
           ? properties
           : properties.where((property) {
               return (property['district'] ?? '').toString().toLowerCase() == selectedCity.toLowerCase();
             }).toList();
-    final filteredFeatured =
+    final baseFeatured =
       selectedCity == 'All Cities'
           ? featured
           : featured.where((item) {
               return (item['district'] ?? '').toString().toLowerCase() == selectedCity.toLowerCase();
             }).toList();
+    final filteredProperties = nearbyActive ? Nearby.filter(baseProperties, userLoc) : baseProperties;
+    final filteredFeatured = nearbyActive ? Nearby.filter(baseFeatured, userLoc) : baseFeatured;
     final displayList = <dynamic>[
       ...filteredFeatured,
       ...filteredProperties.where((p) => p['featured'] != true),
@@ -150,6 +157,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
       ),
       body: Column(
         children: [
+          const NearbyBar(),
           const SizedBox(height: 10),
           SizedBox(
             height: 45,
