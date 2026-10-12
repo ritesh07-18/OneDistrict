@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
 
 /// Admin: event-wise revenue & ticket reports. Figures come from the RPCs.
 class AdminReportsScreen extends StatefulWidget {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import 'booking_summary_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/screens/booking_summary_screen.dart';
 
 /// Collects the basic customer information before booking.
 /// Pre-fills name (profiles.name) and mobile (auth phone) so repeat bookings

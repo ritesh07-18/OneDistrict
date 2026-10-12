@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import '../widgets/event_widgets.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
 
 /// Admin: booking detail + one-tap actions. Data-driven — every status is
 /// read from Supabase, never assumed in the UI.

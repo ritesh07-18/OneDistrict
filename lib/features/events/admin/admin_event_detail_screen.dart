@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import '../widgets/event_widgets.dart';
-import 'admin_bookings_screen.dart';
-import 'admin_tickets_screen.dart';
-import 'ticket_type_edit_sheet.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
+import 'package:onedistrict/features/events/admin/admin_bookings_screen.dart';
+import 'package:onedistrict/features/events/admin/admin_tickets_screen.dart';
+import 'package:onedistrict/features/events/admin/ticket_type_edit_sheet.dart';
 
 /// Admin: single event workspace — ticket types CRUD, payment settings and
 /// shortcuts to its bookings/tickets.

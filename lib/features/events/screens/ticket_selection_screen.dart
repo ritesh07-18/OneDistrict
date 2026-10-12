@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../widgets/event_widgets.dart';
-import 'customer_details_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
+import 'package:onedistrict/features/events/screens/customer_details_screen.dart';
 
 /// Multi-ticket-type quantity selector. Fully data-driven — ticket types &
 /// prices come from Supabase, never from code.

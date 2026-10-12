@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../models/event_models.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/core/constants/app_constants.dart';
 
 /// Single source of truth for the Events & Tickets engine.
 ///
@@ -7,7 +8,7 @@ import '../models/event_models.dart';
 /// enforce authentication, admin-only operations, atomic inventory and
 /// double-scan-safe redemption. Never store a service-role key in this app.
 class EventService {
-  static const String _adminEmail = '7398500509@onedistrict.app';
+  static const String _adminEmail = kAdminEmail;
 
   static bool isAdmin(User? user) {
     return (user?.userMetadata?['is_admin'] == true) ||

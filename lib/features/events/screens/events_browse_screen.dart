@@ -1,12 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/image_utils.dart';
-import '../../../core/utils/seo_helper.dart';
-import '../../../core/widgets/responsive_content.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import 'event_details_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/core/utils/image_utils.dart';
+import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/screens/event_details_screen.dart';
 
 /// Shows every published event as a tappable tile/grid. Used as the landing
 /// screen after tapping a home banner, so users pick which event's tickets
@@ -121,11 +121,12 @@ class _EventTile extends StatelessWidget {
                   height: compact ? 130 : 150,
                   width: double.infinity,
                   child: event.bannerImage.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: bannerImageUrl(event.bannerImage),
+                      ? ListingNetworkImage(
+                          imageUrl: firstImageUrl(event.bannerImage) ?? event.bannerImage,
+                          reqWidth: 1200,
+                          reqHeight: 675,
+                          resize: 'contain',
                           fit: BoxFit.cover,
-                          placeholder: (_, _) => _imageFallback(event, compact),
-                          errorWidget: (_, _, _) => _imageFallback(event, compact),
                         )
                       : _imageFallback(event, compact),
                 ),

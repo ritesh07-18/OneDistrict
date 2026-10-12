@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import 'my_tickets_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/screens/my_tickets_screen.dart';
 
 /// Shown right after a successful Razorpay payment. The booking is confirmed
 /// automatically once the gateway verifies the payment signature.

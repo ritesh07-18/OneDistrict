@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import '../services/razorpay_service.dart';
-import 'booking_success_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/services/razorpay_service.dart';
+import 'package:onedistrict/features/events/screens/booking_success_screen.dart';
 
 /// Payment step. The booking already exists (pending).
 ///

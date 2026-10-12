@@ -5,8 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../features/grocery/order_tracking_screen.dart';
-import '../../features/listings/listing_details_screen.dart';
+import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
+import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {

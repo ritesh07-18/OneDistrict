@@ -22,7 +22,7 @@ foreach ($line in Get-Content $envFile) {
   }
 }
 
-foreach ($need in @("SUPABASE_URL", "SUPABASE_ANON_KEY", "RAZORPAY_KEY_ID")) {
+foreach ($need in @("SUPABASE_URL", "SUPABASE_ANON_KEY", "RAZORPAY_KEY_ID", "MAPBOX_ACCESS_TOKEN")) {
   if (-not $vals.ContainsKey($need) -or [string]::IsNullOrWhiteSpace($vals[$need])) {
     Write-Error "Missing '$need' in .env. Refusing to build with empty config."
     exit 1
@@ -34,7 +34,8 @@ try {
   flutter build web --release `
     --dart-define="SUPABASE_URL=$($vals['SUPABASE_URL'])" `
     --dart-define="SUPABASE_ANON_KEY=$($vals['SUPABASE_ANON_KEY'])" `
-    --dart-define="RAZORPAY_KEY_ID=$($vals['RAZORPAY_KEY_ID'])"
+    --dart-define="RAZORPAY_KEY_ID=$($vals['RAZORPAY_KEY_ID'])" `
+    --dart-define="MAPBOX_ACCESS_TOKEN=$($vals['MAPBOX_ACCESS_TOKEN'])"
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
   Pop-Location

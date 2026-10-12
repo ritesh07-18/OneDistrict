@@ -44,20 +44,57 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Environment variables
+# ---------------------------------------------------------------------------
+# Environment variables & secrets
+# ---------------------------------------------------------------------------
+# Real secrets NEVER get committed. Only the template (.env.example) is tracked.
 .env
+.env.*
+!.env.example
 
-# Secrets & credentials
-.env.example
+# Service-account / platform credential files
 firebase-service-account.json
 android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+**/service-role*.json
+*.pem
+*.p12
+*.keystore
+*.jks
+
+# ---------------------------------------------------------------------------
+# Generated build output
+# ---------------------------------------------------------------------------
+# CRITICAL: the deployed web bundle is intentionally tracked at the repository
+# root, because Hostinger serves the repo root as the web document root.
+# `build/` is scratch space only; `assets/` at the root is NOT — it is the
+# BUILT asset bundle the deployed site serves, and it must be committed:
+#
+#   assets/AssetManifest.bin      what Image.asset() resolves against on web
+#   assets/FontManifest.json      the MaterialIcons font map
+#   assets/NOTICES
+#   assets/assets/images/…        the built copies of assets/images/*
+#   assets/fonts/ assets/shaders/ assets/packages/
+#
+# Deleting or ignoring these is what produces a site where only the bottom
+# navigation bar renders: the shell paints, but every image and icon silently
+# fails to load. See docs/deployment/README.md.
+#
+# Source assets (assets/images/, assets/icon/) also live here and are tracked.
+# The build nests them under assets/assets/ to avoid the collision — that is
+# expected, not a mistake.
 
 # Build artifacts
 .artifacts/
+build/
+.last_build_id
+
+# Local preview server
+node_modules/
 
 # Supabase CLI local state
 supabase/.temp/
 
 # Local tooling artifacts
-.last_build_id
 .opencode/

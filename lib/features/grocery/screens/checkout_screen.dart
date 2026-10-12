@@ -1,0 +1,980 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/features/location/models/picked_location.dart';
+import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
+import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
+import 'package:onedistrict/features/grocery/services/grocery_service.dart';
+import 'package:onedistrict/core/utils/image_utils.dart';
+import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/features/events/services/razorpay_service.dart';
+import 'package:onedistrict/features/grocery/models/grocery_models.dart';
+import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
+import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
+import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
+
+class CheckoutScreen extends StatefulWidget {
+  final GroceryStore store;
+  const CheckoutScreen({super.key, required this.store});
+
+  @override
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  static const double _deliveryThreshold = 2000;
+  static const double _deliveryBelow = 50;
+  static const double _deliveryAtOrAbove = 100;
+
+  final _formKey = GlobalKey<FormState>();
+  final _addressCtrl = TextEditingController();
+  final _landmarkCtrl = TextEditingController();
+  final _instructionsCtrl = TextEditingController();
+  String _name = '';
+  String _phone = '';
+  final String _orderType = 'normal';
+  String _payment = 'cod';
+  bool _processing = false;
+  bool _success = false;
+  String? _orderId;
+  String? _orderNo;
+  double _finalTotal = 0;
+  double? _lat;
+  double? _lng;
+
+  Razorpay? _razorpay;
+  String _lastOrderId = '';
+  String _lastPaymentId = '';
+  String _lastSignature = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (RazorpayService.isConfigured) {
+      _razorpay = Razorpay();
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    }
+    _prefill();
+  }
+
+  @override
+  void dispose() {
+    _razorpay?.clear();
+    _razorpay = null;
+    _addressCtrl.dispose();
+    _landmarkCtrl.dispose();
+    _instructionsCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _prefill() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    final meta = user.userMetadata ?? {};
+    String name = meta['name']?.toString() ?? '';
+    String phone = meta['phone']?.toString() ?? user.phone ?? '';
+    try {
+      final data = await Supabase.instance.client
+          .from('profiles')
+          .select('name')
+          .eq('id', user.id)
+          .maybeSingle();
+      final pName = data?['name']?.toString().trim() ?? '';
+      if (pName.isNotEmpty) name = pName;
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _name = name;
+        _phone = phone;
+      });
+    }
+  }
+
+  double get _subtotal => context.read<GroceryCartProvider>().subtotal;
+
+  double get _minOrder => widget.store.minimumOrderValue;
+
+  bool get _belowMin => _minOrder > 0 && _subtotal < _minOrder;
+
+  double get _delivery =>
+      _subtotal < _deliveryThreshold ? _deliveryBelow : _deliveryAtOrAbove;
+
+  double get _total => _subtotal + _delivery;
+
+  Future<void> _placeOrder() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (!GroceryService.orderingEnabled) {
+      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+      _showError(tr('od_coming_soon'));
+      return;
+    }
+    final cart = context.read<GroceryCartProvider>();
+    if (cart.items.isEmpty) {
+      _showError('Cart is empty');
+      return;
+    }
+    if (_belowMin) {
+      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+      _showError('${tr('error_minimum_order_not_met')}\n'
+          '${tr('od_min_order_value')}: \u20B9${_minOrder.toStringAsFixed(2)}');
+      return;
+    }
+    setState(() => _processing = true);
+    try {
+      final res = await GroceryService.placeOrder(
+        storeId: widget.store.id,
+        orderType: _orderType,
+        customerName: _name.trim(),
+        customerPhone: _phone.trim(),
+        address: _addressCtrl.text.trim(),
+        landmark: _landmarkCtrl.text.trim(),
+        lat: _lat,
+        lng: _lng,
+        instructions: _instructionsCtrl.text.trim(),
+        paymentMethod: _payment,
+        items: cart.items,
+      );
+      if (!mounted) return;
+      _orderId = res['order_id']?.toString() ?? '';
+      _orderNo = res['order_no']?.toString() ?? '';
+      _finalTotal = (res['total'] is num ? (res['total'] as num).toDouble() : _total);
+
+      if (_payment == 'online') {
+        cart.clear();
+        await _startRazorpay();
+        return;
+      }
+
+      cart.clear();
+      setState(() { _processing = false; _success = true; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      _showGroceryError(e);
+    }
+  }
+
+  Future<void> _pickDeliveryLocation() async {
+    final picked = await Navigator.push<PickedLocation>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationPickerScreen(
+          initialCenter:
+              (_lat != null && _lng != null) ? LatLng(_lat!, _lng!) : null,
+          initialAddress: _addressCtrl.text.trim(),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _lat = picked.latitude;
+      _lng = picked.longitude;
+      if (picked.address.trim().isNotEmpty) {
+        _addressCtrl.text = picked.address.trim();
+      }
+    });
+  }
+
+  Future<void> _startRazorpay() async {
+    if (_razorpay == null || _orderId == null || _orderId!.isEmpty) {
+      setState(() => _processing = false);
+      _showError('Payment could not start. Order placed — you can pay from My Orders.');
+      return;
+    }
+    try {
+      final data = await RazorpayService.createGroceryOrder(orderId: _orderId!);
+      final options = RazorpayService.checkoutOptions(
+        orderId: data['order_id'].toString(),
+        amountPaise: (data['amount_paise'] as num).toInt(),
+        currency: data['currency']?.toString() ?? 'INR',
+        eventName: widget.store.name,
+        bookingNo: _orderNo ?? '',
+        contact: _phone.trim(),
+      );
+      _razorpay!.open(options);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      _showError('Payment could not start. Order placed (ID: ${_orderNo ?? ""}). You can pay later from My Orders.');
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse? response) async {
+    if (!mounted || response == null) return;
+    _lastOrderId = response.orderId ?? '';
+    _lastPaymentId = response.paymentId ?? '';
+    _lastSignature = response.signature ?? '';
+    try {
+      await RazorpayService.verifyGroceryAndConfirm(
+        orderId: _lastOrderId,
+        paymentId: _lastPaymentId,
+        signature: _lastSignature,
+      );
+      if (!mounted) return;
+      setState(() { _processing = false; _success = true; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Payment received but confirmation pending. Tap to verify again.'),
+          action: SnackBarAction(label: 'VERIFY', onPressed: _verifyLast),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handlePaymentError(PaymentFailureResponse? response) async {
+    if (!mounted) return;
+    setState(() => _processing = false);
+    final code = response?.code;
+    _showError(
+      code == 2
+          ? 'Payment cancelled. Order placed — you can pay later from My Orders.'
+          : 'Payment failed. Order placed — you can pay later from My Orders.',
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse? response) {}
+
+  Future<void> _verifyLast() async {
+    if (_lastOrderId.isEmpty) return;
+    setState(() => _processing = true);
+    try {
+      await RazorpayService.verifyGroceryAndConfirm(
+        orderId: _lastOrderId,
+        paymentId: _lastPaymentId,
+        signature: _lastSignature,
+      );
+      if (!mounted) return;
+      setState(() { _processing = false; _success = true; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Verification pending. Check My Orders later.'),
+          action: SnackBarAction(label: 'RETRY', onPressed: _verifyLast),
+        ),
+      );
+    }
+  }
+
+  void _showGroceryError(Object e) {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    String msg = tr('error_generic');
+    if (e is GroceryException) {
+      final key = GroceryService.errorKeyFor(e.code);
+      if (key != null) msg = tr(key);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg, style: const TextStyle(color: Colors.white)), backgroundColor: const Color(0xFFEF4444)),
+    );
+  }
+
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg, style: const TextStyle(color: Colors.white)), backgroundColor: const Color(0xFFEF4444)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text(_success ? tr('order_placed') : tr('checkout')),
+        backgroundColor: const Color(0xFF2563EB),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        automaticallyImplyLeading: !_success,
+      ),
+      body: _success ? _buildSuccess(context) : _buildForm(context, tr),
+    );
+  }
+
+  Widget _buildForm(BuildContext context, String Function(String) tr) {
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+                  Text(tr('cart_items'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  ..._buildCartItems(context, tr),
+                  const SizedBox(height: 20),
+                  Text(tr('delivery_details'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  _DeliveryNote(text: tr('od_delivery_note')),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: _name,
+                    onChanged: (v) => _name = v,
+                    decoration: _inputDecoration(tr('full_name'), Icons.person),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_field_required') : null,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    initialValue: _phone,
+                    onChanged: (v) => _phone = v,
+                    decoration: _inputDecoration(tr('contact_phone'), Icons.phone),
+                    keyboardType: TextInputType.phone,
+                    validator: (v) {
+                      final p = v?.trim() ?? '';
+                      if (p.isEmpty) return tr('od_field_required');
+                      if (p.replaceAll(RegExp(r'[^0-9]'), '').length < 10) return tr('od_invalid_phone');
+                      return null;
+                    },
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _addressCtrl,
+                    decoration: _inputDecoration(tr('delivery_address'), Icons.location_on),
+                    maxLines: 2,
+                    validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_field_required') : null,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickDeliveryLocation,
+                      icon: const Icon(Icons.pin_drop_outlined, size: 18),
+                      label: Text(
+                        _lat == null ? tr('pick_on_map') : tr('change_location_on_map'),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF2563EB),
+                        side: const BorderSide(color: Color(0xFF2563EB)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_lat != null && _lng != null) ...[
+                    const SizedBox(height: 10),
+                    LocationMapPreview(
+                      latitude: _lat!,
+                      longitude: _lng!,
+                      height: 140,
+                      onTap: _pickDeliveryLocation,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _landmarkCtrl,
+                    decoration: _inputDecoration(tr('od_landmark'), Icons.place_outlined),
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _instructionsCtrl,
+                    decoration: _inputDecoration(tr('od_delivery_instructions'), Icons.notes),
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(tr('payment_method'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  _PaymentOption(
+                    title: tr('cash_on_delivery'),
+                    subtitle: tr('pay_when_delivered'),
+                    icon: Icons.money,
+                    selected: _payment == 'cod',
+                    onTap: () => setState(() => _payment = 'cod'),
+                  ),
+                  const SizedBox(height: 10),
+                  _PaymentOption(
+                    title: 'UPI',
+                    subtitle: 'Google Pay / PhonePe / Paytm',
+                    icon: Icons.qr_code,
+                    selected: _payment == 'online',
+                    onTap: () => setState(() => _payment = 'online'),
+                  ),
+                  if (_payment != 'cod') ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      tr('od_online_payment_note'),
+                      style: TextStyle(fontSize: 12, color: Colors.amber.shade800),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        _buildTotalBar(context, tr),
+      ],
+    );
+  }
+
+  InputDecoration _inputDecoration(String hint, IconData icon) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: const Color(0xFF2563EB), size: 20),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      filled: true,
+      fillColor: Theme.of(context).colorScheme.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    );
+  }
+
+  List<Widget> _buildCartItems(BuildContext context, String Function(String) tr) {
+    final cart = context.watch<GroceryCartProvider>();
+    if (cart.items.isEmpty) {
+      return [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.shopping_cart_outlined, color: Colors.grey),
+              const SizedBox(width: 10),
+              Expanded(child: Text(tr('cart_empty'), style: const TextStyle(color: Colors.grey))),
+            ],
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final item in cart.items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _CartItemTile(item: item),
+        ),
+      if (!cart.isEmpty)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => cart.clear(),
+            icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+            label: Text(tr('od_clear_cart')),
+          ),
+        ),
+    ];
+  }
+
+  Widget _buildTotalBar(BuildContext context, String Function(String) tr) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        boxShadow: const [BoxShadow(blurRadius: 10, color: Colors.black12, offset: Offset(0, -2))],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!GroceryService.orderingEnabled) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.schedule, size: 18, color: Color(0xFF2563EB)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr('od_coming_soon'),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_belowMin) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: Colors.amber.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${tr('error_minimum_order_not_met')} '
+                      '(${tr('od_min_order_value')}: \u20B9${_minOrder.toStringAsFixed(0)}).',
+                      style: TextStyle(fontSize: 12.5, color: Colors.amber.shade900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('subtotal'), style: const TextStyle(fontSize: 14)),
+              Text('\u20B9${_subtotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('delivery'), style: const TextStyle(fontSize: 14)),
+              Text('\u20B9${_delivery.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ],
+          ),
+          const Divider(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tr('total'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              Text('\u20B9${_total.toStringAsFixed(0)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: (_processing || _belowMin || !GroceryService.orderingEnabled)
+              ? null
+              : _placeOrder,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2563EB),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: _processing
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                  : Text('${tr('place_order')} \u00b7 \u20B9${_total.toStringAsFixed(0)}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuccess(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    final orderId = _orderId ?? '';
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: const BoxDecoration(color: Color(0xFF22C55E), shape: BoxShape.circle),
+              child: const Icon(Icons.check, color: Colors.white, size: 50),
+            ),
+            const SizedBox(height: 24),
+            Text(tr('order_placed'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(widget.store.name, style: const TextStyle(color: Colors.grey, fontSize: 15)),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(tr('order_id'), style: const TextStyle(fontSize: 13)),
+                      Text(_orderNo?.isNotEmpty == true ? _orderNo! : '#$orderId',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(tr('total'), style: const TextStyle(fontSize: 13)),
+                      Text('\u20B9${_finalTotal.toStringAsFixed(0)}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(tr('od_order_received_note'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => OrderTrackingScreen(orderId: int.tryParse(orderId) ?? 0)),
+                    (route) => route.isFirst,
+                  );
+                },
+                icon: const Icon(Icons.route),
+                label: Text(tr('od_track_order')),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF2563EB),
+                  side: const BorderSide(color: Color(0xFF2563EB)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(tr('continue_shopping'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DeliveryNote extends StatelessWidget {
+  final String text;
+  const _DeliveryNote({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.delivery_dining, size: 20, color: Color(0xFF2563EB)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentOption extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  const _PaymentOption({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? const Color(0xFF2563EB) : Colors.grey.shade200,
+            width: selected ? 2 : 1,
+          ),
+          boxShadow: selected
+              ? [BoxShadow(blurRadius: 8, color: const Color(0xFF2563EB).withValues(alpha: 0.2), offset: const Offset(0, 2))]
+              : const [BoxShadow(blurRadius: 4, color: Colors.black12, offset: Offset(0, 1))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF2563EB).withValues(alpha: 0.1) : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: selected ? const Color(0xFF2563EB) : Colors.grey, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                ],
+              ),
+            ),
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              color: selected ? const Color(0xFF2563EB) : Colors.grey,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CartItemTile extends StatelessWidget {
+  final CartItem item;
+  const _CartItemTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    final cart = context.watch<GroceryCartProvider>();
+    final product = item.product;
+    final imageUrl = product.imageUrl;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black12, offset: Offset(0, 2))],
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 56,
+              height: 56,
+              child: imageUrl.isNotEmpty
+                  ? ListingNetworkImage(
+                      imageUrl: firstImageUrl(imageUrl) ?? imageUrl,
+                      reqWidth: 120,
+                      reqHeight: 120,
+                      placeholderIcon: productFallbackIcon(product.name),
+                      errorIcon: productFallbackIcon(product.name),
+                      iconSize: 24,
+                      fit: BoxFit.cover,
+                    )
+                  : _thumbFallback(product.name),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ExpandableProductName(name: product.name),
+                const SizedBox(height: 3),
+                GroceryPrice(
+                  price: product.price,
+                  mrp: product.mrp,
+                  unit: product.unit,
+                  priceSize: 12.5,
+                  priceWeight: FontWeight.w600,
+                  showUnit: true,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _QtyButton(
+                      icon: Icons.remove,
+                      onTap: () => cart.decrement(product),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text('${item.qty}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                    ),
+                    _QtyButton(
+                      icon: Icons.add,
+                      onTap: () => cart.add(product),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '= \u20B9${item.lineTotal.toStringAsFixed(0)}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: () {
+              cart.remove(product);
+            },
+            icon: Icon(
+              Icons.delete_outline,
+              size: 20,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.redAccent
+                  : const Color(0xFFEF4444),
+            ),
+            tooltip: tr('od_remove'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _thumbFallback(String productName) {
+    return Container(
+      color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+      child: Icon(
+        productFallbackIcon(productName),
+        color: const Color(0xFF2563EB),
+        size: 26,
+      ),
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _QtyButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Icon(icon, size: 18, color: const Color(0xFF2563EB)),
+      ),
+    );
+  }
+}
+
+class _ExpandableProductName extends StatelessWidget {
+  final String name;
+  const _ExpandableProductName({required this.name});
+
+  bool _isTruncated(BuildContext context, double maxWidth) {
+    final style = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.bold,
+      color: Theme.of(context).colorScheme.onSurface,
+    );
+    final tp = TextPainter(
+      text: TextSpan(text: name, style: style),
+      maxLines: 2,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: maxWidth);
+    return tp.didExceedMaxLines;
+  }
+
+  void _showFullName(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 12, 20),
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.4),
+              ),
+            ),
+            IconButton(
+              onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.close),
+              tooltip: 'Close',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final truncated = _isTruncated(context, constraints.maxWidth);
+        return InkWell(
+          onTap: truncated ? () => _showFullName(context) : null,
+          borderRadius: BorderRadius.circular(6),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (truncated) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.unfold_more, size: 16, color: Color(0xFF2563EB)),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

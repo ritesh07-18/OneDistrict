@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
 
 /// Labeled status pill with explicit icon + color (works in light & dark).
 /// Never relies on colour alone — every state also carries an icon/text.

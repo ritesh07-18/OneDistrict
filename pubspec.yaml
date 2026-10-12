@@ -1,5 +1,5 @@
 name: onedistrict
-description: "A new Flutter project."
+description: "OneDistrict - a district-level super app for local businesses, services, grocery ordering and event ticketing."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -49,6 +49,7 @@ dependencies:
   firebase_core: ^4.12.1
   firebase_messaging: ^16.4.3
   flutter_local_notifications: ^22.2.0
+  intl: ^0.20.2
   package_info_plus: ^8.0.0
   timezone: ^0.11.0
   qr_flutter: ^4.1.0
@@ -57,6 +58,10 @@ dependencies:
   path_provider: ^2.1.5
   gal: ^2.3.2
   razorpay_flutter: ^1.4.6
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
+  http: ^1.6.0
+  geolocator: ^14.0.2
 
 
 

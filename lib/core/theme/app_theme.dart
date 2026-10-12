@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
 
 /// Builds the single source-of-truth Material theme for the whole app.
 ///

@@ -1,9 +1,8 @@
-import '../../translations.dart';
+import 'package:onedistrict/l10n/translations.dart';
 
-/// Shared "friendly" greeting logic used both by the dashboard banner and the
-/// personalized local notifications, so the app and its notifications speak
-/// the exact same tone — time-of-day greetings plus festival wishes, in the
-/// user's language.
+/// Shared "friendly" greeting logic: the quiet dashboard welcome line plus the
+/// time-of-day words, emoji and festival seasons the local notifications are
+/// built from, so the app and its notifications never disagree.
 class FriendlyGreeting {
   FriendlyGreeting._();
 
@@ -56,17 +55,11 @@ class FriendlyGreeting {
     return translations[hindi ? 'hi' : 'en']!['wish_$s'] ?? '';
   }
 
-  /// Builds the friendly greeting line for a screen header.
-  ///
-  /// With a name: "Good morning, Rishabh! ☀️" and, on a festival day, appends
-  /// "Happy Navratri! 🪩" — otherwise it stays a plain "Good morning! ☀️".
-  static String dashText(String? name, {required bool hindi, DateTime? date}) {
-    final d = date ?? DateTime.now();
-    final word = wordOfHour(d.hour, hindi: hindi);
-    final line = (name == null || name.isEmpty)
-        ? '$word! ${emojiOfHour(d.hour)}'
-        : '$word, $name! ${emojiOfHour(d.hour)}';
-    final festivalWish = wish(hindi: hindi, date: d);
-    return festivalWish.isEmpty ? line : '$line\n$festivalWish';
+  /// Compact, quiet welcome line for the dashboard header:
+  /// "Welcome, Rishabh" — or a plain "Welcome" when the name is unknown.
+  static String welcomeText(String? name, {required bool hindi}) {
+    final word = translations[hindi ? 'hi' : 'en']!['welcome']!;
+    final clean = (name ?? '').trim();
+    return clean.isEmpty ? word : '$word, $clean';
   }
 }

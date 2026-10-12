@@ -1,5 +1,13 @@
 # OneDistrict Flutter web (Hostinger Apache)
 
+# The Privacy Policy used to be served from /privacy-policy-2 (a leftover
+# "-2" suffix from a duplicate upload). It now lives at /privacy-policy.
+# The old URL is already indexed and linked from store listings, so redirect
+# it permanently rather than letting it 404.
+<IfModule mod_alias.c>
+  RedirectMatch 301 "^/privacy-policy-2/?$" "/privacy-policy/"
+</IfModule>
+
 # Flutter web / canvaskit needs the correct wasm MIME type on Apache.
 <IfModule mod_mime.c>
   AddType application/wasm .wasm

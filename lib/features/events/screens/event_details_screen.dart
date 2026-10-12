@@ -1,17 +1,17 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../language_provider.dart';
-import '../../../core/utils/image_utils.dart';
-import '../../../core/utils/seo_helper.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/responsive_content.dart';
-import '../../../core/utils/auth_gate.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import 'ticket_selection_screen.dart';
+import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/utils/image_utils.dart';
+import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/features/auth/utils/auth_gate.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/screens/ticket_selection_screen.dart';
 
-/// Data-driven Event Details page. Every visible value comes from Supabase —
+/// Data-driven Event Details page. Every visible value comes from Supabase â€”
 /// nothing (name, venue, date, price) is hardcoded, so any future event works
 /// with this same screen.
 class EventDetailsScreen extends StatefulWidget {
@@ -166,13 +166,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(28),
                           ),
-                          child: CachedNetworkImage(
-                            imageUrl: bannerImageUrl(event.bannerImage),
+                          child: ListingNetworkImage(
+                            imageUrl: firstImageUrl(event.bannerImage) ?? event.bannerImage,
+                            reqWidth: 1200,
+                            reqHeight: 675,
+                            resize: 'contain',
                             fit: BoxFit.cover,
-                            placeholder: (_, _) => const Center(
-                              child: CircularProgressIndicator(color: Colors.white),
-                            ),
-                            errorWidget: (_, _, _) => _BannerFallback(event: event),
                           ),
                         )
                       : _BannerFallback(event: event),

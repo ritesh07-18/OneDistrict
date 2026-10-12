@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../supabase_config.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/config/supabase_config.dart';
 
 /// Razorpay client wrapper.
 ///

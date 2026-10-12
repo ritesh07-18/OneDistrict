@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import '../widgets/event_widgets.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
 
 /// Admin: all tickets with search. Pass [eventId] to scope to a single event.
 /// Entry status shown per ticket. Tap shows minimal detail (ticket no + status).

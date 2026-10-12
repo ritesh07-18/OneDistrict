@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../services/event_service.dart';
-import 'admin_bookings_screen.dart';
-import 'admin_events_list_screen.dart';
-import 'admin_qr_scanner_screen.dart';
-import 'admin_reports_screen.dart';
-import 'admin_tickets_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/admin/admin_bookings_screen.dart';
+import 'package:onedistrict/features/events/admin/admin_events_list_screen.dart';
+import 'package:onedistrict/features/events/admin/admin_qr_scanner_screen.dart';
+import 'package:onedistrict/features/events/admin/admin_reports_screen.dart';
+import 'package:onedistrict/features/events/admin/admin_tickets_screen.dart';
 
 /// Admin hub for the Events & Tickets engine. All data-driven — every count
 /// here comes from the RPCs, never hardcoded.

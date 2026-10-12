@@ -1,28 +1,19 @@
 import 'package:flutter/material.dart';
 
-class CategoryItem {
-  final String name;
-  final IconData icon;
-  final Color color;
-  final String type;
-  final List<String> keywords;
+import 'package:onedistrict/core/models/category_item.dart';
 
-  const CategoryItem({
-    required this.name,
-    required this.icon,
-    required this.color,
-    this.type = 'Service',
-    this.keywords = const [],
-  });
-
-  bool get isPredefined =>
-      keywords.isNotEmpty ||
-      name == 'Properties' ||
-      name == 'Vehicles' ||
-      name == 'Business';
-}
-
-const allCategories = [
+/// The shipped catalogue of business categories for the district.
+///
+/// Ordering is the order tiles appear on the home screen and in the category
+/// picker. Adding an entry here makes it selectable everywhere and needs no
+/// database change, because `listings.category` stores the
+/// [CategoryItem.name] string.
+///
+/// The type is declared as `List<CategoryItem>` rather than a bare list
+/// literal so the elements are not inferred as an anonymous subtype of
+/// [CategoryItem] - that inference is what previously made
+/// `core/constants/categories.dart` impossible to import from a typed context.
+const List<CategoryItem> allCategories = [
   CategoryItem(name: 'Properties', icon: Icons.home_work, color: Color(0xFF2E7D32), type: 'Property'),
   CategoryItem(name: 'Vehicles', icon: Icons.directions_car, color: Color(0xFF1565C0), type: 'Vehicle'),
   CategoryItem(name: 'Business', icon: Icons.business, color: Color(0xFF6A1B9A), type: 'Business'),

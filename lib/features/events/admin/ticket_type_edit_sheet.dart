@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
 
 /// Shared admin bottom-sheet for creating / editing a ticket type.
 ///

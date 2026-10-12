@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../models/event_models.dart';
-import '../services/ticket_image_service.dart';
-import '../widgets/event_widgets.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/ticket_image_service.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
 
 /// Full-page digital ticket with a shareable QR. The whole ticket widget is
 /// wrapped in a [RepaintBoundary] so it can be captured to PNG for sharing /

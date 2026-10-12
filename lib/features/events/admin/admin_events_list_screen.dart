@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import '../widgets/event_widgets.dart';
-import 'admin_event_detail_screen.dart';
-import 'admin_event_form_screen.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
+import 'package:onedistrict/features/events/admin/admin_event_detail_screen.dart';
+import 'package:onedistrict/features/events/admin/admin_event_form_screen.dart';
 
 /// Admin: all events with quick status, edit & delete. Tap opens the event
 /// detail (ticket types + payment settings + bookings).

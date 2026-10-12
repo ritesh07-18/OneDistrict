@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/utils/auth_gate.dart';
-import '../models/event_models.dart';
-import '../services/event_service.dart';
-import '../widgets/event_widgets.dart';
-import '../../../core/widgets/responsive_content.dart';
-import 'digital_ticket_screen.dart';
+import 'package:onedistrict/features/auth/utils/auth_gate.dart';
+import 'package:onedistrict/features/events/models/event_models.dart';
+import 'package:onedistrict/features/events/services/event_service.dart';
+import 'package:onedistrict/features/events/widgets/event_widgets.dart';
+import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/features/events/screens/digital_ticket_screen.dart';
 
 /// Lists every ticket belonging to the signed-in user (RLS: own rows only).
 /// Tapping a ticket opens the digital ticket with QR/share.
