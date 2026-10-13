@@ -16,9 +16,7 @@ import 'package:onedistrict/features/admin/screens/notification_center_screen.da
 import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/reviews_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_promo_dashboard_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_coupons_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_promotions_addons_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
 import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 
@@ -62,7 +60,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
 
   StreamSubscription<AuthState>? _authSub;
 
-  static const int _sectionCount = 15;
+  static const int _sectionCount = 13;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -146,19 +144,9 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
           builder: (_) => const ResetPasswordAdminScreen(),
         ),
         _AdminSection(
-          title: tr('promo_dashboard'),
-          icon: Icons.campaign_outlined,
-          builder: (_) => const AdminPromoDashboardScreen(),
-        ),
-        _AdminSection(
-          title: tr('promo_coupons'),
-          icon: Icons.local_offer_outlined,
-          builder: (_) => const AdminCouponsScreen(),
-        ),
-        _AdminSection(
-          title: tr('promo_campaigns_delivery'),
-          icon: Icons.delivery_dining_outlined,
-          builder: (_) => const AdminPromotionsAddonsScreen(),
+          title: tr('order_management'),
+          icon: Icons.receipt_long_outlined,
+          builder: (_) => const AdminOrderManagementScreen(),
         ),
       ];
 
