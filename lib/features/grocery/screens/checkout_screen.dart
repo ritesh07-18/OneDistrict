@@ -10,6 +10,7 @@ import 'package:onedistrict/features/location/widgets/location_map_preview.dart'
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/events/services/razorpay_service.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
@@ -44,6 +45,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double _finalTotal = 0;
   double? _lat;
   double? _lng;
+  Map<String, dynamic>? _deliveryCheck;
+  double _lastCheckedSubtotal = -1;
 
   Razorpay? _razorpay;
   String _lastOrderId = '';
@@ -60,6 +63,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     }
     _prefill();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshDeliveryCheck());
   }
 
   @override
@@ -97,14 +101,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   double get _subtotal => context.read<GroceryCartProvider>().subtotal;
 
-  double get _minOrder => widget.store.minimumOrderValue;
+  double get _minOrder {
+    final fromCheck = (_deliveryCheck?['min_order_value'] as num?)?.toDouble();
+    if (fromCheck != null && fromCheck > 0) return fromCheck;
+    return widget.store.minimumOrderValue;
+  }
 
   bool get _belowMin => _minOrder > 0 && _subtotal < _minOrder;
 
-  double get _delivery =>
-      _subtotal < _deliveryThreshold ? _deliveryBelow : _deliveryAtOrAbove;
+  bool get _outOfRange => _deliveryCheck?['serviceable'] == false;
+
+  double get _delivery {
+    final fromCheck = (_deliveryCheck?['delivery_charge'] as num?)?.toDouble();
+    if (_deliveryCheck?['serviceable'] == true && fromCheck != null) {
+      return fromCheck;
+    }
+    return _subtotal < _deliveryThreshold ? _deliveryBelow : _deliveryAtOrAbove;
+  }
 
   double get _total => _subtotal + _delivery;
+
+  /// Ask the backend whether the store delivers to the chosen point and, if
+  /// so, what it charges. Mirrors the enforcement inside `grocery_place_order`.
+  Future<void> _refreshDeliveryCheck() async {
+    final subtotal = _subtotal;
+    _lastCheckedSubtotal = subtotal;
+    try {
+      final res = await GroceryService.checkDelivery(
+        storeId: widget.store.id,
+        latitude: _lat,
+        longitude: _lng,
+        subtotal: subtotal,
+      );
+      if (!mounted) return;
+      setState(() => _deliveryCheck = res);
+    } catch (_) {
+      // Non-fatal: checkout still re-validates server-side on place order.
+    }
+  }
 
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate()) return;
@@ -126,6 +160,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
     setState(() => _processing = true);
     try {
+      // Pre-flight the delivery area so an out-of-range address fails with a
+      // clear message before anything is charged. The server re-checks.
+      final check = await GroceryService.checkDelivery(
+        storeId: widget.store.id,
+        latitude: _lat,
+        longitude: _lng,
+        subtotal: cart.subtotal,
+      );
+      if (!mounted) return;
+      _deliveryCheck = check;
+      if (check['serviceable'] == false) {
+        throw GroceryException(
+            check['reason']?.toString() ?? 'OUTSIDE_SERVICE_AREA');
+      }
+      final checkMin = (check['min_order_value'] as num?)?.toDouble() ?? 0;
+      if (checkMin > 0 && cart.subtotal < checkMin) {
+        throw GroceryException('MINIMUM_ORDER_NOT_MET');
+      }
       final res = await GroceryService.placeOrder(
         storeId: widget.store.id,
         orderType: _orderType,
@@ -178,6 +230,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _addressCtrl.text = picked.address.trim();
       }
     });
+    _refreshDeliveryCheck();
   }
 
   Future<void> _startRazorpay() async {
@@ -300,6 +353,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildForm(BuildContext context, String Function(String) tr) {
+    final subtotal = context.watch<GroceryCartProvider>().subtotal;
+    if (subtotal != _lastCheckedSubtotal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshDeliveryCheck();
+      });
+    }
     return Column(
       children: [
         Expanded(
@@ -314,6 +373,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Text(tr('cart_items'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   ..._buildCartItems(context, tr),
+                  if (_deliveryCheck != null) ...[
+                    const SizedBox(height: 14),
+                  _DeliveryAreaBanner(
+                    outOfRange: _outOfRange,
+                    distanceKm: _deliveryCheck?['distance_km'] as num?,
+                    deliveryCharge: _delivery,
+                  ),
+                  ],
                   const SizedBox(height: 20),
                   Text(tr('delivery_details'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
@@ -573,7 +640,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               child: _processing
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                  ? const SizedBox(width: 22, height: 22, child: OneDistrictThreeDotLoader(color: Colors.white))
                   : Text('${tr('place_order')} \u00b7 \u20B9${_total.toStringAsFixed(0)}',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
@@ -671,6 +738,49 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DeliveryAreaBanner extends StatelessWidget {
+  final bool outOfRange;
+  final num? distanceKm;
+  final double deliveryCharge;
+  const _DeliveryAreaBanner({
+    required this.outOfRange,
+    required this.distanceKm,
+    required this.deliveryCharge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = outOfRange ? const Color(0xFFEF4444) : const Color(0xFF16A34A);
+    final icon = outOfRange ? Icons.location_off : Icons.check_circle;
+    final message = outOfRange
+        ? 'This store does not deliver to this address.'
+        : distanceKm != null
+            ? 'Delivery available · ${distanceKm!.toStringAsFixed(1)} km · '
+                '₹${deliveryCharge.toStringAsFixed(0)}'
+            : 'Delivery available to this address.';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }

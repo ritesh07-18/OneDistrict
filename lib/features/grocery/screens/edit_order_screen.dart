@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_storefront_screen.dart';
@@ -122,7 +124,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
         elevation: 0,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const OneDistrictBagLoaderScreen()
           : Column(
               children: [
                 Padding(
@@ -192,7 +194,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
                           child: ElevatedButton.icon(
                             onPressed: _saving ? null : _save,
                             icon: _saving
-                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                ? const SizedBox(width: 18, height: 18, child: OneDistrictThreeDotLoader(color: Colors.white))
                                 : const Icon(Icons.save),
                             label: Text(
                               '${tr('save_changes')} \u00b7 ${cart.totalQty} ${tr('cart_items')}',

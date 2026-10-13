@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/location/constants/map_constants.dart';
+import 'package:onedistrict/features/location/models/picked_location.dart';
+import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
+import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/admin/ticket_type_edit_sheet.dart';
@@ -37,6 +42,7 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
   DateTime? _date;
   TimeOfDay? _start;
   TimeOfDay? _end;
+  PickedLocation? _picked;
 
   bool _saving = false;
 
@@ -62,6 +68,9 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     _date = e?.eventDate != null ? DateTime.tryParse(e!.eventDate!) : null;
     _start = _parseTime(e?.startTime);
     _end = _parseTime(e?.endTime);
+    if (e != null && e.hasLocation) {
+      _picked = PickedLocation(latitude: e.latitude!, longitude: e.longitude!);
+    }
     if (widget.event != null) _loadTicketTypes();
   }
 
@@ -177,10 +186,40 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     }
   }
 
+  Future<void> _pickVenueLocation() async {
+    final result = await Navigator.push<PickedLocation>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationPickerScreen(initialCenter: _picked?.latLng),
+      ),
+    );
+    if (result != null) setState(() => _picked = result);
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
+      // Identify the actual location when the admin didn't drop a pin: geocode
+      // the typed venue address so the event gets real coordinates and buyers
+      // can open directions to it.
+      var latitude = _picked?.latitude;
+      var longitude = _picked?.longitude;
+      if (latitude == null || longitude == null) {
+        final query = [
+          _venueAddress.text.trim(),
+          _location.text.trim(),
+        ].where((s) => s.isNotEmpty).join(', ');
+        final resolved = await MapboxGeocodingService.resolve(
+          query,
+          proximity: MapConstants.districtCenter,
+        );
+        if (resolved != null) {
+          latitude = resolved.point.latitude;
+          longitude = resolved.point.longitude;
+        }
+      }
+
       await EventService.saveEvent(
         eventId: widget.event?.id,
         eventCode: _code.text.trim(),
@@ -201,6 +240,8 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
         status: _status,
         featuredOnHome: _featured,
         maxTicketsPerOrder: int.tryParse(_maxPerOrder.text.trim()) ?? 10,
+        latitude: latitude,
+        longitude: longitude,
       );
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -239,7 +280,7 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit Event' : 'New Event')),
       body: _saving
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: OneDistrictThreeDotLoader())
           : Form(
               key: _formKey,
               child: ListView(
@@ -327,6 +368,29 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
                     controller: _location,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Location / Area', prefixIcon: Icon(Icons.place_outlined)),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _pickVenueLocation,
+                          icon: const Icon(Icons.map),
+                          label: Text(
+                            _picked == null
+                                ? 'Pin venue on map'
+                                : '${_picked!.latitude.toStringAsFixed(4)}, '
+                                    '${_picked!.longitude.toStringAsFixed(4)}',
+                          ),
+                        ),
+                      ),
+                      if (_picked != null)
+                        IconButton(
+                          tooltip: 'Clear pin',
+                          onPressed: () => setState(() => _picked = null),
+                          icon: const Icon(Icons.clear, color: AppColors.danger),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 18),
                   const _SectionTitle('DATE & TIME'),

@@ -6,6 +6,8 @@ import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 
@@ -130,7 +132,7 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
         label: Text(tr('od_add_product')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.productGrid()
           : _error.isNotEmpty
               ? Center(
                   child: Column(
@@ -624,7 +626,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
               child: ElevatedButton.icon(
                 onPressed: _saving ? null : _save,
                 icon: _saving
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(width: 18, height: 18, child: OneDistrictThreeDotLoader(color: Colors.white))
                     : const Icon(Icons.save_outlined),
                 label: Text(tr('save_changes'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(

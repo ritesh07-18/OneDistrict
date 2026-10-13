@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
@@ -404,7 +406,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : RefreshIndicator(
               onRefresh: _loadData,
               child: ListView(
@@ -500,8 +502,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+                              child: OneDistrictThreeDotLoader(
+                                dotSize: 6,
                                 color: Colors.white,
                               ),
                             )
@@ -580,8 +582,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2),
+                                child: OneDistrictThreeDotLoader(
+                                    dotSize: 6),
                               )
                             : Icon(Icons.play_circle_fill,
                                 color: theme.primary, size: 28),
@@ -626,8 +628,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2),
+                                child: OneDistrictThreeDotLoader(
+                                    dotSize: 6),
                               )
                             : Icon(Icons.bolt,
                                 color: theme.primary, size: 28),

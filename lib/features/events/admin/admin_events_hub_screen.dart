@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/admin/admin_bookings_screen.dart';
@@ -52,10 +53,7 @@ if (mounted) {
           padding: const EdgeInsets.all(16),
           children: [
             if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              OneDistrictShimmerSkeleton.list(count: 3)
             else if (_stats.isNotEmpty) ...[
               Row(
                 children: [

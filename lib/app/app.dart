@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'package:onedistrict/app/app_navigator.dart';
+import 'package:onedistrict/features/admin/screens/admin_web_portal.dart';
 import 'package:onedistrict/app/widgets/force_update_gate.dart';
 import 'package:onedistrict/app/widgets/notification_listener.dart';
 import 'package:onedistrict/core/theme/app_theme.dart';
@@ -43,9 +45,10 @@ class OneDistrictApp extends StatelessWidget {
             DefaultMaterialLocalizations.delegate,
             DefaultWidgetsLocalizations.delegate,
           ],
+          // Light-only app: there is no dark theme, and the soothing
+          // blue/white background is painted globally below.
           theme: appLightTheme(),
-          darkTheme: appDarkTheme(),
-          themeMode: ThemeMode.system,
+          themeMode: ThemeMode.light,
           builder: (context, child) => ForceUpdateGate(
             child: AppBackground(
               // No global width clamp - the desktop-adapted shell (side rail +
@@ -54,7 +57,13 @@ class OneDistrictApp extends StatelessWidget {
               child: child ?? const SizedBox.shrink(),
             ),
           ),
-          home: NotificationListenerWrapper(child: const SplashScreen()),
+          // `/founders` (web only) boots straight into the founder console
+          // instead of the consumer app. Mobile ignores this route entirely.
+          home: NotificationListenerWrapper(
+            child: kIsWeb && AdminWebPortal.isFoundersRoute()
+                ? const AdminWebPortal()
+                : const SplashScreen(),
+          ),
         );
       },
     );

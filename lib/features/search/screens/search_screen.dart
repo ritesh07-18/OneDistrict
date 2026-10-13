@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/utils/nearby.dart';
@@ -149,7 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return OneDistrictShimmerSkeleton.listingList();
     }
     if (error) {
       return Scaffold(
@@ -231,7 +233,7 @@ class _SearchScreenState extends State<SearchScreen> {
           Expanded(
             child: displayList.isEmpty
                 ? (searching
-                    ? const Center(child: CircularProgressIndicator())
+                    ? OneDistrictShimmerSkeleton.listingList()
                     : Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -265,7 +267,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             Padding(
                               padding: const EdgeInsets.all(16),
                               child: _loadingMore
-                                  ? const Center(child: CircularProgressIndicator())
+                                  ? const Center(child: OneDistrictThreeDotLoader())
                                   : ResponsiveContent(
                                       maxWidth: 420,
                                       child: SizedBox(
@@ -286,7 +288,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         return Padding(
                           padding: const EdgeInsets.all(16),
                           child: _loadingMore
-                              ? const Center(child: CircularProgressIndicator())
+                              ? const Center(child: OneDistrictThreeDotLoader())
                               : SizedBox(width: double.infinity, child: ElevatedButton(onPressed: loadMore, child: Text(Provider.of<LanguageProvider>(context).tr('load_more')))),
                         );
                       }

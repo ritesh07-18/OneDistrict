@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
@@ -306,7 +308,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
         ],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : error
               ? Center(
                   child: Column(
@@ -424,7 +426,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             if (isLoading)
-                                              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                                              const SizedBox(width: 24, height: 24, child: OneDistrictThreeDotLoader()),
                                             if (!isLoading) ...[
                                               IconButton(
                                                 icon: const Icon(Icons.edit, color: Colors.blue, size: 20),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
@@ -92,7 +93,7 @@ class _AdminTicketsScreenState extends State<AdminTicketsScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? OneDistrictShimmerSkeleton.list()
                 : _tickets.isEmpty
                     ? const Center(child: Text('No tickets found.'))
                     : ListView.builder(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/home/services/home_section_service.dart';
@@ -89,7 +90,7 @@ class _HomeSectionsAdminScreenState extends State<HomeSectionsAdminScreen> {
         foregroundColor: Colors.white,
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : sections.isEmpty
               ? Center(
                   child: Column(

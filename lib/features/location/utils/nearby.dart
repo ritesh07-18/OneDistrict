@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
+import 'package:onedistrict/features/location/config/geo_settings.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
 
@@ -13,7 +14,7 @@ class Nearby {
   Nearby._();
 
   /// Default discovery radius in kilometres.
-  static const double radiusKm = 10;
+  static const double radiusKm = GeoSettings.defaultDiscoveryKm;
 
   static double _rad(double deg) => deg * (math.pi / 180.0);
 
@@ -32,6 +33,27 @@ class Nearby {
             math.sin(dLon / 2) *
             math.sin(dLon / 2);
     return 2 * 6371.0 * math.asin(math.min(1, math.sqrt(a)));
+  }
+
+  /// Best-effort position from a set of free-text place names (a venue, a
+  /// venue address or a town). Values like "Civil Lines, Balrampur" are matched
+  /// against the known city centres one comma-separated part at a time, and
+  /// unknown names fall back to the district centre so single-district content
+  /// is never hidden just because its pin is missing.
+  static LatLng namedPoint(Iterable<String?> names) {
+    for (final raw in names) {
+      final name = raw?.trim() ?? '';
+      if (name.isEmpty) continue;
+      for (final part in <String>[name, ...name.split(RegExp(r'[,\n]'))]) {
+        final needle = part.trim().toLowerCase();
+        if (needle.isEmpty) continue;
+        for (final entry in MapConstants.cityCenters.entries) {
+          final key = entry.key.toLowerCase();
+          if (needle == key || needle.contains(key)) return entry.value;
+        }
+      }
+    }
+    return MapConstants.districtCenter;
   }
 
   /// Best-effort position of a listing: its own coordinates, else its town.

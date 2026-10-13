@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
@@ -160,7 +162,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : b == null
               ? const Center(child: Text('Booking not found.'))
               : Column(
@@ -222,7 +224,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
                           if (_actionBusy)
                             const Padding(
                               padding: EdgeInsets.symmetric(vertical: 10),
-                              child: Center(child: LinearProgressIndicator()),
+                              child: Center(child: OneDistrictThreeDotLoader()),
                             ),
                         ],
                       ),

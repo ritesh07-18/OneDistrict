@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/screens/booking_summary_screen.dart';
 
@@ -136,7 +137,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (_loadingPrefill)
-                    const LinearProgressIndicator()
+                    const OneDistrictThreeDotLoader()
                   else
                     Container(
                       padding: const EdgeInsets.all(12),

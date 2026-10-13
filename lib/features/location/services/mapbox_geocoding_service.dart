@@ -51,6 +51,47 @@ class MapboxGeocodingService {
     return _features(uri);
   }
 
+  /// Words Indian addresses use to describe a landmark *relative* to a spot
+  /// ("beside CMS School", "near the bus stand"). They confuse a forward
+  /// geocoder, so they are stripped before resolving a listing's address.
+  static final RegExp _relativeWords = RegExp(
+    r'\b(?:near|nearby|near by|beside|besides|adjacent to|next to|'
+    r'close to|near to|opposite to|opposite|opp|behind|in front of|'
+    r'outside|inside|around)\b',
+    caseSensitive: false,
+  );
+
+  /// Best-effort cleanup so "beside CMS School" geocodes to "CMS School".
+  static String cleanLandmarkQuery(String query) {
+    var q = query.replaceAll(_relativeWords, ' ');
+    q = q.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return q.replaceAll(RegExp(r'^[\s,;:\-]+|[\s,;:\-]+$'), '').trim();
+  }
+
+  /// Resolve a listing's free-text address to the nearest real place.
+  ///
+  /// Returns the closest geocoder match (biased towards [proximity] when
+  /// given) so callers can drop a pin / open directions, or `null` when
+  /// nothing matches. Tries the cleaned phrase first, then the raw input.
+  static Future<GeocodeResult?> resolve(
+    String query, {
+    LatLng? proximity,
+  }) async {
+    final raw = query.trim();
+    if (raw.isEmpty) return null;
+    final cleaned = cleanLandmarkQuery(raw);
+
+    if (cleaned.isNotEmpty) {
+      final hits = await search(cleaned, proximity: proximity);
+      if (hits.isNotEmpty) return hits.first;
+    }
+    if (cleaned.toLowerCase() != raw.toLowerCase()) {
+      final hits = await search(raw, proximity: proximity);
+      if (hits.isNotEmpty) return hits.first;
+    }
+    return null;
+  }
+
   static Future<String?> reverse(double latitude, double longitude) async {
     if (!hasMapboxToken) return null;
 

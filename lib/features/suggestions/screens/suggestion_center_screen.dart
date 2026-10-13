@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:onedistrict/features/suggestions/services/suggestion_service.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/auth/utils/auth_gate.dart';
 
@@ -292,7 +293,7 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
 
   Widget _buildBody(String Function(String) tr) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return OneDistrictShimmerSkeleton.list();
     }
 
     if (_suggestions.isEmpty) {
@@ -450,26 +451,33 @@ class _SuggestionCard extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(Icons.person_outline, size: 14, color: Colors.grey),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          userName.isEmpty ? '-' : userName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.person_outline, size: 14, color: Colors.grey),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              userName.isEmpty ? '-' : userName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ),
+                          if (_formatDate(createdAt).isNotEmpty) ...[
+                            const Text(' • ', style: TextStyle(color: Colors.grey)),
+                            Text(
+                              _formatDate(createdAt),
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (_formatDate(createdAt).isNotEmpty) ...[
-                        const Text(' • ', style: TextStyle(color: Colors.grey)),
-                        Text(
-                          _formatDate(createdAt),
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
-                      ],
-                      const Spacer(),
                       InkWell(
                         borderRadius: BorderRadius.circular(20),
                         onTap: onVote,
@@ -511,8 +519,7 @@ class _SuggestionCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (onDelete != null) ...[
-                        const SizedBox(width: 8),
+                      if (onDelete != null)
                         InkWell(
                           borderRadius: BorderRadius.circular(20),
                           onTap: onDelete,
@@ -539,7 +546,6 @@ class _SuggestionCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ],

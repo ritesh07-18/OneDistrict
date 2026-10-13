@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
@@ -130,7 +131,7 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Event Settings')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : event == null
               ? const Center(child: Text('Event not found.'))
               : RefreshIndicator(

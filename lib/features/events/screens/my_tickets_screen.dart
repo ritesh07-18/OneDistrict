@@ -6,6 +6,7 @@ import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/widgets/event_widgets.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/features/events/screens/digital_ticket_screen.dart';
 
 /// Lists every ticket belonging to the signed-in user (RLS: own rows only).
@@ -60,7 +61,7 @@ class _MyTicketsScreenState extends State<MyTicketsScreen> {
           child: user == null
           ? _LoginPrompt(onLoggedIn: _load)
           : _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? OneDistrictShimmerSkeleton.list()
               : _error != null
                   ? _ErrorView(message: _error!, onRetry: _load)
                   : RefreshIndicator(

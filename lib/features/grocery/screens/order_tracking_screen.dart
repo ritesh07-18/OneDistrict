@@ -5,6 +5,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/contact_utils.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
@@ -173,7 +174,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
         elevation: 0,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const OneDistrictBagLoaderScreen()
           : _loadError.isNotEmpty && order == null
               ? _ErrorView(message: _loadError, onRetry: _load)
               : RefreshIndicator(

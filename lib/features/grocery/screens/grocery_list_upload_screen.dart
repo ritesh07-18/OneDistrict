@@ -9,6 +9,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 
 /// Customer screen to upload a shopping list image and track status.
@@ -182,7 +183,7 @@ class _GroceryListUploadScreenState extends State<GroceryListUploadScreen> {
         label: Text(tr('od_submit_list')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const OneDistrictBagLoaderScreen()
           : _myLists.isEmpty
               ? Center(child: Text(tr('od_list_empty'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
               : RefreshIndicator(

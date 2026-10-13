@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/location/constants/map_constants.dart';
+import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
+import 'package:onedistrict/features/location/utils/map_links.dart';
+import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/auth/utils/auth_gate.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
@@ -41,6 +47,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   );
   bool _loading = true;
   String? _error;
+  LatLng? _resolvedPoint;
 
   @override
   void initState() {
@@ -78,6 +85,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         _paymentSettings = results[2] as EventPaymentSettings;
         _loading = false;
       });
+      _resolveVenue(event);
     } on EventException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -94,6 +102,26 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       });
     }
   }
+
+  /// Events created without a dropped pin have no stored coordinates. Geocode
+  /// the venue text (best-effort) so the page can still show a map and let the
+  /// visitor open directions to the real location.
+  Future<void> _resolveVenue(Event event) async {
+    if (event.hasLocation) return;
+    final query = _venueQuery(event);
+    if (query.isEmpty) return;
+    final resolved = await MapboxGeocodingService.resolve(
+      query,
+      proximity: MapConstants.centerForCity(event.location),
+    );
+    if (!mounted || resolved == null) return;
+    setState(() => _resolvedPoint = resolved.point);
+  }
+
+  String _venueQuery(Event event) =>
+      [event.venueName, event.venueAddress, event.location]
+          .where((s) => s.trim().isNotEmpty)
+          .join(', ');
 
   Future<void> _startBooking() async {
     if (!await requireLogin(context)) return;
@@ -128,7 +156,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       body: ResponsiveContent(
         maxWidth: 1000,
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? OneDistrictShimmerSkeleton.listingList()
             : _error != null
                 ? _ErrorView(message: _error!, onRetry: _load)
                 : _buildBody(context, scheme),
@@ -139,6 +167,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   Widget _buildBody(BuildContext context, ColorScheme scheme) {
     final event = _event!;
     final tr = Provider.of<LanguageProvider>(context).tr;
+    final LatLng? point = event.hasLocation
+        ? LatLng(event.latitude!, event.longitude!)
+        : _resolvedPoint;
     return RefreshIndicator(
       onRefresh: _load,
       child: SingleChildScrollView(
@@ -296,6 +327,54 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                           fontSize: 14,
                           color: scheme.onSurfaceVariant,
                         ),
+                      ),
+                    ),
+                  if (point != null)
+                    _SectionCard(
+                      title: 'Location',
+                      icon: Icons.map_outlined,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          LocationMapPreview(
+                            latitude: point.latitude,
+                            longitude: point.longitude,
+                            markerColor: AppColors.primary,
+                            onTap: () =>
+                                MapLinks.openPlace(point.latitude, point.longitude),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () => MapLinks.openDirections(
+                                point.latitude, point.longitude),
+                            icon: const Icon(Icons.directions_outlined, size: 18),
+                            label: const Text('Get directions'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (_venueQuery(event).isNotEmpty)
+                    _SectionCard(
+                      title: 'Location',
+                      icon: Icons.map_outlined,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _venueQuery(event),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                MapLinks.openQuery(_venueQuery(event)),
+                            icon: const Icon(Icons.directions_outlined, size: 18),
+                            label: const Text('Get directions'),
+                          ),
+                        ],
                       ),
                     ),
                   if (event.organizerName.isNotEmpty)

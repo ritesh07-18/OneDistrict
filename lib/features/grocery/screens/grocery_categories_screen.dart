@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 
 /// Dedicated category management for a store: list, add, rename, delete.
@@ -209,7 +211,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: OneDistrictThreeDotLoader(color: Colors.white),
                   )
                 : const Icon(Icons.auto_awesome),
           ),
@@ -220,12 +222,12 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
         icon: _adding
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            ? const SizedBox(width: 18, height: 18, child: OneDistrictThreeDotLoader(color: Colors.white))
             : const Icon(Icons.add),
         label: Text(tr('od_add_category')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : _error.isNotEmpty
               ? Center(
                   child: Column(
@@ -260,7 +262,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
                                   ? const SizedBox(
                                       width: 16,
                                       height: 16,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                      child: OneDistrictThreeDotLoader(),
                                     )
                                   : const Icon(Icons.auto_awesome),
                               label: Text(tr('od_standard_categories')),

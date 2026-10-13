@@ -106,6 +106,10 @@ class _ListingNetworkImageState extends State<ListingNetworkImage> {
       fit: widget.fit,
       width: widget.width,
       height: widget.height,
+      // Decode at the size we actually requested (server transform dims) so
+      // full-resolution bitmaps never land in the image cache.
+      memCacheWidth: widget.reqWidth,
+      memCacheHeight: widget.reqHeight,
       placeholder: (_, _) => ImagePlaceholder(icon: widget.placeholderIcon),
       errorWidget: (_, _, _) {
         if (_fallBackToRaw(url)) {

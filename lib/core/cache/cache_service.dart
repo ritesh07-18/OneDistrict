@@ -9,7 +9,9 @@ class CacheService {
       _memory.remove(key);
       return null;
     }
-    return entry.data;
+    // Hand back a shallow copy so callers that append/remove (e.g. pagination)
+    // cannot mutate the cached list in place.
+    return List<dynamic>.of(entry.data);
   }
 
   static void set(String key, List<dynamic> data, {Duration? ttl}) {

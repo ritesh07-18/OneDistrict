@@ -6,6 +6,8 @@ import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
@@ -248,7 +250,7 @@ class _GroceryStorefrontState extends State<GroceryStorefront> {
         ],
         const SizedBox(height: 12),
         if (_loading)
-          const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()))
+          const SizedBox(height: 200, child: OneDistrictBagLoaderScreen())
         else if (_error.isNotEmpty)
           _ErrorState(onRetry: _load)
         else if (_products.isEmpty)
@@ -293,7 +295,7 @@ class _GroceryStorefrontState extends State<GroceryStorefront> {
                       child: SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                        child: OneDistrictThreeDotLoader(),
                       ),
                     )
                   : SizedBox(

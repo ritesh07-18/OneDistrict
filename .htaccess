@@ -8,6 +8,14 @@
   RedirectMatch 301 "^/privacy-policy-2/?$" "/privacy-policy/"
 </IfModule>
 
+# Founder console (web admin panel) lives inside the Flutter app at /founders.
+# There is no real file there, so serve the app shell and let Flutter read the
+# URL path and render the admin console. The browser keeps the /founders URL.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^founders/?$ /index.html [L]
+</IfModule>
+
 # Flutter web / canvaskit needs the correct wasm MIME type on Apache.
 <IfModule mod_mime.c>
   AddType application/wasm .wasm

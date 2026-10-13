@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/services/image_deduplication_service.dart';
 import 'package:onedistrict/core/services/image_compression_service.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
@@ -181,8 +182,8 @@ class _EditListingScreenState extends State<EditListingScreen> {
                 child: CachedNetworkImage(
                   imageUrl: url,
                   fit: BoxFit.contain,
-                  placeholder: (context, _) => const Center(
-                    child: CircularProgressIndicator(color: Colors.white70),
+                  placeholder: (context, _) => Center(
+                    child: OneDistrictThreeDotLoader(color: Colors.white),
                   ),
                   errorWidget: (context, _, _) => const Center(
                     child: Icon(Icons.broken_image, color: Colors.white54, size: 48),
@@ -533,7 +534,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
                   foregroundColor: Colors.white,
                 ),
                 child: loading
-                    ? const CircularProgressIndicator(color: Colors.white)
+                    ? const OneDistrictThreeDotLoader(color: Colors.white)
                     : Text(tr('update_listing')),
               ),
             ),

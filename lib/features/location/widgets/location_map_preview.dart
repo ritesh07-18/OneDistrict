@@ -5,7 +5,7 @@ import 'package:onedistrict/config/mapbox_config.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
 import 'package:onedistrict/features/location/widgets/location_marker.dart';
 import 'package:onedistrict/features/location/widgets/map_attribution.dart';
-import 'package:onedistrict/features/location/widgets/mapbox_tile_layer.dart';
+import 'package:onedistrict/features/location/widgets/map_tile_layer.dart';
 
 /// A small, non-interactive map centred on one coordinate.
 ///
@@ -69,7 +69,7 @@ class LocationMapPreview extends StatelessWidget {
         ),
       ),
       children: [
-        const MapboxTileLayer(),
+        const MapTileLayer(),
         MarkerLayer(
           markers: [
             Marker(

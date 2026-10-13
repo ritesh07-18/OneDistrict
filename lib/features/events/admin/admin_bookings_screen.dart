@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
@@ -140,7 +141,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? OneDistrictShimmerSkeleton.list()
                 : _bookings.isEmpty
                     ? const Center(child: Text('No bookings match the current filters.'))
                     : ListView.builder(

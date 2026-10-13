@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/services/update_service.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 
 /// Full-screen, non-dismissable screen shown while the installed app version
 /// is out of date. The only way out is tapping "Update Now", which sends the
@@ -142,8 +143,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                                 ? const SizedBox(
                                     width: 20,
                                     height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                                    child: OneDistrictThreeDotLoader(
                                       color: Colors.white,
                                     ),
                                   )

@@ -12,8 +12,9 @@ import 'package:onedistrict/features/location/services/device_location_service.d
 import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/features/location/widgets/location_marker.dart';
 import 'package:onedistrict/features/location/widgets/map_attribution.dart';
-import 'package:onedistrict/features/location/widgets/mapbox_tile_layer.dart';
+import 'package:onedistrict/features/location/widgets/map_tile_layer.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 
 /// Full-screen Mapbox picker.
 ///
@@ -201,7 +202,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                       ),
                     ),
                     children: [
-                      const MapboxTileLayer(),
+                      const MapTileLayer(),
                       MarkerLayer(
                         markers: [
                           Marker(
@@ -274,7 +275,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             child: _locating
                 ? const Padding(
                     padding: EdgeInsets.all(13),
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: OneDistrictThreeDotLoader(),
                   )
                 : const Icon(Icons.my_location, color: Color(0xFF2563EB)),
           ),
@@ -305,7 +306,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   child: SizedBox(
                     height: 18,
                     width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: OneDistrictThreeDotLoader(),
                   ),
                 )
               : (_searchController.text.isNotEmpty
@@ -410,7 +411,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   const SizedBox(
                     height: 14,
                     width: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: OneDistrictThreeDotLoader(),
                   ),
                   const SizedBox(width: 8),
                   Text(

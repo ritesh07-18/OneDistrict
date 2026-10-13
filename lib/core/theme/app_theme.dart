@@ -3,13 +3,13 @@ import 'package:onedistrict/core/theme/app_colors.dart';
 
 /// Builds the single source-of-truth Material theme for the whole app.
 ///
-/// Light mode → clean, high-contrast, professional.
-/// Dark mode  → comfortable dark UI (the app also paints a black gradient
-///              background via AppBackground).
+/// Light only → clean, high-contrast, professional. The app intentionally has
+/// no dark mode; `AppBackground` paints a soothing light blue/white gradient
+/// behind every screen.
 ///
 /// Brand seed stays `AppColors.primary` (OneDistrict blue). Component themes
 /// are configured here so dialogs, snackbars, text fields, cards and buttons
-/// are readable in both themes without per-screen hacks.
+/// are readable without per-screen hacks.
 ThemeData buildAppTheme(Brightness brightness) {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
@@ -112,8 +112,5 @@ ThemeData buildAppTheme(Brightness brightness) {
   );
 }
 
-/// Light mode theme (mirrors the app's original look).
+/// The app theme (light only).
 ThemeData appLightTheme() => buildAppTheme(Brightness.light);
-
-/// Dark mode theme.
-ThemeData appDarkTheme() => buildAppTheme(Brightness.dark);

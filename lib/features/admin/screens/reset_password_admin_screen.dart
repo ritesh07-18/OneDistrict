@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
@@ -167,8 +168,8 @@ class _ResetPasswordAdminScreenState extends State<ResetPasswordAdminScreen> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
+                        child: OneDistrictThreeDotLoader(
+                          dotSize: 5,
                           color: Colors.white,
                         ),
                       )

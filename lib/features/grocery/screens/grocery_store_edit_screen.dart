@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
+import 'package:onedistrict/features/grocery/screens/grocery_delivery_zones_screen.dart';
 
 class GroceryStoreEditScreen extends StatefulWidget {
   final GroceryStore? store;
@@ -412,6 +414,24 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
                 },
               ),
               const SizedBox(height: 20),
+              if (!widget.isNew)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.radar, color: Color(0xFF2563EB)),
+                    title: const Text('Delivery zones'),
+                    subtitle: const Text(
+                        'Extend coverage or set a different charge per area'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => GroceryDeliveryZonesScreen(
+                            storeId: widget.store!.id),
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 20),
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
@@ -425,7 +445,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: OneDistrictThreeDotLoader(color: Colors.white),
                         )
                       : Text(widget.isNew ? tr('od_create_store') : tr('save_changes'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),

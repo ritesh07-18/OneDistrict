@@ -6,6 +6,8 @@ import 'package:onedistrict/features/listings/screens/listing_details_screen.dar
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/utils/nearby.dart';
@@ -25,7 +27,6 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
   List<dynamic> featured = [];
   bool loading = true;
   bool error = false;
-  String selectedCity = 'All Cities';
   int _page = 0;
   bool _loadingMore = false;
   bool _hasMore = true;
@@ -118,7 +119,7 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
           backgroundColor: const Color(0xFF2563EB),
           foregroundColor: Colors.white,
         ),
-        body: const Center(child: CircularProgressIndicator()),
+        body: OneDistrictShimmerSkeleton.listingList(),
       );
     }
     if (error) {
@@ -144,21 +145,8 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
       );
     }
     final userLoc = Provider.of<UserLocationProvider>(context).location;
-    final nearbyActive = selectedCity == 'All Cities' && userLoc != null;
-    final baseListings =
-        selectedCity == 'All Cities'
-            ? listings
-            : listings.where((listing) {
-                return (listing['district'] ?? '').toString().toLowerCase() == selectedCity.toLowerCase();
-              }).toList();
-    final baseFeatured =
-        selectedCity == 'All Cities'
-            ? featured
-            : featured.where((item) {
-                return (item['district'] ?? '').toString().toLowerCase() == selectedCity.toLowerCase();
-              }).toList();
-    final filteredListings = nearbyActive ? Nearby.filter(baseListings, userLoc) : baseListings;
-    final filteredFeatured = nearbyActive ? Nearby.filter(baseFeatured, userLoc) : baseFeatured;
+    final filteredListings = Nearby.filter(listings, userLoc);
+    final filteredFeatured = Nearby.filter(featured, userLoc);
     final displayList = <dynamic>[
       ...filteredFeatured,
       ...filteredListings.where((l) => l['featured'] != true),
@@ -175,20 +163,6 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
         child: Column(
         children: [
           const NearbyBar(),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 45,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                cityChip('All Cities'),
-                cityChip('Balrampur'),
-                cityChip('Tulsipur'),
-                cityChip('Utraula'),
-                cityChip('Pachperwa'),
-              ],
-            ),
-          ),
           Expanded(
             child: displayList.isEmpty
                 ? Center(
@@ -210,7 +184,7 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
                         return Padding(
                           padding: const EdgeInsets.all(16),
                           child: _loadingMore
-                              ? const Center(child: CircularProgressIndicator())
+                              ? const Center(child: OneDistrictThreeDotLoader())
                               : SizedBox(width: double.infinity, child: ElevatedButton(onPressed: loadMore, child: Text(Provider.of<LanguageProvider>(context).tr('load_more')))),
                         );
                       }
@@ -227,21 +201,6 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
           ),
         ],
       ),
-      ),
-    );
-  }
-
-  Widget cityChip(String city) {
-    final selected = selectedCity == city;
-    final label = city == 'All Cities'
-        ? Provider.of<LanguageProvider>(context).tr('all_cities')
-        : city;
-    return Padding(
-      padding: const EdgeInsets.only(left: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) { setState(() { selectedCity = city; }); },
       ),
     );
   }

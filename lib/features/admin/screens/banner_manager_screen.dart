@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
@@ -302,7 +303,7 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
       body: RefreshIndicator(
         onRefresh: () => loadBanners(),
         child: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? OneDistrictShimmerSkeleton.list()
             : banners.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),

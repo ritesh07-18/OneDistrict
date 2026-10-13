@@ -10,9 +10,11 @@ import 'package:onedistrict/core/services/image_deduplication_service.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/features/categories/screens/category_picker_screen.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
+import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
@@ -202,6 +204,29 @@ class _AddListingScreenState extends State<AddListingScreen> {
       setState(() { loading = true; });
 
       final imageUrl = await uploadImage();
+
+      // Identify the actual location when the seller didn't drop a pin:
+      // geocode the typed address (biased to the chosen city) so the listing
+      // gets real coordinates and buyers can open directions to it.
+      var latitude = _pickedLat;
+      var longitude = _pickedLng;
+      var address = _pickedAddress;
+      if (latitude == null || longitude == null) {
+        final query = [
+          _sanitize(locationController.text).trim(),
+          selectedDistrict,
+        ].where((s) => s.isNotEmpty).join(', ');
+        final resolved = await MapboxGeocodingService.resolve(
+          query,
+          proximity: MapConstants.centerForCity(selectedDistrict),
+        );
+        if (resolved != null) {
+          latitude = resolved.point.latitude;
+          longitude = resolved.point.longitude;
+          address ??= resolved.placeName;
+        }
+      }
+
       await Supabase.instance.client.from('listings').insert({
         'user_id': Supabase.instance.client.auth.currentUser!.id,
         'type': categoryToType(category),
@@ -214,9 +239,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
         'price': _sanitize(priceController.text),
         'image_url': imageUrl,
         'status': 'pending',
-        if (_pickedLat != null && _pickedLng != null) 'latitude': _pickedLat,
-        if (_pickedLat != null && _pickedLng != null) 'longitude': _pickedLng,
-        if (_pickedLat != null && _pickedLng != null) 'address': _pickedAddress,
+        if (latitude != null && longitude != null) 'latitude': latitude,
+        if (latitude != null && longitude != null) 'longitude': longitude,
+        if (latitude != null && longitude != null) 'address': address,
       });
 
       titleController.clear();
@@ -408,7 +433,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
                       ? const SizedBox(
                           height: 24,
                           width: 24,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                          child: OneDistrictThreeDotLoader(color: Colors.white),
                         )
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,

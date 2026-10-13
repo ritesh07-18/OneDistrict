@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
@@ -102,7 +104,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
                 if (searching)
                   const Padding(
                     padding: EdgeInsets.all(8),
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: OneDistrictThreeDotLoader(dotSize: 6),
                   )
                 else if (results.isEmpty)
                   Padding(
@@ -220,7 +222,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
         label: Text(tr('od_add_store')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : _error.isNotEmpty
               ? Center(
                   child: Column(

@@ -161,6 +161,89 @@ class GroceryService {
   }
 
   // ------------------------------------------------------------------
+  // DELIVERY AREA (per-store service radius + optional zones)
+  // ------------------------------------------------------------------
+
+  /// Authoritative answer to "does this store deliver here, and at what
+  /// charge / minimum order?". Mirrors what `grocery_place_order` enforces.
+  static Future<Map<String, dynamic>> checkDelivery({
+    required int storeId,
+    double? latitude,
+    double? longitude,
+    double subtotal = 0,
+  }) async {
+    final res = await _rpc('grocery_check_delivery', {
+      'p_store_id': storeId,
+      'p_lat': latitude,
+      'p_lng': longitude,
+      'p_subtotal': subtotal,
+    });
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchDeliveryZones(
+      int storeId) async {
+    final data = await Supabase.instance.client
+        .from('grocery_delivery_zones')
+        .select()
+        .eq('store_id', storeId)
+        .order('id', ascending: true);
+    return data.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  static Future<void> saveDeliveryZone({
+    int? id,
+    required int storeId,
+    required String name,
+    required String zoneType,
+    double? centerLat,
+    double? centerLng,
+    double? radiusKm,
+    List<Map<String, double>>? polygon,
+    double? deliveryCharge,
+    double? freeDeliveryThreshold,
+    double? minOrderValue,
+    bool isActive = true,
+  }) async {
+    final row = <String, dynamic>{
+      'store_id': storeId,
+      'name': name,
+      'zone_type': zoneType,
+      'center_lat': centerLat,
+      'center_lng': centerLng,
+      'radius_km': radiusKm,
+      'polygon': polygon,
+      'delivery_charge': deliveryCharge,
+      'free_delivery_threshold': freeDeliveryThreshold,
+      'min_order_value': minOrderValue,
+      'is_active': isActive,
+    };
+    try {
+      if (id == null) {
+        await Supabase.instance.client.from('grocery_delivery_zones').insert(row);
+      } else {
+        await Supabase.instance.client
+            .from('grocery_delivery_zones')
+            .update(row)
+            .eq('id', id);
+      }
+    } catch (e) {
+      throw GroceryException('SAVE_FAILED', e.toString());
+    }
+  }
+
+  static Future<void> deleteDeliveryZone(int id) async {
+    try {
+      await Supabase.instance.client
+          .from('grocery_delivery_zones')
+          .delete()
+          .eq('id', id);
+    } catch (e) {
+      throw GroceryException('DELETE_FAILED', e.toString());
+    }
+  }
+
+  // ------------------------------------------------------------------
   // ADMIN: PRODUCT & CATALOG MANAGEMENT
   // ------------------------------------------------------------------
 

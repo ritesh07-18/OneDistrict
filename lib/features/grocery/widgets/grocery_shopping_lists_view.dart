@@ -7,6 +7,7 @@ import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_shopping_list_detail_screen.dart';
 
@@ -220,7 +221,7 @@ class _GroceryShoppingListsViewState extends State<GroceryShoppingListsView> {
         const SizedBox(height: 8),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? OneDistrictShimmerSkeleton.list()
               : results.isEmpty
                   ? Center(
                       child: Text(

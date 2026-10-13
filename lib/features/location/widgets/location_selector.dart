@@ -8,6 +8,7 @@ import 'package:onedistrict/features/location/screens/location_picker_screen.dar
 import 'package:onedistrict/features/location/services/device_location_service.dart';
 import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 
 /// Lets the user set or change their location: either their live GPS position
 /// or any point chosen on the map. The result is written to
@@ -122,7 +123,7 @@ Future<void> _useCurrentLocation(
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const Center(child: CircularProgressIndicator()),
+    builder: (_) => const Center(child: OneDistrictThreeDotLoader()),
   );
 
   final result = await DeviceLocationService.getCurrent();

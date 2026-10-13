@@ -153,6 +153,8 @@ class EventService {
     required String status,
     required bool featuredOnHome,
     required int maxTicketsPerOrder,
+    double? latitude,
+    double? longitude,
   }) async {
     final res = await _rpc('event_upsert_event', {
       'p_event_id': eventId,
@@ -172,6 +174,8 @@ class EventService {
       'p_status': status,
       'p_featured_on_home': featuredOnHome,
       'p_max_tickets_per_order': maxTicketsPerOrder,
+      'p_latitude': latitude,
+      'p_longitude': longitude,
     });
     if (res is! Map) throw EventException('EVENT_SAVE_FAILED', 'Could not save event');
     return Event.fromMap(Map<String, dynamic>.from(res));

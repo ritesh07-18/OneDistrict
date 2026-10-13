@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
@@ -134,7 +135,7 @@ class _AdminQrScannerScreenState extends State<AdminQrScannerScreen> {
               children: [
                 Expanded(
                   child: _loadingEvents
-                      ? const LinearProgressIndicator()
+                      ? const OneDistrictThreeDotLoader()
                       : DropdownButtonFormField<String>(
                           initialValue: _selectedEventId,
                           decoration: const InputDecoration(
@@ -298,7 +299,7 @@ class _AdminQrScannerScreenState extends State<AdminQrScannerScreen> {
                 child: FilledButton.icon(
                   onPressed: _marking ? null : _redeem,
                   icon: _marking
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? const SizedBox(width: 18, height: 18, child: OneDistrictThreeDotLoader(dotSize: 5, color: Colors.white))
                       : const Icon(Icons.how_to_reg),
                   label: Text(_marking ? 'Marking…' : 'MARK AS ENTERED'),
                   style: FilledButton.styleFrom(backgroundColor: AppColors.success),
@@ -422,7 +423,7 @@ class _ManualEntryPanel extends StatelessWidget {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: OneDistrictThreeDotLoader(dotSize: 5, color: Colors.white),
                   )
                 : const Icon(Icons.verified_user),
             label: Text(processing ? 'Checking…' : 'VERIFY TICKET'),

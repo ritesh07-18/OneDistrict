@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
@@ -71,7 +73,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           Text('Event', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: scheme.onSurfaceVariant)),
           const SizedBox(height: 6),
           _loadingEvents
-              ? const LinearProgressIndicator()
+              ? const OneDistrictThreeDotLoader()
               : DropdownButtonFormField<String>(
                   initialValue: _selectedEventId,
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.event)),
@@ -87,7 +89,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 ),
           const SizedBox(height: 16),
           if (_loadingReport)
-            const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+            OneDistrictShimmerSkeleton.list(count: 3)
           else if (_report.isNotEmpty) ...[
             _overviewRow(context),
             const SizedBox(height: 8),

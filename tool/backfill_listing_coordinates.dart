@@ -134,14 +134,28 @@ Future<List<Map<String, dynamic>>> _fetchMissing(
 }
 
 /// A Mapbox search string built from the listing's address parts, or empty
-/// when there is nothing to geocode.
+/// when there is nothing to geocode. Landmark-relative words ("beside",
+/// "near") are stripped so "beside CMS School" resolves to "CMS School".
 String _queryFor(Map<String, dynamic> row) {
-  final location = (row['location'] ?? '').toString().trim();
+  final location = _cleanLandmark((row['location'] ?? '').toString().trim());
   if (location.isEmpty) return '';
   final district = (row['district'] ?? '').toString().trim();
   return [location, district, 'Uttar Pradesh, India']
       .where((s) => s.isNotEmpty)
       .join(', ');
+}
+
+final RegExp _relativeWords = RegExp(
+  r'\b(?:near|nearby|near by|beside|besides|adjacent to|next to|'
+  r'close to|near to|opposite to|opposite|opp|behind|in front of|'
+  r'outside|inside|around)\b',
+  caseSensitive: false,
+);
+
+String _cleanLandmark(String value) {
+  var q = value.replaceAll(_relativeWords, ' ');
+  q = q.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return q.replaceAll(RegExp(r'^[\s,;:\-]+|[\s,;:\-]+$'), '').trim();
 }
 
 Future<Map<String, dynamic>?> _geocode(String token, String query) async {

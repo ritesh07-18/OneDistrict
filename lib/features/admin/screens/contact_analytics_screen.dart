@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/listings/services/contact_event_service.dart';
@@ -69,7 +70,7 @@ class _ContactAnalyticsScreenState extends State<ContactAnalyticsScreen>
         ),
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : allStats.isEmpty
               ? Center(
                   child: Column(

@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/listings/screens/edit_listings_screen.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
 import 'package:onedistrict/features/listings/services/listing_expiry_service.dart';
@@ -224,7 +226,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                 const Spacer(),
                 if (isExpired || isExpiringSoon)
                   isRenewLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(width: 20, height: 20, child: OneDistrictThreeDotLoader(color: Colors.white))
                       : ElevatedButton.icon(
                           onPressed: () => _renewListing(id),
                           icon: const Icon(Icons.refresh, size: 14),
@@ -309,7 +311,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return OneDistrictShimmerSkeleton.listingList();
     }
     if (error) {
       return Scaffold(

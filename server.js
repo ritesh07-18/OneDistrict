@@ -24,6 +24,10 @@ http.createServer((req, res) => {
   const clean = {
     '/privacy-policy': 'privacy-policy/index.html',
     '/delete-account': 'delete-account/index.html',
+    // Founder console: no real file, serve the Flutter app shell and let it
+    // detect the /founders path and render the web admin panel.
+    '/founders': 'index.html',
+    '/founders/': 'index.html',
   };
   if (clean[file]) file = clean[file];
   // Trailing-slash URLs (e.g. /privacy-policy/) serve folder index.html.

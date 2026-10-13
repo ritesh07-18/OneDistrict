@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/admin/services/analytics_service.dart';
@@ -17,6 +18,7 @@ import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/store_vendors_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_shopping_lists_screen.dart';
+import 'package:onedistrict/features/admin/screens/location_coverage_admin_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -63,7 +65,7 @@ class _AdminScreenState extends State<AdminScreen> {
         foregroundColor: Colors.white,
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : RefreshIndicator(
               onRefresh: loadStats,
               child: ListView(
@@ -104,6 +106,14 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.blue,
                     tr('listing_management_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminListingsScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('location_coverage'),
+                    Icons.map,
+                    Colors.cyan,
+                    tr('location_coverage_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocationCoverageAdminScreen())),
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/services/razorpay_service.dart';
@@ -300,7 +301,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: OneDistrictThreeDotLoader(color: Colors.white),
                               )
                             : const Icon(Icons.bolt),
                         label: Text(
@@ -318,7 +319,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: OneDistrictThreeDotLoader(color: Colors.white),
                               )
                             : const Icon(Icons.verified),
                         label: Text(

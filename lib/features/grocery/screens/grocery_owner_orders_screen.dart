@@ -6,6 +6,8 @@ import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/services/notification_service.dart';
 import 'package:onedistrict/core/utils/contact_utils.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
@@ -82,7 +84,7 @@ class _GroceryOwnerHomeScreenState extends State<GroceryOwnerHomeScreen> {
         elevation: 0,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const OneDistrictBagLoaderScreen()
           : _error.isNotEmpty
               ? Center(
                   child: Column(
@@ -400,7 +402,7 @@ class _GroceryOwnerOrdersScreenState extends State<GroceryOwnerOrdersScreen> {
           const SizedBox(height: 6),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const OneDistrictBagLoaderScreen()
                 : _error.isNotEmpty
                     ? Center(child: Text('$_error\n', textAlign: TextAlign.center))
                     : RefreshIndicator(
@@ -857,7 +859,7 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const OneDistrictBagLoaderScreen()
           : order == null
               ? const Center(child: Text('Order not found'))
               : RefreshIndicator(
@@ -1237,7 +1239,7 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
             child: ElevatedButton.icon(
               onPressed: _submitting ? null : _submit,
               icon: _submitting
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(width: 18, height: 18, child: OneDistrictThreeDotLoader(color: Colors.white))
                   : const Icon(Icons.send),
               label: Text('Submit Review', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(

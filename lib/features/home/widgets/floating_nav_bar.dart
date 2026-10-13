@@ -37,7 +37,7 @@ class FloatingNavBar extends StatefulWidget {
     required this.onSelected,
     this.selectedColor = const Color(0xFF2563EB),
     this.unselectedColor,
-    this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 24),
   });
 
   final List<FloatingNavItem> items;

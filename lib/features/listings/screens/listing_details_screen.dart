@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
@@ -10,8 +11,11 @@ import 'package:onedistrict/features/auth/utils/auth_gate.dart';
 import 'package:onedistrict/features/listings/services/review_service.dart';
 import 'package:onedistrict/features/listings/services/contact_event_service.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/location/utils/map_links.dart';
+import 'package:onedistrict/features/location/constants/map_constants.dart';
+import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
 
 class ListingDetailsScreen extends StatefulWidget {
@@ -38,6 +42,10 @@ class _ListingDetailsScreenState
   double avgRating = 0;
   bool reviewsLoading = true;
 
+  /// A geocoded point for listings saved without map coordinates, resolved
+  /// once from their free-text address so the map + directions still work.
+  LatLng? _resolvedPoint;
+
   String Function(String) get tr => Provider.of<LanguageProvider>(context).tr;
 
   @override
@@ -45,6 +53,46 @@ class _ListingDetailsScreenState
     super.initState();
     incrementViews();
     loadReviews();
+    resolveAddress();
+  }
+
+  /// Older listings carry only a free-text address ("beside CMS School").
+  /// Geocode it to the nearest matching place so the pin and "Get directions"
+  /// point at the real location, then cache the result for next time.
+  Future<void> resolveAddress() async {
+    final storedLat = (widget.listing['latitude'] as num?)?.toDouble();
+    final storedLng = (widget.listing['longitude'] as num?)?.toDouble();
+    if (storedLat != null && storedLng != null) return;
+
+    final query = [
+      (widget.listing['location'] ?? '').toString().trim(),
+      (widget.listing['district'] ?? '').toString().trim(),
+    ].where((s) => s.isNotEmpty).join(', ');
+    if (query.isEmpty) return;
+
+    final result = await MapboxGeocodingService.resolve(
+      query,
+      proximity:
+          MapConstants.centerForCity(widget.listing['district']?.toString()),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _resolvedPoint = result.point);
+    _cacheResolvedPoint(result);
+  }
+
+  Future<void> _cacheResolvedPoint(GeocodeResult result) async {
+    final id = widget.listing['id'];
+    if (id == null) return;
+    try {
+      await Supabase.instance.client.rpc('cache_listing_coordinates', params: {
+        'p_listing_id': id,
+        'p_lat': result.point.latitude,
+        'p_lng': result.point.longitude,
+        'p_address': result.placeName,
+      });
+    } catch (_) {
+      // Caching is best-effort; the pin still works for this session.
+    }
   }
 
   Future<void> incrementViews() async {
@@ -67,7 +115,15 @@ class _ListingDetailsScreenState
   Future<void> loadReviews() async {
     try {
       final data = await ReviewService.getReviewsForListing(widget.listing['id']);
-      final avg = await ReviewService.getAverageRating(widget.listing['id']);
+      // The average is derived from the rows we already fetched, so this is a
+      // single round-trip instead of two.
+      final avg = data.isEmpty
+          ? 0.0
+          : data.fold<int>(
+                  0,
+                  (prev, r) => prev + ((r['rating'] as num?)?.toInt() ?? 0),
+                ) /
+                data.length;
       if (mounted) setState(() { reviews = data; avgRating = avg; reviewsLoading = false; });
     } catch (_) {
       if (mounted) setState(() { reviewsLoading = false; });
@@ -245,8 +301,10 @@ class _ListingDetailsScreenState
         ? (rawPrice.startsWith('\u20B9') ? rawPrice : '\u20B9$rawPrice')
         : '';
     final images = parseImageUrls(widget.listing['image_url']);
-    final lat = (widget.listing['latitude'] as num?)?.toDouble();
-    final lng = (widget.listing['longitude'] as num?)?.toDouble();
+    final storedLat = (widget.listing['latitude'] as num?)?.toDouble();
+    final storedLng = (widget.listing['longitude'] as num?)?.toDouble();
+    final lat = storedLat ?? _resolvedPoint?.latitude;
+    final lng = storedLng ?? _resolvedPoint?.longitude;
     final hasLocation = lat != null && lng != null;
     // Older listings saved before map coordinates existed fall back to a
     // free-text address search so "Get directions" still works.
@@ -558,7 +616,7 @@ class _ListingDetailsScreenState
                     ),
                   const SizedBox(height: 12),
                   if (reviewsLoading)
-                    const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                    OneDistrictShimmerSkeleton.reviews()
                   else if (reviews.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),

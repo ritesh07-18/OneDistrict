@@ -12,6 +12,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/rating_badge.dart';
 import 'package:onedistrict/core/widgets/listing_image_view.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
@@ -46,23 +47,46 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey<_DashboardScreenState> _dashboardKey =
       GlobalKey<_DashboardScreenState>();
 
-  late final List<Widget> pages = <Widget>[
-    DashboardScreen(key: _dashboardKey),
-    const GroceryHomeScreen(),
-    const SearchScreen(),
-    const AddListingScreen(),
-    const ProfileScreen(),
-  ];
+  /// Lazily-built tab pages. `null` means "not visited yet" — a tab is only
+  /// constructed (and its `initState` network calls fired) the first time the
+  /// user opens it. The Home tab (index 0) is always built.
+  final List<Widget?> _pages = List<Widget?>.filled(5, null);
+
+  @override
+  void initState() {
+    super.initState();
+    _pages[0] = DashboardScreen(key: _dashboardKey);
+  }
+
+  Widget _buildPage(int index) {
+    switch (index) {
+      case 0:
+        return DashboardScreen(key: _dashboardKey);
+      case 1:
+        return const GroceryHomeScreen();
+      case 2:
+        return const SearchScreen();
+      case 3:
+        return const AddListingScreen();
+      case 4:
+        return const ProfileScreen();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  /// The tabs in the [IndexedStack], rendering a zero-cost placeholder for any
+  /// tab the user has not opened yet.
+  List<Widget> _stackChildren() => List<Widget>.generate(
+        _pages.length,
+        (i) => _pages[i] ?? const SizedBox.shrink(),
+        growable: false,
+      );
 
   DateTime? _lastBackPressed;
 
   /// Tabs that require a signed-in user (Profile, Add Listing, Grocery).
-  bool _requiresLogin(int index) {
-    if (index < 0 || index >= pages.length) return false;
-    return pages[index] is GroceryHomeScreen ||
-        pages[index] is AddListingScreen ||
-        pages[index] is ProfileScreen;
-  }
+  bool _requiresLogin(int index) => index == 1 || index == 3 || index == 4;
 
   Future<void> _selectTab(int value) async {
     if (_requiresLogin(value)) {
@@ -72,7 +96,12 @@ class _HomeScreenState extends State<HomeScreen> {
       _dashboardKey.currentState?.loadUserName();
     }
     if (!mounted) return;
-    setState(() { currentIndex = value; });
+    setState(() {
+      _pages[value] ??= _buildPage(value);
+      currentIndex = value;
+    });
+    // Only the Home tab animates; pause its carousels while another tab shows.
+    _dashboardKey.currentState?.setActive(value == 0);
     // Coming back to the Home tab refreshes banners so an admin
     // upload/edit made elsewhere shows up right away.
     if (value == 0) _dashboardKey.currentState?.refreshBanners();
@@ -118,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundColor: Colors.transparent,
               body: IndexedStack(
                 index: currentIndex,
-                children: pages,
+                children: _stackChildren(),
               ),
               bottomNavigationBar: FloatingNavBar(
                 currentIndex: currentIndex,
@@ -230,7 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: IndexedStack(
                             index: currentIndex,
-                            children: pages,
+                            children: _stackChildren(),
                           ),
                         ),
                       ],
@@ -306,6 +335,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   List<dynamic> listings = [];
   List<Map<String, dynamic>> banners = [];
   bool loading = true;
+  bool _bannersLoading = true;
   static const int _bannerLoopBase = 50000;
   final PageController sliderController = PageController(initialPage: _bannerLoopBase);
   int currentSlide = 0;
@@ -320,6 +350,26 @@ class _DashboardScreenState extends State<DashboardScreen>
   int nextFeaturedIndex = _featuredLoopBase;
   Timer? featuredTimer;
 
+  /// Whether the Home tab is currently visible. When false the auto-rotating
+  /// carousels and the logo pulse are stopped so they cost no frames.
+  bool _active = true;
+
+  /// Pauses or resumes the Home tab's animations. Called by [HomeScreen] when
+  /// the user switches tabs.
+  void setActive(bool value) {
+    if (_active == value) return;
+    _active = value;
+    if (_active) {
+      startAutoSlider();
+      startFeaturedAutoScroll();
+      if (!logoController.isAnimating) logoController.repeat(reverse: true);
+    } else {
+      sliderTimer?.cancel();
+      featuredTimer?.cancel();
+      logoController.stop();
+    }
+  }
+
   /// Number of pages shown in the banner carousel. Always >= 1 (a placeholder
   /// is used when there are no banners) so the PageView's modulo arithmetic on
   /// it can never divide by zero.
@@ -327,6 +377,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void startAutoSlider() {
     sliderTimer?.cancel();
+    if (!_active) return;
     sliderTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!sliderController.hasClients) return;
       final slideCount = _bannerSlideCount;
@@ -352,6 +403,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void startFeaturedAutoScroll() {
     featuredTimer?.cancel();
+    if (!_active) return;
     featuredTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!mounted || !featuredSliderController.hasClients) return;
       if (listings.isEmpty) return;
@@ -457,6 +509,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _applyBanners(data);
     } catch (e) {
       debugPrint('Failed to load banners: $e');
+      if (mounted) setState(() => _bannersLoading = false);
     }
   }
 
@@ -467,8 +520,9 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void _applyBanners(List<Map<String, dynamic>> data) {
     if (!mounted) return;
-setState(() {
+    setState(() {
       banners = data.map((e) => Map<String, dynamic>.from(e)).toList();
+      _bannersLoading = false;
       if (currentSlide >= banners.length) currentSlide = 0;
     });
     startAutoSlider();
@@ -747,7 +801,9 @@ setState(() {
                   constraints: const BoxConstraints(maxWidth: 1000),
                   child: AspectRatio(
                 aspectRatio: 16 / 9,
-                child: Builder(
+                child: (_bannersLoading && banners.isEmpty)
+                    ? OneDistrictShimmerSkeleton.banner()
+                    : Builder(
                   builder: (context) {
                     final bannerPages = _buildBannerPages(context);
                     return PageView.builder(
@@ -767,7 +823,9 @@ setState(() {
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
-              if (listings.isEmpty)
+              if (loading)
+                OneDistrictShimmerSkeleton.featuredRow()
+              else if (listings.isEmpty)
                 Container(
                   height: 180,
                   width: double.infinity,

@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/screens/event_details_screen.dart';
+import 'package:onedistrict/features/location/config/geo_settings.dart';
+import 'package:onedistrict/features/location/providers/user_location_provider.dart';
+import 'package:onedistrict/features/location/utils/nearby.dart';
+import 'package:onedistrict/features/location/widgets/location_selector.dart';
+import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
 
 /// Shows every published event as a tappable tile/grid. Used as the landing
 /// screen after tapping a home banner, so users pick which event's tickets
@@ -22,6 +30,7 @@ class _EventsBrowseScreenState extends State<EventsBrowseScreen> {
   bool _loading = true;
   String? _error;
   List<Event> _events = [];
+  bool _nearbyOnly = false;
 
   @override
   void initState() {
@@ -55,40 +64,103 @@ class _EventsBrowseScreenState extends State<EventsBrowseScreen> {
     }
   }
 
+  /// Events filtered to the configured radius around the user's location.
+  /// An event's own pin is used when present; otherwise its venue/town name is
+  /// resolved to a known city centre so events that were never geolocated still
+  /// take part in nearby discovery.
+  List<Event> _visibleEvents(UserLocationProvider userLocation) {
+    if (!_nearbyOnly || userLocation.location == null) return _events;
+    final origin = userLocation.location!;
+    final radius = GeoSettings.defaultRadiusForEvent;
+    return _events.where((event) {
+      final LatLng point = event.hasLocation
+          ? LatLng(event.latitude!, event.longitude!)
+          : Nearby.namedPoint(
+              [event.venueName, event.venueAddress, event.location]);
+      final d = Nearby.distanceKm(
+        origin.latitude,
+        origin.longitude,
+        point.latitude,
+        point.longitude,
+      );
+      return d <= radius;
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Events')),
+      appBar: AppBar(
+        title: const Text('Events'),
+        actions: [
+          Consumer<UserLocationProvider>(
+            builder: (context, userLocation, _) => IconButton(
+              tooltip: 'Change location',
+              onPressed: () => showLocationSelector(context),
+              icon: Icon(
+                userLocation.hasLocation ? Icons.location_on : Icons.my_location,
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ResponsiveContent(
         maxWidth: 1000,
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? OneDistrictShimmerSkeleton.listingList()
             : _error != null
                 ? _ErrorView(message: _error!, onRetry: _load)
-                : _events.isEmpty
-                    ? _EmptyView(scheme: scheme)
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final small = constraints.maxWidth < 620;
-                            return GridView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.all(16),
-                              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 330,
-                                mainAxisSpacing: 14,
-                                crossAxisSpacing: 14,
-                                mainAxisExtent: small ? 250 : 280,
+                : Consumer<UserLocationProvider>(
+                    builder: (context, userLocation, _) {
+                      final visible = _visibleEvents(userLocation);
+                      return Column(
+                        children: [
+                          const NearbyBar(),
+                          if (userLocation.hasLocation)
+                            SwitchListTile(
+                              dense: true,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              title: Text(
+                                'Nearby only (${GeoSettings.defaultRadiusForEvent.toStringAsFixed(0)} km)',
                               ),
-                              itemCount: _events.length,
-                              itemBuilder: (_, i) =>
-                                  _EventTile(event: _events[i], compact: small),
-                            );
-                          },
-                        ),
-                      ),
+                              value: _nearbyOnly,
+                              onChanged: (v) => setState(() => _nearbyOnly = v),
+                            ),
+                          Expanded(
+                            child: visible.isEmpty
+                                ? _EmptyView(scheme: scheme, nearbyOnly: _nearbyOnly)
+                                : RefreshIndicator(
+                                    onRefresh: _load,
+                                    child: LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final small = constraints.maxWidth < 620;
+                                        return GridView.builder(
+                                          physics:
+                                              const AlwaysScrollableScrollPhysics(),
+                                          padding: const EdgeInsets.all(16),
+                                          gridDelegate:
+                                              SliverGridDelegateWithMaxCrossAxisExtent(
+                                            maxCrossAxisExtent: 330,
+                                            mainAxisSpacing: 14,
+                                            crossAxisSpacing: 14,
+                                            mainAxisExtent:
+                                                small ? 250 : 280,
+                                          ),
+                                          itemCount: visible.length,
+                                          itemBuilder: (_, i) => _EventTile(
+                                              event: visible[i],
+                                              compact: small),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
       ),
     );
   }
@@ -286,11 +358,13 @@ class _EventTile extends StatelessWidget {
 
 class _EmptyView extends StatelessWidget {
   final ColorScheme scheme;
+  final bool nearbyOnly;
 
-  const _EmptyView({required this.scheme});
+  const _EmptyView({required this.scheme, this.nearbyOnly = false});
 
   @override
   Widget build(BuildContext context) {
+    final radius = GeoSettings.defaultRadiusForEvent.toStringAsFixed(0);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
@@ -298,13 +372,15 @@ class _EmptyView extends StatelessWidget {
         Icon(Icons.event_busy_outlined, size: 56, color: scheme.onSurfaceVariant),
         const SizedBox(height: 14),
         Text(
-          'No events yet',
+          nearbyOnly ? 'No events within $radius km' : 'No events yet',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: scheme.onSurface),
         ),
         const SizedBox(height: 6),
         Text(
-          'Events added by the organizer will appear here.',
+          nearbyOnly
+              ? 'Turn off "Nearby only" to see all events.'
+              : 'Events added by the organizer will appear here.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
         ),

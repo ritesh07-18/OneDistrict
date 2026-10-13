@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/admin/services/analytics_service.dart';
@@ -46,7 +47,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         ],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : RefreshIndicator(
               onRefresh: loadAnalytics,
               child: ListView(

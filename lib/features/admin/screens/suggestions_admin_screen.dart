@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:provider/provider.dart';
 
 import 'package:onedistrict/features/suggestions/services/suggestion_service.dart';
@@ -78,7 +79,7 @@ class _SuggestionsAdminScreenState extends State<SuggestionsAdminScreen> {
         foregroundColor: Colors.white,
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : RefreshIndicator(
               onRefresh: () => loadSuggestions(),
               child: suggestions.isEmpty

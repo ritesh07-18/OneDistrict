@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/admin/services/image_recompress_service.dart';
@@ -70,7 +72,7 @@ class _ImageRecompressScreenState extends State<ImageRecompressScreen> {
         foregroundColor: Colors.white,
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? OneDistrictShimmerSkeleton.list()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -145,7 +147,7 @@ class _ImageRecompressScreenState extends State<ImageRecompressScreen> {
                   child: ElevatedButton.icon(
                     onPressed: recompressing ? null : startRecompress,
                     icon: recompressing
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        ? const SizedBox(width: 20, height: 20, child: OneDistrictThreeDotLoader(dotSize: 6, color: Colors.white))
                         : const Icon(Icons.compress),
                     label: Text(recompressing ? tr('processing') : tr('recompress_now')),
                     style: ElevatedButton.styleFrom(

@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/auth/screens/login_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
@@ -392,9 +393,8 @@ Widget build(BuildContext context) {
                               Colors.white,
                         ),
                         child: loading
-                            ? const CircularProgressIndicator(
-                                color:
-                                    Colors.white,
+                            ? const OneDistrictThreeDotLoader(
+                                color: Colors.white,
                               )
                             : Text(
                                 tr('create_account'),

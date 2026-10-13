@@ -4,6 +4,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
@@ -58,7 +59,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       body: ResponsiveContent(
           maxWidth: 1200,
           child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const OneDistrictBagLoaderScreen()
           : _error.isNotEmpty && _orders.isEmpty
               ? Center(
                   child: Column(

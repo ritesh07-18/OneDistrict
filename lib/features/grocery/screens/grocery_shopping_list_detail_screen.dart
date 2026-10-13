@@ -6,6 +6,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 
 /// Shared detail view for a shopping list request (used by the store-owner
@@ -184,7 +185,7 @@ class _GroceryShoppingListDetailScreenState extends State<GroceryShoppingListDet
               child: FilledButton(
                 onPressed: _saving ? null : _save,
                 child: _saving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(width: 20, height: 20, child: OneDistrictThreeDotLoader(color: Colors.white))
                     : Text(tr('od_list_update_status')),
               ),
             ),

@@ -98,6 +98,8 @@ class Event {
   final String status;
   final bool featuredOnHome;
   final int maxTicketsPerOrder;
+  final double? latitude;
+  final double? longitude;
   final DateTime? createdAt;
 
   const Event({
@@ -118,6 +120,8 @@ class Event {
     required this.status,
     required this.featuredOnHome,
     required this.maxTicketsPerOrder,
+    this.latitude,
+    this.longitude,
     this.createdAt,
   });
 
@@ -140,11 +144,16 @@ class Event {
       status: map['status']?.toString() ?? 'draft',
       featuredOnHome: map['featured_on_home'] == true,
       maxTicketsPerOrder: (map['max_tickets_per_order'] as num?)?.toInt() ?? 10,
+      latitude: (map['latitude'] as num?)?.toDouble(),
+      longitude: (map['longitude'] as num?)?.toDouble(),
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString())
           : null,
     );
   }
+
+  /// True when the venue has been pinned on the map.
+  bool get hasLocation => latitude != null && longitude != null;
 
   /// True only once the event *day* has fully passed. An event whose date is
   /// today is still bookable — stock/payment are managed by the SQL RPCs, so
@@ -182,6 +191,8 @@ class Event {
         'status': status,
         'featured_on_home': featuredOnHome,
         'max_tickets_per_order': maxTicketsPerOrder,
+        'latitude': latitude,
+        'longitude': longitude,
       };
 }
 

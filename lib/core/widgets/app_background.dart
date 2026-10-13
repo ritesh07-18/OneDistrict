@@ -1,35 +1,45 @@
 import 'package:flutter/material.dart';
 
+/// Paints the app-wide background: a clearly-blue royal/navy tint fading
+/// through white, with a couple of very soft royal-blue glows for depth.
+///
+/// The app has no dark mode, so this is the same on every screen.
 class AppBackground extends StatelessWidget {
   final Widget child;
   const AppBackground({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
+    return DecoratedBox(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? [
-                  const Color(0xFF000000),
-                  const Color(0xFF000000),
-                  const Color(0xFF000000),
-                ]
-              : [
-                  const Color(0xFFEAF3FF),
-                  const Color(0xFFF8FCFF),
-                  const Color(0xFFF1F8FF),
-                ],
-          stops: const [0.0, 0.55, 1.0],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFB7CDFB), // light royal blue
+            Color(0xFFDCE7FD),
+            Color(0xFFFFFFFF), // white
+            Color(0xFFC7D9FB), // royal blue again
+          ],
+          stops: [0.0, 0.38, 0.68, 1.0],
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _WatermarkPattern(dark: dark),
+          const _SoftGlow(
+            alignment: Alignment.topRight,
+            size: 520,
+            color: Color(0xFF1E3A8A), // navy
+            opacity: 0.10,
+          ),
+          const _SoftGlow(
+            alignment: Alignment.bottomLeft,
+            size: 560,
+            color: Color(0xFF2563EB), // royal blue
+            opacity: 0.10,
+          ),
+          const _WatermarkPattern(),
           child,
         ],
       ),
@@ -37,9 +47,46 @@ class AppBackground extends StatelessWidget {
   }
 }
 
+/// A large, faint circular glow used to give the flat gradient some depth.
+class _SoftGlow extends StatelessWidget {
+  final Alignment alignment;
+  final double size;
+  final Color color;
+  final double opacity;
+
+  const _SoftGlow({
+    required this.alignment,
+    required this.size,
+    required this.color,
+    required this.opacity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Align(
+        alignment: alignment,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                color.withValues(alpha: opacity),
+                color.withValues(alpha: 0),
+              ],
+              stops: const [0.0, 1.0],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _WatermarkPattern extends StatelessWidget {
-  final bool dark;
-  const _WatermarkPattern({required this.dark});
+  const _WatermarkPattern();
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +102,6 @@ class _WatermarkPattern extends StatelessWidget {
               top: wm.top,
               bottom: wm.bottom,
               rotation: wm.rotation,
-              color: dark ? Colors.white : const Color(0xFF2563EB),
             ),
         ],
       ),
@@ -65,14 +111,15 @@ class _WatermarkPattern extends StatelessWidget {
 
 const _watermarks = [
   _WmSpec(Icons.home_work, size: 150, left: -30, top: 30, rotation: -0.35),
-  _WmSpec(Icons.directions_car, size: 130, right: -25, top: 130, rotation: 0.2),
-  _WmSpec(Icons.business, size: 140, left: -20, top: 280, rotation: 0.15),
-  _WmSpec(Icons.electric_bolt, size: 120, right: 30, top: 330, rotation: -0.15),
-  _WmSpec(Icons.restaurant, size: 130, left: 40, top: 460, rotation: 0.25),
-  _WmSpec(Icons.plumbing, size: 120, right: -15, top: 520, rotation: -0.3),
-  _WmSpec(Icons.diamond, size: 130, left: -30, top: 620, rotation: 0.35),
-  _WmSpec(Icons.shopping_cart, size: 120, right: 25, top: 680, rotation: -0.2),
-  _WmSpec(Icons.handyman, size: 140, left: 10, bottom: 40, rotation: 0.2),
+  _WmSpec(Icons.directions_car, size: 150, right: -30, top: 30, rotation: 0.35),
+  _WmSpec(Icons.storefront, size: 140, right: -20, top: 260, rotation: 0.30),
+  _WmSpec(Icons.restaurant, size: 140, left: -20, top: 300, rotation: -0.30),
+  _WmSpec(Icons.local_hospital, size: 130, right: -10, top: 520, rotation: 0.28),
+  _WmSpec(Icons.shopping_bag, size: 130, left: -10, top: 560, rotation: -0.28),
+  _WmSpec(Icons.directions_bus, size: 140, left: -25, bottom: 220, rotation: 0.30),
+  _WmSpec(Icons.school, size: 140, right: -25, bottom: 200, rotation: -0.30),
+  _WmSpec(Icons.hotel, size: 130, left: -10, bottom: 30, rotation: 0.25),
+  _WmSpec(Icons.local_grocery_store, size: 130, right: -10, bottom: 30, rotation: -0.25),
 ];
 
 class _WmSpec {
@@ -86,7 +133,7 @@ class _WmSpec {
 
   const _WmSpec(
     this.icon, {
-    this.size = 120,
+    required this.size,
     this.left,
     this.right,
     this.top,
@@ -103,17 +150,15 @@ class _WmIcon extends StatelessWidget {
   final double? top;
   final double? bottom;
   final double rotation;
-  final Color color;
 
   const _WmIcon(
     this.icon, {
-    this.size = 120,
+    required this.size,
     this.left,
     this.right,
     this.top,
     this.bottom,
     this.rotation = 0,
-    required this.color,
   });
 
   @override
@@ -126,8 +171,8 @@ class _WmIcon extends StatelessWidget {
       child: Transform.rotate(
         angle: rotation,
         child: Opacity(
-          opacity: 0.06,
-          child: Icon(icon, size: size, color: color),
+          opacity: 0.07,
+          child: Icon(icon, size: size, color: const Color(0xFF2563EB)),
         ),
       ),
     );

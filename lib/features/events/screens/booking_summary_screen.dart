@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/screens/payment_screen.dart';
@@ -116,7 +117,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(),
+                  OneDistrictThreeDotLoader(),
                   SizedBox(height: 16),
                   Text('Reserving your tickets…'),
                 ],
