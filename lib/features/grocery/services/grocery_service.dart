@@ -546,6 +546,7 @@ class GroceryService {
     String instructions = '',
     required String paymentMethod,
     required List<CartItem> items,
+    String couponCode = '',
   }) async {
     final res = await _rpc(
       'grocery_place_order',
@@ -561,6 +562,7 @@ class GroceryService {
         'p_instructions': instructions,
         'p_payment_method': paymentMethod,
         'p_items': items.map((e) => e.toRpc()).toList(),
+        'p_coupon_code': couponCode,
       },
     );
     return Map<String, dynamic>.from(res is Map ? res : {});

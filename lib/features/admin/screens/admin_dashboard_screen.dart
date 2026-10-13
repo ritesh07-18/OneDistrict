@@ -16,6 +16,9 @@ import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.da
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_promo_dashboard_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_coupons_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_promotions_addons_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -183,6 +186,30 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.green,
                     tr('grocery_management_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('promo_dashboard'),
+                    Icons.campaign,
+                    Colors.deepOrange,
+                    tr('promo_dashboard_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPromoDashboardScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('promo_coupons'),
+                    Icons.local_offer,
+                    Colors.pink,
+                    tr('promo_coupons_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminCouponsScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('promo_campaigns_delivery'),
+                    Icons.delivery_dining,
+                    Colors.brown,
+                    tr('promo_campaigns_delivery_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPromotionsAddonsScreen())),
                   ),
 
                 ],

@@ -9,6 +9,7 @@ import 'package:onedistrict/features/location/screens/location_picker_screen.dar
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
+import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/events/services/razorpay_service.dart';
@@ -16,6 +17,8 @@ import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
+import 'package:onedistrict/features/promotions/models/promo_models.dart';
+import 'package:onedistrict/features/promotions/services/promo_service.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final GroceryStore store;
@@ -34,6 +37,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _addressCtrl = TextEditingController();
   final _landmarkCtrl = TextEditingController();
   final _instructionsCtrl = TextEditingController();
+  final _couponCtrl = TextEditingController();
   String _name = '';
   String _phone = '';
   final String _orderType = 'normal';
@@ -47,6 +51,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double? _lng;
   Map<String, dynamic>? _deliveryCheck;
   double _lastCheckedSubtotal = -1;
+
+  PromoValidation? _promo;
+  bool _couponBusy = false;
+  String _couponError = '';
 
   Razorpay? _razorpay;
   String _lastOrderId = '';
@@ -73,6 +81,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _addressCtrl.dispose();
     _landmarkCtrl.dispose();
     _instructionsCtrl.dispose();
+    _couponCtrl.dispose();
     super.dispose();
   }
 
@@ -119,15 +128,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return _subtotal < _deliveryThreshold ? _deliveryBelow : _deliveryAtOrAbove;
   }
 
-  double get _total => _subtotal + _delivery;
+  double get _productDiscount => _promo?.productDiscount ?? 0;
+
+  double get _deliveryDiscount => _promo?.deliveryDiscount ?? 0;
+
+  double get _total {
+    final t = _subtotal - _productDiscount + (_delivery - _deliveryDiscount);
+    return t < 0 ? 0 : t;
+  }
 
   /// Ask the backend whether the store delivers to the chosen point and, if
-  /// so, what it charges. Mirrors the enforcement inside `grocery_place_order`.
+  /// so, what it charges (promo delivery rules layered on the store base).
+  /// Mirrors the enforcement inside `grocery_place_order`.
   Future<void> _refreshDeliveryCheck() async {
     final subtotal = _subtotal;
     _lastCheckedSubtotal = subtotal;
     try {
-      final res = await GroceryService.checkDelivery(
+      final res = await PromoService.computeDelivery(
         storeId: widget.store.id,
         latitude: _lat,
         longitude: _lng,
@@ -138,6 +155,66 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } catch (_) {
       // Non-fatal: checkout still re-validates server-side on place order.
     }
+    if (_couponCtrl.text.trim().isNotEmpty || _promo != null) {
+      await _applyCoupon(silent: true);
+    }
+  }
+
+  /// Validate the coupon server-side. `silent` re-runs it after the cart or
+  /// delivery changed without spamming the field with messages.
+  Future<void> _applyCoupon({bool silent = false}) async {
+    final code = _couponCtrl.text.trim();
+    if (code.isEmpty) {
+      setState(() {
+        _promo = null;
+        _couponError = '';
+      });
+      return;
+    }
+    final cart = context.read<GroceryCartProvider>();
+    if (cart.items.isEmpty) {
+      setState(() => _couponError = 'Cart is empty');
+      return;
+    }
+    setState(() {
+      _couponBusy = true;
+      if (!silent) _couponError = '';
+    });
+    try {
+      final res = await PromoService.validateCoupon(
+        storeId: widget.store.id,
+        latitude: _lat,
+        longitude: _lng,
+        items: cart.items.map((e) => e.toRpc()).toList(),
+        couponCode: code,
+      );
+      if (!mounted) return;
+      setState(() {
+        _couponBusy = false;
+        if (res.valid) {
+          _promo = res;
+          _couponError = '';
+        } else {
+          _promo = null;
+          _couponError = res.reason.isEmpty ? 'COUPON_INVALID' : res.reason;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _couponBusy = false;
+        _promo = null;
+        if (!silent) _couponError = userErrorMessage(e);
+      });
+    }
+  }
+
+  void _removeCoupon() {
+    _couponCtrl.clear();
+    setState(() {
+      _promo = null;
+      _couponError = '';
+    });
   }
 
   Future<void> _placeOrder() async {
@@ -190,6 +267,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         instructions: _instructionsCtrl.text.trim(),
         paymentMethod: _payment,
         items: cart.items,
+        couponCode: _promo?.code ?? '',
       );
       if (!mounted) return;
       _orderId = res['order_id']?.toString() ?? '';
@@ -542,6 +620,100 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     ];
   }
 
+  Widget _buildCouponSection(String Function(String) tr) {
+    final applied = _promo;
+    if (applied != null) {
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF16A34A).withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.local_offer, size: 18, color: Color(0xFF16A34A)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${applied.code} · ${tr('promo_coupon_applied')}',
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF16A34A)),
+              ),
+            ),
+            TextButton(
+              onPressed: _couponBusy ? null : _removeCoupon,
+              child: Text(tr('promo_remove')),
+            ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _couponCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  enabled: !_couponBusy,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: tr('promo_coupon_hint'),
+                    prefixIcon: const Icon(Icons.local_offer_outlined, size: 18),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 12),
+                  ),
+                  onSubmitted: (_) => _applyCoupon(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: _couponBusy ? null : _applyCoupon,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2563EB),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: _couponBusy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : Text(tr('promo_apply')),
+                ),
+              ),
+            ],
+          ),
+          if (_couponError.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              PromoService.errorKeyFor(_couponError) == null
+                  ? _couponError
+                  : tr(PromoService.errorKeyFor(_couponError)!),
+              style: const TextStyle(fontSize: 12, color: Color(0xFFEF4444)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildTotalBar(BuildContext context, String Function(String) tr) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -553,6 +725,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          _buildCouponSection(tr),
           if (!GroceryService.orderingEnabled) ...[
             Container(
               width: double.infinity,
@@ -617,6 +790,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               Text('\u20B9${_delivery.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             ],
           ),
+          if (_productDiscount > 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(tr('promo_product_discount'), style: const TextStyle(fontSize: 14, color: Color(0xFF16A34A))),
+                Text('-\u20B9${_productDiscount.toStringAsFixed(0)}',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
+              ],
+            ),
+          ],
+          if (_deliveryDiscount > 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(tr('promo_delivery_discount'), style: const TextStyle(fontSize: 14, color: Color(0xFF16A34A))),
+                Text('-\u20B9${_deliveryDiscount.toStringAsFixed(0)}',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
+              ],
+            ),
+          ],
           const Divider(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
+import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_shop_detail_screen.dart';
+import 'package:onedistrict/features/promotions/models/promo_models.dart';
+import 'package:onedistrict/features/promotions/services/promo_service.dart';
+import 'package:onedistrict/core/widgets/listing_network_image.dart';
 
 /// Grocery landing page shown as the "Grocery" tab in the bottom navigation.
 /// Lists all active stores and keeps the cart bar pinned at the bottom.
@@ -20,6 +25,7 @@ class GroceryHomeScreen extends StatefulWidget {
 
 class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
   List<GroceryStore> _stores = [];
+  List<PromoCampaign> _campaigns = [];
   bool _loading = true;
   String _error = '';
 
@@ -41,6 +47,7 @@ class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
         _stores = stores;
         _loading = false;
       });
+      _loadCampaigns();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -48,6 +55,27 @@ class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
         _error = userErrorMessage(e);
       });
     }
+  }
+
+  Future<void> _loadCampaigns() async {
+    try {
+      final campaigns = await PromoService.fetchActiveCampaigns();
+      if (!mounted) return;
+      setState(() => _campaigns = campaigns);
+    } catch (_) {
+      // Non-fatal: the promotions rail simply stays hidden.
+    }
+  }
+
+  Future<void> _openCampaign(PromoCampaign c) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _CampaignSheet(campaign: c),
+    );
   }
 
   @override
@@ -64,6 +92,8 @@ class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
           ),
+          if (_campaigns.isNotEmpty)
+            _CampaignRail(campaigns: _campaigns, onTap: _openCampaign),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _load,
@@ -259,6 +289,255 @@ class _StoreTile extends StatelessWidget {
               const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal rail of active promotion campaigns shown above the store list.
+class _CampaignRail extends StatelessWidget {
+  final List<PromoCampaign> campaigns;
+  final ValueChanged<PromoCampaign> onTap;
+  const _CampaignRail({required this.campaigns, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 152,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        itemCount: campaigns.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, i) {
+          final c = campaigns[i];
+          return GestureDetector(
+            onTap: () => onTap(c),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                width: 300,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (c.imageUrl.isNotEmpty)
+                      ListingNetworkImage(
+                        imageUrl: firstImageUrl(c.imageUrl) ?? c.imageUrl,
+                        reqWidth: 600,
+                        reqHeight: 300,
+                        placeholderIcon: Icons.local_offer,
+                        errorIcon: Icons.local_offer,
+                        iconSize: 32,
+                        fit: BoxFit.cover,
+                      )
+                    else
+                      const ColoredBox(color: Color(0xFF2563EB)),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.65),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 10,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (c.headline.isNotEmpty)
+                            Text(
+                              c.headline,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16),
+                            ),
+                          if (c.name.isNotEmpty)
+                            Text(
+                              c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 12),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Bottom sheet with a campaign's copy and (when linked) its coupon code.
+class _CampaignSheet extends StatefulWidget {
+  final PromoCampaign campaign;
+  const _CampaignSheet({required this.campaign});
+
+  @override
+  State<_CampaignSheet> createState() => _CampaignSheetState();
+}
+
+class _CampaignSheetState extends State<_CampaignSheet> {
+  bool _loading = false;
+  String _code = '';
+  String _couponName = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.campaign.couponId;
+    if (id != null) _loadCoupon(id);
+  }
+
+  Future<void> _loadCoupon(int id) async {
+    setState(() => _loading = true);
+    try {
+      final brief = await PromoService.fetchCouponBrief(id);
+      if (!mounted) return;
+      setState(() {
+        _code = brief?['code']?.toString() ?? '';
+        _couponName = brief?['name']?.toString() ?? '';
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: _code));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$_code copied')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = Provider.of<LanguageProvider>(context).tr;
+    final c = widget.campaign;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (c.imageUrl.isNotEmpty)
+              ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                child: SizedBox(
+                  height: 180,
+                  width: double.infinity,
+                  child: ListingNetworkImage(
+                    imageUrl: firstImageUrl(c.imageUrl) ?? c.imageUrl,
+                    reqWidth: 800,
+                    reqHeight: 400,
+                    placeholderIcon: Icons.local_offer,
+                    errorIcon: Icons.local_offer,
+                    iconSize: 40,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.headline.isNotEmpty ? c.headline : c.name,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  if (c.description.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(c.description, style: const TextStyle(fontSize: 14)),
+                  ],
+                  if (_loading) ...[
+                    const SizedBox(height: 12),
+                    const LinearProgressIndicator(minHeight: 2),
+                  ],
+                  if (_code.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF16A34A).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color:
+                                const Color(0xFF16A34A).withValues(alpha: 0.4)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.local_offer,
+                              size: 18, color: Color(0xFF16A34A)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  tr('promo_coupon_code'),
+                                  style: TextStyle(
+                                      fontSize: 11, color: Colors.grey[600]),
+                                ),
+                                Text(
+                                  _code,
+                                  style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1),
+                                ),
+                                if (_couponName.isNotEmpty)
+                                  Text(
+                                    _couponName,
+                                    style: TextStyle(
+                                        fontSize: 12, color: Colors.grey[600]),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _copy,
+                            icon: const Icon(Icons.copy, size: 16),
+                            label: Text(tr('promo_copy')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (c.terms.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      c.terms,
+                      style: TextStyle(fontSize: 11.5, color: Colors.grey[600]),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
