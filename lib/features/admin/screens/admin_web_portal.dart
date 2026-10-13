@@ -8,16 +8,13 @@ import 'package:onedistrict/core/constants/app_constants.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_listings_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_shopping_lists_screen.dart';
 import 'package:onedistrict/features/admin/screens/analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/banner_manager_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/location_coverage_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/notification_center_screen.dart';
 import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/reviews_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/store_vendors_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart';
 import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
@@ -62,7 +59,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
 
   StreamSubscription<AuthState>? _authSub;
 
-  static const int _sectionCount = 15;
+  static const int _sectionCount = 12;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -96,11 +93,6 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
           builder: (_) => const AdminListingsScreen(),
         ),
         _AdminSection(
-          title: tr('location_coverage'),
-          icon: Icons.map_outlined,
-          builder: (_) => const LocationCoverageAdminScreen(),
-        ),
-        _AdminSection(
           title: tr('banner_manager'),
           icon: Icons.view_carousel_outlined,
           builder: (_) => const BannerManagerScreen(),
@@ -129,16 +121,6 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
           title: tr('grocery_management'),
           icon: Icons.shopping_basket_outlined,
           builder: (_) => const GroceryOwnerHomeScreen(),
-        ),
-        _AdminSection(
-          title: tr('od_store_vendors'),
-          icon: Icons.person_search_outlined,
-          builder: (_) => const StoreVendorsAdminScreen(),
-        ),
-        _AdminSection(
-          title: tr('od_admin_shopping_lists'),
-          icon: Icons.checklist_outlined,
-          builder: (_) => const AdminShoppingListsScreen(),
         ),
         _AdminSection(
           title: tr('home_sections'),

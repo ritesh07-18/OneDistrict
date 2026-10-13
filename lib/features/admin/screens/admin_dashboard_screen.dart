@@ -16,9 +16,6 @@ import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.da
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
-import 'package:onedistrict/features/admin/screens/store_vendors_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_shopping_lists_screen.dart';
-import 'package:onedistrict/features/admin/screens/location_coverage_admin_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -109,14 +106,6 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                   const SizedBox(height: 12),
                   _sectionCard(
-                    tr('location_coverage'),
-                    Icons.map,
-                    Colors.cyan,
-                    tr('location_coverage_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocationCoverageAdminScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionCard(
                     tr('banner_manager'),
                     Icons.view_carousel,
                     Colors.orange,
@@ -194,22 +183,6 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.green,
                     tr('grocery_management_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('od_store_vendors'),
-                    Icons.person_search,
-                    Colors.lightGreen,
-                    tr('od_store_vendors_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreVendorsAdminScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('od_admin_shopping_lists'),
-                    Icons.list_alt,
-                    Colors.teal,
-                    tr('od_admin_shopping_lists_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminShoppingListsScreen())),
                   ),
 
                 ],
