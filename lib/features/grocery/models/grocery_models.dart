@@ -393,6 +393,14 @@ class CartItem {
 
   double get lineTotal => product.price * qty;
 
+  /// Printed MRP per unit when it genuinely sits above the price (mirrors
+  /// GroceryPrice.hasDiscount); otherwise the selling price, so an item sold at
+  /// its MRP contributes no saving.
+  double get mrpUnit => product.mrp > product.price ? product.mrp : product.price;
+
+  /// Printed (MRP) value of the whole line.
+  double get mrpLineTotal => mrpUnit * qty;
+
   /// GST component already included in [lineTotal] (prices are GST-inclusive).
   double get taxAmount {
     final rate = product.gstRate;

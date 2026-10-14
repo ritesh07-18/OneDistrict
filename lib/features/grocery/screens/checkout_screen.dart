@@ -716,6 +716,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildTotalBar(BuildContext context, String Function(String) tr) {
+    final cart = context.watch<GroceryCartProvider>();
+    final mrpTotal = cart.mrpTotal;
+    final odDiscount = cart.oneDistrictDiscount;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -755,10 +758,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(tr('subtotal'), style: const TextStyle(fontSize: 14)),
-              Text('\u20B9${_subtotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(tr('od_item_total'), style: const TextStyle(fontSize: 14)),
+              Text('\u20B9${mrpTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             ],
           ),
+          if (odDiscount > 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(tr('od_onedistrict_discount'), style: const TextStyle(fontSize: 14, color: Color(0xFF16A34A))),
+                Text('-\u20B9${odDiscount.toStringAsFixed(0)}',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
+              ],
+            ),
+          ],
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

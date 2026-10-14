@@ -329,8 +329,9 @@ GRANT EXECUTE ON FUNCTION public.grocery_store_invoice_profile(bigint) TO anon, 
 
 -- ---------------------------------------------------------------------------
 -- 7. Margin / profit report (ADMIN ONLY).
---    Revenue is what the customer paid; cost is the live product cost applied
---    to the effective ordered quantity; margin = revenue - cost.
+--    Revenue is what the customer paid (GST-inclusive); cost is the live
+--    product cost applied to the effective ordered quantity; the collected GST
+--    is a liability, so margin = revenue - GST - cost.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.grocery_margin_report(
   p_from timestamptz DEFAULT NULL,
@@ -350,7 +351,8 @@ BEGIN
       'revenue',       COALESCE(round(sum(o.total), 2), 0),
       'gst_collected', COALESCE(round(sum(o.tax_total), 2), 0),
       'cost',          COALESCE(round(sum(c.cost), 2), 0),
-      'gross_margin',  COALESCE(round(sum(o.total) - sum(c.cost), 2), 0),
+      -- GST collected is a liability, not profit, so margin is net of tax.
+      'gross_margin',  COALESCE(round(sum(o.total) - sum(o.tax_total) - sum(c.cost), 2), 0),
       'delivery_collected', COALESCE(round(sum(o.delivery_charge), 2), 0),
       'discounts',     COALESCE(round(sum(o.discount_total), 2), 0)
     )

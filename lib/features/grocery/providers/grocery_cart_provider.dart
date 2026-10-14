@@ -14,6 +14,17 @@ class GroceryCartProvider extends ChangeNotifier {
 
   double get subtotal => _items.values.fold(0, (sum, it) => sum + it.lineTotal);
 
+  /// Sum of the printed (MRP) prices across the cart — the "actual" total the
+  /// customer sees before the OneDistrict discount is applied.
+  double get mrpTotal => _items.values.fold(0, (sum, it) => sum + it.mrpLineTotal);
+
+  /// The saving the customer makes versus the printed price, surfaced as the
+  /// "OneDistrict Discount". Never negative.
+  double get oneDistrictDiscount {
+    final d = mrpTotal - subtotal;
+    return d < 0 ? 0 : d;
+  }
+
   bool get isEmpty => _items.isEmpty;
 
   int qtyOf(GroceryProduct p) => _items[p.id]?.qty ?? 0;
