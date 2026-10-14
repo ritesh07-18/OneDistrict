@@ -17,6 +17,7 @@ import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/features/promotions/models/promo_models.dart';
 import 'package:onedistrict/features/promotions/services/promo_service.dart';
 
@@ -159,12 +160,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
     final subtotal = _subtotal;
     _lastCheckedSubtotal = subtotal;
+    final itemCount = context.read<GroceryCartProvider>().items.length;
     try {
       final res = await PromoService.computeDelivery(
         storeId: widget.store.id,
         latitude: _lat,
         longitude: _lng,
         subtotal: subtotal,
+        itemCount: itemCount,
       );
       if (!mounted) return;
       setState(() => _deliveryCheck = res);
@@ -260,6 +263,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         latitude: _lat,
         longitude: _lng,
         subtotal: cart.subtotal,
+        itemCount: cart.items.length,
       );
       if (!mounted) return;
       _deliveryCheck = check;
@@ -369,7 +373,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!mounted) return;
       setState(() => _processing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: const Text('Payment received but confirmation pending. Tap to verify again.'),
           action: SnackBarAction(label: 'VERIFY', onPressed: _verifyLast),
         ),
@@ -405,7 +409,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!mounted) return;
       setState(() => _processing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: const Text('Verification pending. Check My Orders later.'),
           action: SnackBarAction(label: 'RETRY', onPressed: _verifyLast),
         ),
@@ -421,13 +425,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (key != null) msg = tr(key);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg, style: const TextStyle(color: Colors.white)), backgroundColor: const Color(0xFFEF4444)),
+      SnackBar(duration: const Duration(seconds: 3), content: Text(msg, style: const TextStyle(color: Colors.white)), backgroundColor: const Color(0xFFEF4444)),
     );
   }
 
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg, style: const TextStyle(color: Colors.white)), backgroundColor: const Color(0xFFEF4444)),
+      SnackBar(duration: const Duration(seconds: 3), content: Text(msg, style: const TextStyle(color: Colors.white)), backgroundColor: const Color(0xFFEF4444)),
     );
   }
 
@@ -955,7 +959,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 onPressed: () {
                   Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => OrderTrackingScreen(orderId: int.tryParse(orderId) ?? 0)),
+                    MaterialPageRoute(
+                      settings: RouteSettings(name: OdRoutes.orderDetail(orderId)),
+                      builder: (_) => OrderTrackingScreen(orderId: int.tryParse(orderId) ?? 0),
+                    ),
                     (route) => route.isFirst,
                   );
                 },

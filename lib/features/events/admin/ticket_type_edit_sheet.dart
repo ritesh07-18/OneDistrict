@@ -86,7 +86,7 @@ class _TicketTypeEditSheetState extends State<TicketTypeEditSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save ticket type.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not save ticket type.')),
       );
     }
   }

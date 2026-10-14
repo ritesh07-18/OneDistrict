@@ -8,6 +8,7 @@ import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({super.key});
@@ -99,11 +100,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           itemBuilder: (context, i) => _OrderCard(
                             order: _orders[i],
                             onTap: () async {
-                              await Navigator.push(
+                              await odPush(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (_) => OrderTrackingScreen(orderId: _orders[i].id),
-                                ),
+                                OrderTrackingScreen(orderId: _orders[i].id),
+                                location: OdRoutes.orderDetail(_orders[i].id),
                               );
                               _load();
                             },

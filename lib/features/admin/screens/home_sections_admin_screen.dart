@@ -76,7 +76,7 @@ class _HomeSectionsAdminScreenState extends State<HomeSectionsAdminScreen> {
 
   void _showSnack(String message) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(message)));
     }
   }
 

@@ -132,7 +132,7 @@ Future<void> _useCurrentLocation(
   if (!result.ok) {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 3), 
         content: Text(lang.tr(result.messageKey)),
         action: (result.status == CurrentLocationStatus.permissionDeniedForever)
             ? SnackBarAction(
@@ -161,7 +161,7 @@ Future<void> _useCurrentLocation(
   );
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
-    SnackBar(
+    SnackBar(duration: const Duration(seconds: 3), 
       content: Text(
         (address != null && address.isNotEmpty)
             ? '${lang.tr('location_set')}: $address'
@@ -173,7 +173,7 @@ Future<void> _useCurrentLocation(
 
 void _toast(ScaffoldMessengerState messenger, String text) {
   messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(content: Text(text)));
+  messenger.showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(text)));
 }
 
 void _showSetSnack(
@@ -183,7 +183,7 @@ void _showSetSnack(
 ) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
-    SnackBar(
+    SnackBar(duration: const Duration(seconds: 3), 
       content: Text(
         address.isNotEmpty
             ? '${lang.tr('location_set')}: $address'

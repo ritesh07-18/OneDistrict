@@ -79,7 +79,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
       if (!mounted) return;
       setState(() => _creating = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not create your booking. Please check your connection and try again.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not create your booking. Please check your connection and try again.')),
       );
     }
   }
@@ -103,7 +103,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
       default:
         msg = 'Could not create your booking. Please try again.';
     }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(msg)));
   }
 
   @override

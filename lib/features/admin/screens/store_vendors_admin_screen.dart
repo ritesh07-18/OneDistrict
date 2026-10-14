@@ -45,7 +45,7 @@ class _StoreVendorsAdminScreenState extends State<StoreVendorsAdminScreen> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(message)));
   }
 
   Future<void> _addStore() async {

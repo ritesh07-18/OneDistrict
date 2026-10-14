@@ -87,13 +87,13 @@ class _AdminListingLocationsScreenState
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Listing pinned')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Listing pinned')),
       );
       _load();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: $e')),
+        SnackBar(duration: const Duration(seconds: 3), content: Text('Failed: $e')),
       );
     }
   }

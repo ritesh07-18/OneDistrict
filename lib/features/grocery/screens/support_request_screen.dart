@@ -43,13 +43,13 @@ class _SupportRequestScreenState extends State<SupportRequestScreen> {
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Support request sent. Store will contact you.'), behavior: SnackBarBehavior.floating),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Support request sent. Store will contact you.'), behavior: SnackBarBehavior.floating),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }

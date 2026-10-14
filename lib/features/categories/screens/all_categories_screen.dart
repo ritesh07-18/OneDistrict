@@ -5,6 +5,7 @@ import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/core/models/category_item.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 
 class AllCategoriesScreen extends StatelessWidget {
@@ -40,9 +41,11 @@ class AllCategoriesScreen extends StatelessWidget {
             item: cat,
             onTap: () {
               if (cat.name == otherCategory.name) {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const OtherCategoriesScreen()));
+                odPush(context, const OtherCategoriesScreen(),
+                    location: OdRoutes.otherCategories);
               } else {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryListingsScreen(category: cat.name)));
+                odPush(context, CategoryListingsScreen(category: cat.name),
+                    location: OdRoutes.categoryDetail(cat.name));
               }
             },
           );

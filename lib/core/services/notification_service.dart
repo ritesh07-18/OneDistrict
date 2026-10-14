@@ -182,7 +182,7 @@ class NotificationService {
             style: TextStyle(color: theme.onPrimary),
           ),
         ),
-        duration: const Duration(seconds: 5),
+        duration: const Duration(seconds: 3),
         action: onTap != null
             ? SnackBarAction(
                 label: Provider.of<LanguageProvider>(context, listen: false).tr('od_open'),

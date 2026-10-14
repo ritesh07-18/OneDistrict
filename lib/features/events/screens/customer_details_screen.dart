@@ -112,7 +112,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(message)));
   }
 
   @override

@@ -55,7 +55,7 @@ class _ImageRecompressScreenState extends State<ImageRecompressScreen> {
       if (mounted) {
         setState(() { recompressing = false; });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(userErrorMessage(e))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e))),
         );
       }
     }

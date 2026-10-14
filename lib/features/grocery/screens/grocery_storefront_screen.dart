@@ -13,6 +13,7 @@ import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/screens/my_orders_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_list_upload_screen.dart';
 import 'package:onedistrict/features/grocery/screens/checkout_screen.dart';
 import 'package:onedistrict/features/location/utils/map_links.dart';
@@ -200,8 +201,8 @@ class _GroceryStorefrontState extends State<GroceryStorefront> {
             ),
             const SizedBox(width: 8),
             IconButton.filledTonal(
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
+              onPressed: () => odPush(context, const MyOrdersScreen(),
+                  location: OdRoutes.myOrders),
               style: IconButton.styleFrom(
                 backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.1),
                 minimumSize: const Size.square(48),

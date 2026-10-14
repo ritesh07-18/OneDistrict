@@ -68,7 +68,7 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
           content: Text(product == null ? tr('od_product_saved') : tr('od_product_saved')),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF2563EB),
@@ -99,7 +99,7 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
           content: Text(tr('od_product_deleted')),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
@@ -108,7 +108,7 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }
@@ -478,7 +478,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userErrorMessage(e)),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)),
             backgroundColor: const Color(0xFFEF4444)),
       );
     }

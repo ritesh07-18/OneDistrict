@@ -50,7 +50,7 @@ class _AdminTicketsScreenState extends State<AdminTicketsScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load tickets.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not load tickets.')),
       );
     }
   }

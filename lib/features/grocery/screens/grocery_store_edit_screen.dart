@@ -132,7 +132,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     if (_deliveryAvailable && (_lat == null || _lng == null)) {
       final trLoc = Provider.of<LanguageProvider>(context, listen: false).tr;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: Text(trLoc('od_store_location_required')),
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -193,7 +193,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
       final tr2 = Provider.of<LanguageProvider>(context, listen: false).tr;
       final key = e is GroceryException ? GroceryService.errorKeyFor(e.code) : null;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: Text(key != null && tr2(key).isNotEmpty ? tr2(key) : tr2('error_generic')),
           backgroundColor: const Color(0xFFEF4444),
         ),

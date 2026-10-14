@@ -37,7 +37,7 @@ final phoneController = TextEditingController();
     if (!RegExp(r'^[0-9]{10}$')
     .hasMatch(phoneController.text.trim())) {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
+    SnackBar(duration: const Duration(seconds: 3), 
       content: Text(
         tr('enter_valid_phone'),
       ),
@@ -85,7 +85,7 @@ email:
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('error_generic'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))),
         );
       }
     } finally {

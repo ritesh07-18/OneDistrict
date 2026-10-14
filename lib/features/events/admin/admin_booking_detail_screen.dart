@@ -44,7 +44,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load booking.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not load booking.')),
       );
     }
   }
@@ -58,7 +58,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       if (!mounted) return;
       setState(() => _actionBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not confirm booking.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not confirm booking.')),
       );
     }
   }
@@ -72,7 +72,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       if (!mounted) return;
       setState(() => _actionBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not confirm booking.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not confirm booking.')),
       );
     }
   }
@@ -86,7 +86,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       if (!mounted) return;
       setState(() => _actionBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update payment status.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not update payment status.')),
       );
     }
   }
@@ -116,7 +116,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       if (!mounted) return;
       setState(() => _actionBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not cancel booking.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not cancel booking.')),
       );
     }
   }
@@ -146,7 +146,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       if (!mounted) return;
       setState(() => _actionBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not mark as refunded.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not mark as refunded.')),
       );
     }
   }

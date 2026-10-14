@@ -283,7 +283,7 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
   }
 
   void _toast(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(msg)));
   }
 
   // ------------------------------------------------------------------

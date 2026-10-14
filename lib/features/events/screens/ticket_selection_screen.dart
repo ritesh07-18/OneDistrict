@@ -50,7 +50,7 @@ class _TicketSelectionScreenState extends State<TicketSelectionScreen> {
   void _continue() {
     if (_totalTickets <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select at least one ticket.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Please select at least one ticket.')),
       );
       return;
     }

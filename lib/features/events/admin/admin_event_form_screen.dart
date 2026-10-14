@@ -146,7 +146,7 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
       await _loadTicketTypes();
     } on EventException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
         content: Text(e.code == 'TICKET_TYPE_HAS_SOLD'
             ? 'This type has sold tickets and cannot be deleted. Pause it instead.'
             : 'Could not delete.'),
@@ -154,7 +154,7 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not delete the ticket type.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not delete the ticket type.')),
       );
     }
   }
@@ -265,12 +265,12 @@ class _AdminEventFormScreenState extends State<AdminEventFormScreen> {
               ? 'Could not save the event. Please try again.'
               : e.raw.replaceFirst('Exception: ', '');
       }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(msg)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save the event. Check your connection.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not save the event. Check your connection.')),
       );
     }
   }

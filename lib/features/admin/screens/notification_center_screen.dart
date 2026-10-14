@@ -71,14 +71,14 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   void _showError(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(backgroundColor: Colors.red, content: Text(msg)),
+      SnackBar(duration: const Duration(seconds: 3), backgroundColor: Colors.red, content: Text(msg)),
     );
   }
 
   void _showSuccess(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(backgroundColor: Colors.green, content: Text(msg)),
+      SnackBar(duration: const Duration(seconds: 3), backgroundColor: Colors.green, content: Text(msg)),
     );
   }
 

@@ -157,7 +157,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void _showMsg(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg)));
+      ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(msg)));
   }
 
   @override

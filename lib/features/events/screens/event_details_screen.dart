@@ -132,7 +132,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     final totalAvailable = _ticketTypes.fold<int>(0, (sum, t) => sum + t.available);
     if (totalAvailable <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This event is sold out.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('This event is sold out.')),
       );
       return;
     }

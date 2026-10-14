@@ -30,7 +30,7 @@ class _ReviewsAdminScreenState extends State<ReviewsAdminScreen> {
       if (mounted) {
         setState(() => loading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_load_reviews', {'error': Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')}))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(Provider.of<LanguageProvider>(context, listen: false).trWith('failed_load_reviews', {'error': Provider.of<LanguageProvider>(context, listen: false).tr('error_generic')}))),
         );
       }
     }
@@ -62,17 +62,17 @@ class _ReviewsAdminScreenState extends State<ReviewsAdminScreen> {
       if (success) {
         loadReviews(silent: true);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('review_deleted'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('review_deleted'))),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('failed_delete_review'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('failed_delete_review'))),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('failed_delete_review'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('failed_delete_review'))),
         );
       }
     }

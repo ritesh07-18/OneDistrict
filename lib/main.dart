@@ -9,6 +9,7 @@ import 'package:onedistrict/app/app_navigator.dart';
 import 'package:onedistrict/config/supabase_config.dart';
 import 'package:onedistrict/core/services/auto_notification_service.dart';
 import 'package:onedistrict/core/services/fcm_service.dart';
+import 'package:onedistrict/core/utils/web_url.dart';
 
 /// Application bootstrap.
 ///
@@ -24,6 +25,11 @@ import 'package:onedistrict/core/services/fcm_service.dart';
 ///      immediately instead of blocking on native init + permission prompts
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // On web, use path-based URLs (`/grocery`, `/listing/12`) instead of hash
+  // URLs so each page has a clean, shareable, refreshable address. No-op on
+  // mobile/desktop.
+  configureWebUrlStrategy();
 
   // Web reads Supabase config from compile-time --dart-define, because static
   // hosts (Hostinger) block serving a bundled .env asset (HTTP 403). On mobile

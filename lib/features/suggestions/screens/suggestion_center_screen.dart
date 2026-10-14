@@ -105,13 +105,13 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
       await SuggestionService.deleteSuggestion(id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('suggestion_deleted'))),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(tr('suggestion_deleted'))),
       );
       await _load();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('error_generic'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))),
         );
       }
     }
@@ -172,7 +172,7 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
               final t = titleController.text.trim();
               if (t.isEmpty) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text(tr('suggestion_title_required'))),
+                  SnackBar(duration: const Duration(seconds: 3), content: Text(tr('suggestion_title_required'))),
                 );
                 return;
               }
@@ -193,14 +193,14 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('suggestion_added'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('suggestion_added'))),
         );
       }
       await _load();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('error_generic'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))),
         );
       }
     }

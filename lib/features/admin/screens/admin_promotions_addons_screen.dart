@@ -120,7 +120,7 @@ class _CampaignsPaneState extends State<_CampaignsPane> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+          .showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e))));
       setState(() => _loading = false);
     }
   }
@@ -441,7 +441,7 @@ class _DeliveryRulesPaneState extends State<_DeliveryRulesPane> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+          .showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e))));
       setState(() => _loading = false);
     }
   }
@@ -807,11 +807,11 @@ class _SettingsPaneState extends State<_SettingsPane> {
       await PromoService.saveSettings(updates);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Settings saved')));
+          .showSnackBar(const SnackBar(duration: Duration(seconds: 3), content: Text('Settings saved')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+          .showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

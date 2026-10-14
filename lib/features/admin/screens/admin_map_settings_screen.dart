@@ -130,13 +130,13 @@ class _AdminMapSettingsScreenState extends State<AdminMapSettingsScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Settings saved')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Settings saved')),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Save failed: $e')),
+        SnackBar(duration: const Duration(seconds: 3), content: Text('Save failed: $e')),
       );
     }
   }

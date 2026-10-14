@@ -21,7 +21,7 @@ class DigitalTicketScreen extends StatelessWidget {
     );
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not share the ticket. Please try again.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not share the ticket. Please try again.')),
       );
     }
   }
@@ -30,7 +30,7 @@ class DigitalTicketScreen extends StatelessWidget {
     final ok = await TicketImageService.downloadTicketImage(_ticketKey);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 3), 
         content: Text(ok ? 'Ticket saved to your gallery' : 'Could not save the ticket image'),
       ),
     );
@@ -40,7 +40,7 @@ class DigitalTicketScreen extends StatelessWidget {
     await Clipboard.setData(ClipboardData(text: ticket.ticketNo));
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ticket number copied')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Ticket number copied')),
       );
     }
   }

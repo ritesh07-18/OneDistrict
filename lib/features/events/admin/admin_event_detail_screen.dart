@@ -52,7 +52,7 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load event details.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not load event details.')),
       );
     }
   }
@@ -114,12 +114,12 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
       if (!mounted) return;
       _load();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Price updated.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Price updated.')),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update the price.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not update the price.')),
       );
     }
   }
@@ -328,7 +328,7 @@ class _AdminEventDetailScreenState extends State<AdminEventDetailScreen> {
                   _load();
                 } on EventException catch (e) {
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
                     content: Text(e.code == 'TICKET_TYPE_HAS_SOLD'
                         ? 'This type has sold tickets and cannot be deleted. Pause it instead.'
                         : 'Could not delete.'),

@@ -186,7 +186,7 @@ class _GroceryCategoriesScreenState extends State<GroceryCategoriesScreen> {
   void _showSnack(String msg, Color color) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
+      ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
         content: Text(msg, style: const TextStyle(color: Colors.white)),
         behavior: SnackBarBehavior.floating,
         backgroundColor: color,

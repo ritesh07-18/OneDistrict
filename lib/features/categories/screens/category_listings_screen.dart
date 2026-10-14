@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/widgets/listing_tile_card.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
@@ -193,7 +194,8 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
                         listing: listing,
                         margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         onTap: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => ListingDetailsScreen(listing: listing)));
+                          odPush(context, ListingDetailsScreen(listing: listing),
+                              location: OdRoutes.listingDetail(listing['id']));
                         },
                       );
                     },

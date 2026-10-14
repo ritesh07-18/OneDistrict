@@ -38,7 +38,7 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Load failed: $e')));
+          .showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text('Load failed: $e')));
     }
   }
 
@@ -65,12 +65,12 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
       await GeoQueryService.deletePlace(place.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Place deleted')));
+          .showSnackBar(const SnackBar(duration: Duration(seconds: 3), content: Text('Place deleted')));
       _load();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+          .showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text('Delete failed: $e')));
     }
   }
 
@@ -234,7 +234,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
 
   void _snack(String msg) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+        .showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(msg)));
   }
 
   @override

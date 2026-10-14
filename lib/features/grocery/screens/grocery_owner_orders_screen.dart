@@ -333,7 +333,7 @@ class _GroceryOwnerOrdersScreenState extends State<GroceryOwnerOrdersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
           content: Text(tr('od_order_deleted')),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
@@ -343,7 +343,7 @@ class _GroceryOwnerOrdersScreenState extends State<GroceryOwnerOrdersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), 
           content: Text(userErrorMessage(e)),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
@@ -702,7 +702,7 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
         ? tr(GroceryService.errorKeyFor(e.code)!)
         : tr('error_generic');
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
+      SnackBar(duration: const Duration(seconds: 3), content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
     );
   }
 
@@ -830,7 +830,7 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
     );
     if (result != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Items reviewed: ${result['status']}'), behavior: SnackBarBehavior.floating),
+        SnackBar(duration: const Duration(seconds: 3), content: Text('Items reviewed: ${result['status']}'), behavior: SnackBarBehavior.floating),
       );
       _load();
     }
@@ -1159,7 +1159,7 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }

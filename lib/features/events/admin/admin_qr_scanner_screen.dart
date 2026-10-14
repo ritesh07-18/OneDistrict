@@ -106,7 +106,7 @@ class _AdminQrScannerScreenState extends State<AdminQrScannerScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not redeem the ticket.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not redeem the ticket.')),
       );
     } finally {
       if (mounted) setState(() => _marking = false);

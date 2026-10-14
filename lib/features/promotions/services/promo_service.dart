@@ -252,12 +252,14 @@ class PromoService {
     double? latitude,
     double? longitude,
     double subtotal = 0,
+    int itemCount = 0,
   }) async {
     final res = await _client.rpc('promo_compute_delivery', params: {
       'p_store_id': storeId,
       'p_lat': latitude,
       'p_lng': longitude,
       'p_subtotal': subtotal,
+      'p_item_count': itemCount,
     });
     return Map<String, dynamic>.from(res is Map ? res : {});
   }

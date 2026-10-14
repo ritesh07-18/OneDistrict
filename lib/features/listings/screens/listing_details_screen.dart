@@ -135,7 +135,7 @@ class _ListingDetailsScreenState
     if (phone.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('phone_not_available'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('phone_not_available'))),
         );
       }
       return;
@@ -238,7 +238,7 @@ class _ListingDetailsScreenState
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(success
+                            SnackBar(duration: const Duration(seconds: 3), content: Text(success
                                 ? (isEditing ? tr('review_updated') : tr('review_submitted'))
                                 : tr('failed_submit_review'))),
                           );
@@ -250,7 +250,7 @@ class _ListingDetailsScreenState
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(tr('failed_submit_review'))),
+                            SnackBar(duration: const Duration(seconds: 3), content: Text(tr('failed_submit_review'))),
                           );
                         }
                       }
@@ -285,7 +285,7 @@ class _ListingDetailsScreenState
     final success = await ReviewService.deleteReview(review['id']);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(success ? tr('review_deleted') : tr('failed_delete_review'))),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(success ? tr('review_deleted') : tr('failed_delete_review'))),
       );
       if (success) loadReviews();
     }

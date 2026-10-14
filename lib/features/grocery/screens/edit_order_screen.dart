@@ -55,7 +55,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }
@@ -69,7 +69,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
     final cart = context.read<GroceryCartProvider>();
     if (cart.items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one item'), backgroundColor: Color(0xFFEF4444)),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Add at least one item'), backgroundColor: Color(0xFFEF4444)),
       );
       return;
     }
@@ -86,7 +86,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
       if (!mounted) return;
       Navigator.pop(context, true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order updated'), behavior: SnackBarBehavior.floating),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Order updated'), behavior: SnackBarBehavior.floating),
       );
     } catch (e) {
       if (!mounted) return;
@@ -96,7 +96,7 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
           ? tr(GroceryService.errorKeyFor(e.code)!)
           : tr('error_generic');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
       );
     }
   }

@@ -40,7 +40,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       if (!mounted) return;
       setState(() => _loadingEvents = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load events.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not load events.')),
       );
     }
   }

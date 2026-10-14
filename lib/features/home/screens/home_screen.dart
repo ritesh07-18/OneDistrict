@@ -33,9 +33,14 @@ import 'package:onedistrict/features/home/widgets/floating_nav_bar.dart';
 import 'package:onedistrict/features/auth/utils/auth_gate.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/widgets/location_selector.dart';
+import 'package:onedistrict/app/app_router.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.initialTab = 0});
+
+  /// Bottom-navigation tab to open first. Set from the URL on web so a refresh
+  /// (or `/#/grocery`) restores the tab the user was on.
+  final int initialTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -55,7 +60,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _pages[0] = DashboardScreen(key: _dashboardKey);
+    currentIndex = widget.initialTab.clamp(0, _pages.length - 1);
+    _pages[currentIndex] = _buildPage(currentIndex);
   }
 
   Widget _buildPage(int index) {
@@ -105,11 +111,14 @@ class _HomeScreenState extends State<HomeScreen> {
     // Coming back to the Home tab refreshes banners so an admin
     // upload/edit made elsewhere shows up right away.
     if (value == 0) _dashboardKey.currentState?.refreshBanners();
+    // Mirror the tab into the browser URL so a refresh restores it.
+    OdRouter.controller.updateTopLocation(OdRoutes.tabPath(value));
   }
 
   void _handleBack() {
     if (currentIndex != 0) {
       setState(() => currentIndex = 0);
+      OdRouter.controller.updateTopLocation(OdRoutes.home);
       return;
     }
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
@@ -118,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
         now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
       _lastBackPressed = now;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: Text(tr('press_back_to_exit')),
           behavior: SnackBarBehavior.floating,
         ),
@@ -646,10 +655,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         onTap: () {
           final linkType = banner['link_type']?.toString().trim() ?? '';
           if (linkType == 'event') {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const EventsBrowseScreen()),
-            );
+            odPush(context, const EventsBrowseScreen(), location: OdRoutes.events);
             return;
           }
           final link = banner['link_url']?.toString().trim() ?? '';
@@ -673,12 +679,15 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void _openCategory(CategoryItem cat) {
     final Widget screen;
+    final String location;
     if (cat.name == weddingEventsCategory.name) {
       screen = const WeddingEventsScreen();
+      location = OdRoutes.weddingEvents;
     } else {
       screen = CategoryListingsScreen(category: cat.name);
+      location = OdRoutes.categoryDetail(cat.name);
     }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    odPush(context, screen, location: location);
   }
 
   /// Opens the location selector (current GPS or a point on the map) and
@@ -897,7 +906,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         icon: otherCategory.icon,
                         color: otherCategory.color,
                         onTap: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => const AllCategoriesScreen()));
+                          odPush(context, const AllCategoriesScreen(),
+                              location: OdRoutes.categories);
                         },
                       ),
                     ],
@@ -1021,7 +1031,11 @@ class _FeaturedCard extends StatelessWidget {
       },
       child: GestureDetector(
         onTap: () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => ListingDetailsScreen(listing: listing)));
+          odPush(
+            context,
+            ListingDetailsScreen(listing: listing),
+            location: OdRoutes.listingDetail(listing['id']),
+          );
         },
         child: Container(
           width: double.infinity,
@@ -1116,10 +1130,8 @@ class _SuggestionCenterCardState extends State<_SuggestionCenterCard> {
   }
 
   void _open() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SuggestionCenterScreen()),
-    ).then((_) => _load());
+    odPush(context, const SuggestionCenterScreen(), location: OdRoutes.suggestions)
+        .then((_) => _load());
   }
 
   @override

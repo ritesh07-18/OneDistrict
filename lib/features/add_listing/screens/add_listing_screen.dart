@@ -144,7 +144,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
     if (sizeKb > 5120) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Provider.of<LanguageProvider>(context).tr('image_too_large'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(Provider.of<LanguageProvider>(context).tr('image_too_large'))),
         );
       }
       return;
@@ -158,7 +158,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
     if (!['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Provider.of<LanguageProvider>(context).tr('invalid_image_format'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(Provider.of<LanguageProvider>(context).tr('invalid_image_format'))),
         );
       }
       return;
@@ -168,7 +168,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
     if (selectedImages.length >= _maxImages) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Provider.of<LanguageProvider>(context).trWith('max_images_reached', {'count': '$_maxImages'}))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(Provider.of<LanguageProvider>(context).trWith('max_images_reached', {'count': '$_maxImages'}))),
         );
       }
       return;
@@ -195,7 +195,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
     if (category.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Provider.of<LanguageProvider>(context).tr('select_category'))),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(Provider.of<LanguageProvider>(context).tr('select_category'))),
       );
       return;
     }
@@ -264,12 +264,12 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Provider.of<LanguageProvider>(context).tr('listing_submitted_approval'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(Provider.of<LanguageProvider>(context).tr('listing_submitted_approval'))),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e))));
       }
     } finally {
       if (mounted) setState(() { loading = false; });

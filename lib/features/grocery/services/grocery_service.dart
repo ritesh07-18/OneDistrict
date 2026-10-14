@@ -166,12 +166,14 @@ class GroceryService {
     double? latitude,
     double? longitude,
     double subtotal = 0,
+    int itemCount = 0,
   }) async {
     final res = await _rpc('grocery_check_delivery', {
       'p_store_id': storeId,
       'p_lat': latitude,
       'p_lng': longitude,
       'p_subtotal': subtotal,
+      'p_item_count': itemCount,
     });
     return res is Map ? Map<String, dynamic>.from(res) : {};
   }

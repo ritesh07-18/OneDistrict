@@ -126,7 +126,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: Text(tr(result.messageKey)),
           action: (result.status ==
                       CurrentLocationStatus.permissionDeniedForever &&

@@ -109,12 +109,12 @@ class _GroceryShoppingListsViewState extends State<GroceryShoppingListsView> {
       // Remove locally immediately, then re-fetch from Supabase so the
       // success message is only shown after the record is really gone.
       setState(() => _all.removeWhere((e) => e.id == r.id));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('od_list_deleted'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(tr('od_list_deleted'))));
       _load();
     } catch (e) {
       debugPrint('Delete shopping list failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('od_list_delete_failed'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(tr('od_list_delete_failed'))));
       }
     }
   }

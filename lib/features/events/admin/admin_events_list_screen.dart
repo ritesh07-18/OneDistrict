@@ -64,7 +64,7 @@ class _AdminEventsListScreenState extends State<AdminEventsListScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not change event status.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not change event status.')),
       );
     }
   }
@@ -92,7 +92,7 @@ class _AdminEventsListScreenState extends State<AdminEventsListScreen> {
     } on EventException catch (ex) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ex.code == 'EVENT_HAS_BOOKINGS'
+        SnackBar(duration: const Duration(seconds: 3), content: Text(ex.code == 'EVENT_HAS_BOOKINGS'
             ? 'This event has bookings and cannot be deleted. Set it to inactive instead.'
             : 'Could not delete the event.')),
       );

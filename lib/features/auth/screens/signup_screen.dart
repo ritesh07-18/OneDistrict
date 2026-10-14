@@ -32,7 +32,7 @@ final phoneController = TextEditingController();  final passwordController = Tex
     if (!acceptedTerms) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('accept_terms_error'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('accept_terms_error'))),
         );
       }
       return;
@@ -42,7 +42,7 @@ final phoneController = TextEditingController();  final passwordController = Tex
     if (!RegExp(r'^[0-9]{10}$').hasMatch(phone)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('enter_valid_phone'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('enter_valid_phone'))),
         );
       }
       return;
@@ -77,7 +77,7 @@ email:
             await _showAlreadyRegisteredDialog(tr);
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(tr('error_generic'))),
+              SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))),
             );
           }
         }
@@ -112,7 +112,7 @@ email:
           await _showAlreadyRegisteredDialog(tr);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(tr('error_generic'))),
+            SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))),
           );
         }
       }

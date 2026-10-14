@@ -57,12 +57,12 @@ class _SuggestionsAdminScreenState extends State<SuggestionsAdminScreen> {
       if (!mounted) return;
       loadSuggestions(silent: true);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('suggestion_deleted'))),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(tr('suggestion_deleted'))),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('error_generic'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))),
         );
       }
     }

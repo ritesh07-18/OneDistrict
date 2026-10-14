@@ -42,13 +42,13 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
       );
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('update_open_error'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('update_open_error'))),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('update_open_error'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(tr('update_open_error'))),
         );
       }
     } finally {

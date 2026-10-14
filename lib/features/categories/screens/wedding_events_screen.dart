@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 
 class WeddingEventsScreen extends StatefulWidget {
@@ -38,7 +39,8 @@ class _WeddingEventsScreenState extends State<WeddingEventsScreen> {
           return InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryListingsScreen(category: cat.name)));
+              odPush(context, CategoryListingsScreen(category: cat.name),
+                  location: OdRoutes.categoryDetail(cat.name));
             },
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

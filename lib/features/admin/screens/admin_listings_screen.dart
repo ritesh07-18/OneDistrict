@@ -174,12 +174,12 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
       final result = await ListingExpiryService.renewListing(id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result == true ? tr('renewed_30') : tr('could_not_renew'))),
+          SnackBar(duration: const Duration(seconds: 3), content: Text(result == true ? tr('renewed_30') : tr('could_not_renew'))),
         );
       }
       if (result == true) loadListings(silent: true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('error_generic'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(tr('error_generic'))));
     } finally {
       if (mounted) setState(() { _actionLoadingIds.remove(id); });
     }
@@ -190,7 +190,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
     final count = await ListingExpiryService.adminBulkRenew(_selectedIds.toList());
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(trWith('bulk_renewed_count', {'count': '$count'}))),
+        SnackBar(duration: const Duration(seconds: 3), content: Text(trWith('bulk_renewed_count', {'count': '$count'}))),
       );
       setState(() { _selectedIds.clear(); _selectMode = false; });
       loadListings(silent: true);
@@ -219,9 +219,9 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
       await Supabase.instance.client.from('listings').delete().eq('id', id);
       CacheService.invalidateAll();
       loadListings(silent: true);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('listing_removed'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(tr('listing_removed'))));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('failed_to_remove'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(tr('failed_to_remove'))));
     } finally {
       if (mounted) setState(() { _actionLoadingIds.remove(id); });
     }

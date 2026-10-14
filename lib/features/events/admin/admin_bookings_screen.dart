@@ -57,7 +57,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         _loading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load bookings.')),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Could not load bookings.')),
       );
     }
   }

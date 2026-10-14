@@ -1,18 +1,15 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'package:onedistrict/app/app_navigator.dart';
-import 'package:onedistrict/features/admin/screens/admin_web_portal.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/app/widgets/force_update_gate.dart';
-import 'package:onedistrict/app/widgets/notification_listener.dart';
 import 'package:onedistrict/core/theme/app_theme.dart';
 import 'package:onedistrict/core/widgets/app_background.dart';
 import 'package:onedistrict/features/auth/providers/auth_provider.dart';
 import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
-import 'package:onedistrict/features/splash/screens/splash_screen.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 
 /// Root widget of the application.
@@ -49,6 +46,13 @@ class OneDistrictApp extends StatelessWidget {
           // blue/white background is painted globally below.
           theme: appLightTheme(),
           themeMode: ThemeMode.light,
+          navigatorObservers: [OdRouter.observer],
+          // Route table + URL-driven restore. `onGenerateInitialRoutes` rebuilds
+          // the navigator stack from the browser URL on boot, so refreshing a
+          // page (or opening a deep link) lands on the same screen instead of
+          // resetting to Home.
+          onGenerateRoute: OdRouter.routeFor,
+          onGenerateInitialRoutes: OdRouter.initialRoutes,
           builder: (context, child) => ForceUpdateGate(
             child: AppBackground(
               // No global width clamp - the desktop-adapted shell (side rail +
@@ -56,13 +60,6 @@ class OneDistrictApp extends StatelessWidget {
               // exact mobile UI while desktop web gets a full-width layout.
               child: child ?? const SizedBox.shrink(),
             ),
-          ),
-          // `/founders` (web only) boots straight into the founder console
-          // instead of the consumer app. Mobile ignores this route entirely.
-          home: NotificationListenerWrapper(
-            child: kIsWeb && AdminWebPortal.isFoundersRoute()
-                ? const AdminWebPortal()
-                : const SplashScreen(),
           ),
         );
       },

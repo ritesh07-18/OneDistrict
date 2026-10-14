@@ -88,7 +88,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 3), 
           content: Text(res['status'] == 'CUSTOMER_CANCELLED'
               ? 'Order cancelled'
               : 'Order confirmed'),
@@ -127,7 +127,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order cancelled'), behavior: SnackBarBehavior.floating),
+        const SnackBar(duration: Duration(seconds: 3), content: Text('Order cancelled'), behavior: SnackBarBehavior.floating),
       );
       await _load();
     } catch (e) {
@@ -145,7 +145,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
       if (key != null) msg = tr(key);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
+      SnackBar(duration: const Duration(seconds: 3), content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
     );
   }
 

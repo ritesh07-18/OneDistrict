@@ -10,6 +10,7 @@ import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/features/events/screens/event_details_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/features/location/config/geo_settings.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/utils/nearby.dart';
@@ -180,9 +181,10 @@ class _EventTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.push(
+        onTap: () => odPush(
           context,
-          MaterialPageRoute(builder: (_) => EventDetailsScreen(eventId: event.id)),
+          EventDetailsScreen(eventId: event.id),
+          location: OdRoutes.eventDetail(event.id),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

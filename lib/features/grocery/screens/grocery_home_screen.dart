@@ -10,6 +10,7 @@ import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_shop_detail_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/features/promotions/models/promo_models.dart';
 import 'package:onedistrict/features/promotions/services/promo_service.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
@@ -137,15 +138,13 @@ class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
                                       itemBuilder: (context, i) => _StoreTile(
                                         store: _stores[i],
                                         onTap: () async {
-                                          await Navigator.push(
+                                          await odPush(
                                             context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  GroceryShopDetailScreen(
-                                                shopId: _stores[i].id,
-                                                shopName: _stores[i].name,
-                                              ),
+                                            GroceryShopDetailScreen(
+                                              shopId: _stores[i].id,
+                                              shopName: _stores[i].name,
                                             ),
+                                            location: OdRoutes.shopDetail(_stores[i].id),
                                           );
                                           if (mounted) setState(() {});
                                         },
@@ -160,14 +159,13 @@ class _GroceryHomeScreenState extends State<GroceryHomeScreen> {
                               itemBuilder: (context, i) => _StoreTile(
                                 store: _stores[i],
                                 onTap: () async {
-                                  await Navigator.push(
+                                  await odPush(
                                     context,
-                                    MaterialPageRoute(
-                                      builder: (_) => GroceryShopDetailScreen(
-                                        shopId: _stores[i].id,
-                                        shopName: _stores[i].name,
-                                      ),
+                                    GroceryShopDetailScreen(
+                                      shopId: _stores[i].id,
+                                      shopName: _stores[i].name,
                                     ),
+                                    location: OdRoutes.shopDetail(_stores[i].id),
                                   );
                                   if (mounted) setState(() {});
                                 },
@@ -425,7 +423,7 @@ class _CampaignSheetState extends State<_CampaignSheet> {
     await Clipboard.setData(ClipboardData(text: _code));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$_code copied')),
+      SnackBar(duration: const Duration(seconds: 3), content: Text('$_code copied')),
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
@@ -305,7 +306,8 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListingTileCard(
       listing: listing,
       onTap: () {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ListingDetailsScreen(listing: listing)));
+        odPush(context, ListingDetailsScreen(listing: listing),
+            location: OdRoutes.listingDetail(listing['id']));
       },
     );
   }
