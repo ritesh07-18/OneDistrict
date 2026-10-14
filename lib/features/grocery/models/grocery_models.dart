@@ -142,6 +142,7 @@ class GroceryStore {
   final String expectedDeliveryWindow;
   final String openingHours;
   final String closingHours;
+  final String gstin;
 
   const GroceryStore({
     required this.id,
@@ -163,6 +164,7 @@ class GroceryStore {
     this.expectedDeliveryWindow = 'Same-day delivery',
     this.openingHours = '',
     this.closingHours = '',
+    this.gstin = '',
   });
 
   bool get isOpen => isOpenAt(DateTime.now());
@@ -210,6 +212,7 @@ class GroceryStore {
         expectedDeliveryWindow: m['expected_delivery_window']?.toString() ?? 'Same-day delivery',
         openingHours: m['opening_hours']?.toString() ?? '',
         closingHours: m['closing_hours']?.toString() ?? '',
+        gstin: m['gstin']?.toString() ?? '',
       );
 }
 
@@ -252,6 +255,9 @@ class GroceryProduct {
   final String categoryName;
   final int? subcategoryId;
   final String subcategoryName;
+  final double gstRate;
+  final String hsnCode;
+  final double costPrice;
 
   const GroceryProduct({
     required this.id,
@@ -271,6 +277,9 @@ class GroceryProduct {
     this.categoryName = '',
     this.subcategoryId,
     this.subcategoryName = '',
+    this.gstRate = 0,
+    this.hsnCode = '',
+    this.costPrice = 0,
   });
 
   bool get orderable => isAvailable && !isHidden && inStock;
@@ -298,6 +307,9 @@ class GroceryProduct {
         categoryName: m['category_name']?.toString() ?? '',
         subcategoryId: m['subcategory_id'] == null ? null : _toNum(m['subcategory_id']).toInt(),
         subcategoryName: m['subcategory_name']?.toString() ?? '',
+        gstRate: _toNum(m['gst_rate']).toDouble(),
+        hsnCode: m['hsn_code']?.toString() ?? '',
+        costPrice: _toNum(m['cost_price']).toDouble(),
       );
 }
 
@@ -381,6 +393,14 @@ class CartItem {
 
   double get lineTotal => product.price * qty;
 
+  /// GST component already included in [lineTotal] (prices are GST-inclusive).
+  double get taxAmount {
+    final rate = product.gstRate;
+    if (rate <= 0) return 0;
+    final taxable = (lineTotal / (1 + rate / 100) * 100).roundToDouble() / 100;
+    return ((lineTotal - taxable) * 100).roundToDouble() / 100;
+  }
+
   Map<String, dynamic> toRpc() => {'product_id': product.id, 'qty': qty};
 }
 
@@ -402,6 +422,12 @@ class OrderItem {
   final String replacementUnit;
   final int? replacementQty;
   final bool isCustomerApproved;
+  final double gstRate;
+  final String hsnCode;
+  final double taxableValue;
+  final double taxAmount;
+  final double cgstAmount;
+  final double sgstAmount;
 
   const OrderItem({
     required this.id,
@@ -421,6 +447,12 @@ class OrderItem {
     this.replacementUnit = '',
     this.replacementQty,
     this.isCustomerApproved = true,
+    this.gstRate = 0,
+    this.hsnCode = '',
+    this.taxableValue = 0,
+    this.taxAmount = 0,
+    this.cgstAmount = 0,
+    this.sgstAmount = 0,
   });
 
   double get effectivePrice => availability == 'replaced' && replacementPrice != null
@@ -457,6 +489,12 @@ class OrderItem {
             ? null
             : _toNum(m['replacement_qty']).toInt(),
         isCustomerApproved: m['is_customer_approved'] ?? true,
+        gstRate: _toNum(m['gst_rate']).toDouble(),
+        hsnCode: m['hsn_code']?.toString() ?? '',
+        taxableValue: _toNum(m['taxable_value']).toDouble(),
+        taxAmount: _toNum(m['tax_amount']).toDouble(),
+        cgstAmount: _toNum(m['cgst_amount']).toDouble(),
+        sgstAmount: _toNum(m['sgst_amount']).toDouble(),
       );
 }
 
@@ -531,6 +569,10 @@ class GroceryOrder {
   final double subtotal;
   final double deliveryCharge;
   final double total;
+  final double taxTotal;
+  final double cgstTotal;
+  final double sgstTotal;
+  final double discountTotal;
   final String deliveryAddress;
   final String deliveryLandmark;
   final String deliveryInstructions;
@@ -558,6 +600,10 @@ class GroceryOrder {
     required this.subtotal,
     required this.deliveryCharge,
     required this.total,
+    this.taxTotal = 0,
+    this.cgstTotal = 0,
+    this.sgstTotal = 0,
+    this.discountTotal = 0,
     required this.deliveryAddress,
     required this.deliveryLandmark,
     required this.deliveryInstructions,
@@ -599,6 +645,10 @@ class GroceryOrder {
       subtotal: _toNum(m['subtotal']).toDouble(),
       deliveryCharge: _toNum(m['delivery_charge']).toDouble(),
       total: _toNum(m['total']).toDouble(),
+      taxTotal: _toNum(m['tax_total']).toDouble(),
+      cgstTotal: _toNum(m['cgst_total']).toDouble(),
+      sgstTotal: _toNum(m['sgst_total']).toDouble(),
+      discountTotal: _toNum(m['discount_total']).toDouble(),
       deliveryAddress: m['delivery_address']?.toString() ?? '',
       deliveryLandmark: m['delivery_landmark']?.toString() ?? '',
       deliveryInstructions: m['delivery_instructions']?.toString() ?? '',

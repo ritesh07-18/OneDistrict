@@ -4,6 +4,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/admin/screens/admin_promo_dashboard_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_coupons_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_promotions_addons_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_margin_report_screen.dart';
 
 /// Single hub that groups every order-side promotion tool: coupon and campaign
 /// analytics, the coupon catalogue, and the campaign / delivery-pricing rules.
@@ -56,6 +57,17 @@ class AdminOrderManagementScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AdminPromotionsAddonsScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _HubCard(
+            title: tr('od_margin_report'),
+            subtitle: tr('od_margin_report_sub'),
+            icon: Icons.trending_up,
+            color: const Color(0xFF16A34A),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AdminMarginReportScreen()),
             ),
           ),
         ],

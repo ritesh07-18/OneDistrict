@@ -11,6 +11,7 @@ import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
 import 'package:onedistrict/features/grocery/screens/edit_order_screen.dart';
 import 'package:onedistrict/features/grocery/screens/support_request_screen.dart';
+import 'package:onedistrict/features/grocery/screens/grocery_invoice_screen.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   final int orderId;
@@ -325,6 +326,29 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
 
         const SizedBox(height: 18),
         _PriceCard(order: order),
+
+        if (order.status != OrderStatus.awaitingPayment) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => GroceryInvoiceScreen(order: order),
+                ),
+              ),
+              icon: const Icon(Icons.receipt_long_outlined, size: 18),
+              label: Text(tr('od_tax_invoice')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF2563EB),
+                side: const BorderSide(color: Color(0xFF2563EB)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+        ],
 
         if (order.delivery.deliveryPersonName.isNotEmpty || order.delivery.deliveryPersonPhone.isNotEmpty) ...[
           const SizedBox(height: 14),

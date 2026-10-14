@@ -34,6 +34,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
   late final TextEditingController _minOrderCtrl;
   late final TextEditingController _openingHoursCtrl;
   late final TextEditingController _closingHoursCtrl;
+  late final TextEditingController _gstinCtrl;
   bool _open = true;
   bool _deliveryAvailable = true;
   bool _saving = false;
@@ -56,6 +57,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     _minOrderCtrl = TextEditingController(text: (s?.minimumOrderValue ?? 0).toStringAsFixed(2));
     _openingHoursCtrl = TextEditingController(text: s?.openingHours ?? '');
     _closingHoursCtrl = TextEditingController(text: s?.closingHours ?? '');
+    _gstinCtrl = TextEditingController(text: s?.gstin ?? '');
     _open = s?.operatingStatus != 'closed';
     _deliveryAvailable = s?.deliveryAvailable ?? true;
     _lat = s?.latitude;
@@ -76,6 +78,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     _minOrderCtrl.dispose();
     _openingHoursCtrl.dispose();
     _closingHoursCtrl.dispose();
+    _gstinCtrl.dispose();
     super.dispose();
   }
 
@@ -168,6 +171,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
           minimumOrderValue: minOrder,
           latitude: _lat,
           longitude: _lng,
+          gstin: _gstinCtrl.text.trim(),
         );
       }
       if (!mounted) return;
@@ -286,6 +290,17 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
                   labelText: tr('phone_number'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _gstinCtrl,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: tr('od_store_gstin'),
+                  helperText: tr('od_store_gstin_hint'),
+                  helperStyle: const TextStyle(fontSize: 11.5),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),

@@ -85,6 +85,7 @@ class GroceryService {
     double minimumOrderValue = 0,
     double? latitude,
     double? longitude,
+    String gstin = '',
   }) async {
     try {
       await Supabase.instance.client
@@ -104,6 +105,7 @@ class GroceryService {
             'opening_hours': openingHours,
             'closing_hours': closingHours,
             'minimum_order_value': minimumOrderValue,
+            'gstin': gstin,
             if (latitude != null && longitude != null) 'latitude': latitude,
             if (latitude != null && longitude != null) 'longitude': longitude,
             'updated_at': DateTime.now().toIso8601String(),
@@ -411,6 +413,9 @@ class GroceryService {
     bool isHidden = false,
     int sortOrder = 0,
     int? categoryId,
+    double gstRate = 0,
+    String hsnCode = '',
+    double costPrice = 0,
   }) async {
     final data = await Supabase.instance.client.from('grocery_products').insert({
       'shop_id': storeId,
@@ -426,6 +431,9 @@ class GroceryService {
       'is_hidden': isHidden,
       'sort_order': sortOrder,
       'category_id': categoryId,
+      'gst_rate': gstRate,
+      'hsn_code': hsnCode,
+      'cost_price': costPrice,
     }).select();
     if (data.isEmpty) throw GroceryException('SAVE_FAILED');
     final id = data.first['id'];
@@ -446,6 +454,9 @@ class GroceryService {
     bool isHidden = false,
     int sortOrder = 0,
     int? categoryId,
+    double gstRate = 0,
+    String hsnCode = '',
+    double costPrice = 0,
   }) async {
     await Supabase.instance.client.from('grocery_products').update({
       'name': name,
@@ -460,6 +471,9 @@ class GroceryService {
       'is_hidden': isHidden,
       'sort_order': sortOrder,
       'category_id': categoryId,
+      'gst_rate': gstRate,
+      'hsn_code': hsnCode,
+      'cost_price': costPrice,
     }).eq('id', productId);
   }
 
@@ -470,6 +484,27 @@ class GroceryService {
         .eq('id', productId)
         .select('id');
     if (removed.isEmpty) throw GroceryException('DELETE_FAILED');
+  }
+
+  /// Admin-only profit summary for a date window. Revenue is what customers
+  /// paid; cost is the live product cost on the effective ordered quantity.
+  static Future<Map<String, dynamic>> fetchMarginReport({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final res = await _rpc('grocery_margin_report', {
+      'p_from': from?.toUtc().toIso8601String(),
+      'p_to': to?.toUtc().toIso8601String(),
+    });
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
+  /// Safe seller profile (name, address, GSTIN) for the tax invoice.
+  static Future<Map<String, dynamic>> fetchStoreInvoiceProfile(int storeId) async {
+    final res = await _rpc('grocery_store_invoice_profile', {
+      'p_store_id': storeId,
+    });
+    return res is Map ? Map<String, dynamic>.from(res) : {};
   }
 
   static Future<int?> createCategory(int storeId, String name, {int sortOrder = 0}) async {

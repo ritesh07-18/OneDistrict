@@ -308,6 +308,9 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
   late final TextEditingController _imageCtrl;
   late final TextEditingController _sortCtrl;
   late final TextEditingController _newCategoryCtrl;
+  late final TextEditingController _gstCtrl;
+  late final TextEditingController _hsnCtrl;
+  late final TextEditingController _costCtrl;
   List<GroceryCategory> _categories = [];
   List<CatalogItem> _suggestions = [];
   Timer? _suggestDebounce;
@@ -333,6 +336,11 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     _imageCtrl = TextEditingController(text: p?.imageUrl ?? '');
     _sortCtrl = TextEditingController(text: p != null ? '${p.sortOrder}' : '0');
     _newCategoryCtrl = TextEditingController();
+    _gstCtrl = TextEditingController(
+        text: (p != null && p.gstRate > 0) ? _numText(p.gstRate) : '');
+    _hsnCtrl = TextEditingController(text: p?.hsnCode ?? '');
+    _costCtrl = TextEditingController(
+        text: (p != null && p.costPrice > 0) ? _numText(p.costPrice) : '');
     _inStock = p?.inStock ?? true;
     _available = p?.isAvailable ?? true;
     _hidden = p?.isHidden ?? false;
@@ -356,8 +364,14 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     _imageCtrl.dispose();
     _sortCtrl.dispose();
     _newCategoryCtrl.dispose();
+    _gstCtrl.dispose();
+    _hsnCtrl.dispose();
+    _costCtrl.dispose();
     super.dispose();
   }
+
+  static String _numText(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
   void _onNameChanged(String value) {
     _suggestDebounce?.cancel();
@@ -415,6 +429,9 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
       final mrpText = _mrpCtrl.text.trim();
       final mrp = mrpText.isEmpty ? null : double.tryParse(mrpText);
       final sort = int.tryParse(_sortCtrl.text.trim()) ?? 0;
+      final gstRate = double.tryParse(_gstCtrl.text.trim()) ?? 0;
+      final costPrice = double.tryParse(_costCtrl.text.trim()) ?? 0;
+      final hsnCode = _hsnCtrl.text.trim();
 
       if (_editing) {
         await GroceryService.updateProduct(
@@ -431,6 +448,9 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           isHidden: _hidden,
           sortOrder: sort,
           categoryId: categoryId,
+          gstRate: gstRate,
+          hsnCode: hsnCode,
+          costPrice: costPrice,
         );
       } else {
         await GroceryService.createProduct(
@@ -447,6 +467,9 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           isHidden: _hidden,
           sortOrder: sort,
           categoryId: categoryId,
+          gstRate: gstRate,
+          hsnCode: hsnCode,
+          costPrice: costPrice,
         );
       }
       if (!mounted) return;
@@ -559,6 +582,52 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
                 if (price != null && parsed < price) return tr('od_mrp_below_price');
                 return null;
               },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _gstCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _in(tr('od_product_gst'), Icons.percent).copyWith(
+                      helperText: tr('od_product_gst_hint'),
+                      helperStyle: const TextStyle(fontSize: 11.5),
+                    ),
+                    validator: (v) {
+                      final t = (v ?? '').trim();
+                      if (t.isEmpty) return null;
+                      final parsed = double.tryParse(t);
+                      if (parsed == null || parsed < 0 || parsed > 50) {
+                        return tr('od_invalid_price');
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    controller: _costCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _in(tr('od_product_cost'), Icons.inventory_2_outlined).copyWith(
+                      helperText: tr('od_product_cost_hint'),
+                      helperStyle: const TextStyle(fontSize: 11.5),
+                    ),
+                    validator: (v) {
+                      final t = (v ?? '').trim();
+                      if (t.isEmpty) return null;
+                      if (double.tryParse(t) == null) return tr('od_invalid_price');
+                      return null;
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _hsnCtrl,
+              decoration: _in(tr('od_product_hsn'), Icons.confirmation_number_outlined),
             ),
             const SizedBox(height: 12),
             TextFormField(

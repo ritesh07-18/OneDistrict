@@ -63,6 +63,8 @@ dependencies:
   http: ^1.6.0
   geolocator: ^14.0.2
   shared_preferences: ^2.3.2
+  pdf: ^3.11.3
+  printing: ^5.13.4
 
 
 

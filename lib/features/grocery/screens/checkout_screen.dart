@@ -132,6 +132,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   double get _deliveryDiscount => _promo?.deliveryDiscount ?? 0;
 
+  /// GST already included in the merchandise subtotal (prices are inclusive).
+  double get _taxIncluded => context
+      .read<GroceryCartProvider>()
+      .items
+      .fold<double>(0, (sum, item) => sum + item.taxAmount);
+
   double get _total {
     final t = _subtotal - _productDiscount + (_delivery - _deliveryDiscount);
     return t < 0 ? 0 : t;
@@ -809,6 +815,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 Text(tr('promo_delivery_discount'), style: const TextStyle(fontSize: 14, color: Color(0xFF16A34A))),
                 Text('-\u20B9${_deliveryDiscount.toStringAsFixed(0)}',
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
+              ],
+            ),
+          ],
+          if (_taxIncluded > 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(tr('od_incl_gst'), style: const TextStyle(fontSize: 12.5, color: Colors.grey)),
+                Text('\u20B9${_taxIncluded.toStringAsFixed(2)}',
+                    style: const TextStyle(fontSize: 12.5, color: Colors.grey)),
               ],
             ),
           ],
