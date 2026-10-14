@@ -17,11 +17,11 @@
 --
 -- NOTE: this migration re-creates `delivery_available_orders` and
 -- `delivery_my_jobs`, keeping the payout columns added by
--- 049_delivery_partner_payout_tiers.sql (partner_payout / payout_distance_km).
+-- 050_delivery_partner_payout_tiers.sql (partner_payout / payout_distance_km).
 -- The return row type is unchanged, so CREATE OR REPLACE is valid.
 --
 -- Idempotent + safe to re-run. Apply:
---   supabase db query --linked -f supabase/migrations/052_delivery_assignment_flow.sql
+--   supabase db query --linked -f supabase/migrations/053_delivery_assignment_flow.sql
 -- ============================================================
 
 -- ---------------------------------------------------------------------------
