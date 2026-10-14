@@ -400,8 +400,6 @@ const Map<String, Map<String, String>> translations = {
     // Student Zone
     'student_zone': 'Student Zone',
     'student_zone_desc': 'Resources, opportunities & tools for students',
-    'coming_soon': 'Coming Soon',
-
     // Broadcast notifications (admin-only, never automatic)
     'scheduled_notifications': 'Broadcast Notifications',
     'scheduled_notifications_sub': 'Reusable broadcast messages. Nothing is sent automatically — only when you tap Send Push Now.',
@@ -593,8 +591,6 @@ const Map<String, Map<String, String>> translations = {
     'od_min_order_value': 'Minimum order value',
     'od_min_order_hint': '0 = no minimum. Orders below this amount will be blocked.',
     'od_invalid_number': 'Enter a valid number',
-    'od_coming_soon': 'Online ordering is coming soon. Until then you can browse the catalogue.',
-    'od_coming_soon_short': 'Coming soon',
     'od_add_product': 'Add Product',
     'od_edit_product': 'Edit Product',
     'od_product_suggestions': 'Suggestions from all shops',
@@ -1191,7 +1187,7 @@ const Map<String, Map<String, String>> translations = {
     // Student Zone
     'student_zone': 'स्टूडेंट ज़ोन',
     'student_zone_desc': 'छात्रों के लिए संसाधन, अवसर और उपकरण',
-    'coming_soon': 'जल्द आ रहा है',
+
 
     // Broadcast notifications (admin-only, never automatic)
     'scheduled_notifications': 'ब्रॉडकास्ट सूचनाएं',
@@ -1382,8 +1378,6 @@ const Map<String, Map<String, String>> translations = {
     'od_min_order_value': 'न्यूनतम ऑर्डर मूल्य',
     'od_min_order_hint': '0 = कोई न्यूनतम नहीं। इस राशि से कम के ऑर्डर ब्लॉक हो जाएंगे।',
     'od_invalid_number': 'मान्य संख्या दर्ज करें',
-    'od_coming_soon': 'ऑनलाइन ऑर्डर की सुविधा जल्द आ रही है। तब तक आप कैटलॉग देख सकते हैं।',
-    'od_coming_soon_short': 'जल्द आ रहा है',
     'od_add_product': 'उत्पाद जोड़ें',
     'od_edit_product': 'उत्पाद संपादित करें',
     'od_product_suggestions': 'सभी दुकानों से सुझाव',

@@ -225,11 +225,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate()) return;
-    if (!GroceryService.orderingEnabled) {
-      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
-      _showError(tr('od_coming_soon'));
-      return;
-    }
     final cart = context.read<GroceryCartProvider>();
     if (cart.items.isEmpty) {
       _showError('Cart is empty');
@@ -732,30 +727,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildCouponSection(tr),
-          if (!GroceryService.orderingEnabled) ...[
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.schedule, size: 18, color: Color(0xFF2563EB)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      tr('od_coming_soon'),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
           if (_belowMin) ...[
             Container(
               width: double.infinity,
@@ -842,7 +813,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: (_processing || _belowMin || !GroceryService.orderingEnabled)
+              onPressed: (_processing || _belowMin)
               ? null
               : _placeOrder,
               style: ElevatedButton.styleFrom(

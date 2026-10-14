@@ -16,13 +16,6 @@ class GroceryException implements Exception {
 /// All mutations go through SECURITY DEFINER RPCs so the backend enforces
 /// the order state machine regardless of which client calls.
 class GroceryService {
-  /// Grocery ordering is held until the October launch. On web the
-  /// product catalog stays browsable and store owners can manage
-  /// (products, categories, store settings), but placing customer
-  /// orders is blocked with a "Coming Soon" banner. Set to true
-  /// when launching ordering.
-  static const bool orderingEnabled = false;
-
   static String? get userId => Supabase.instance.client.auth.currentUser?.id;
 
   static bool get isAdmin {
