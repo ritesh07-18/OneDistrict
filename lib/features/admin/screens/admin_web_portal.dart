@@ -17,6 +17,7 @@ import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.d
 import 'package:onedistrict/features/admin/screens/reviews_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_delivery_partners_screen.dart';
 import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 
@@ -60,7 +61,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
 
   StreamSubscription<AuthState>? _authSub;
 
-  static const int _sectionCount = 13;
+  static const int _sectionCount = 14;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -122,6 +123,11 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
           title: tr('grocery_management'),
           icon: Icons.shopping_basket_outlined,
           builder: (_) => const GroceryOwnerHomeScreen(),
+        ),
+        _AdminSection(
+          title: 'Delivery Partners',
+          icon: Icons.delivery_dining_outlined,
+          builder: (_) => const AdminDeliveryPartnersScreen(),
         ),
         _AdminSection(
           title: tr('home_sections'),
