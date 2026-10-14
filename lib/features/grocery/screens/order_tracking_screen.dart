@@ -12,6 +12,8 @@ import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
 import 'package:onedistrict/features/grocery/screens/edit_order_screen.dart';
 import 'package:onedistrict/features/grocery/screens/support_request_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_invoice_screen.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   final int orderId;
@@ -32,6 +34,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
   @override
   void initState() {
     super.initState();
+    final orderSeo = PageSeo.orderTrack('${widget.orderId}');
+    seo.set(
+      title: orderSeo.title,
+      description: orderSeo.description,
+      keywords: orderSeo.keywords,
+    );
     WidgetsBinding.instance.addObserver(this);
     _load();
     _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _load(silent: true));

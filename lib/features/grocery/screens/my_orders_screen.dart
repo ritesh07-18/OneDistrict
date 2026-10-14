@@ -9,6 +9,8 @@ import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
 import 'package:onedistrict/app/app_router.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({super.key});
@@ -25,6 +27,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    seo.set(
+      title: PageSeo.myOrdersTitle,
+      description: PageSeo.myOrdersDescription,
+      keywords: PageSeo.myOrdersKeywords,
+    );
     _load();
   }
 

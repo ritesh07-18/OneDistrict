@@ -6,6 +6,8 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/auth/utils/auth_gate.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class SuggestionCenterScreen extends StatefulWidget {
   const SuggestionCenterScreen({super.key});
@@ -22,6 +24,11 @@ class _SuggestionCenterScreenState extends State<SuggestionCenterScreen> {
   @override
   void initState() {
     super.initState();
+    seo.set(
+      title: PageSeo.suggestionsTitle,
+      description: PageSeo.suggestionsDescription,
+      keywords: PageSeo.suggestionsKeywords,
+    );
     _load();
   }
 

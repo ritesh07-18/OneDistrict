@@ -4,5 +4,10 @@
 class SeoTags {
   const SeoTags();
 
-  void set({required String title, String? description}) {}
+  void set({
+    required String title,
+    String? description,
+    String? keywords,
+    String? canonical,
+  }) {}
 }

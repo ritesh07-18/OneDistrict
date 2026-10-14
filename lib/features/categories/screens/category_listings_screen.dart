@@ -13,6 +13,8 @@ import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/utils/nearby.dart';
 import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class CategoryListingsScreen extends StatefulWidget {
   final String category;
@@ -40,6 +42,12 @@ class _CategoryListingsScreenState extends State<CategoryListingsScreen> {
   @override
   void initState() {
     super.initState();
+    final categorySeo = PageSeo.categoryDetail(widget.category);
+    seo.set(
+      title: categorySeo.title,
+      description: categorySeo.description,
+      keywords: categorySeo.keywords,
+    );
     loadFeatured();
     loadListings();
   }

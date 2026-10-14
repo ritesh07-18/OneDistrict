@@ -11,6 +11,8 @@ import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/utils/nearby.dart';
 import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class VehiclesScreen extends StatefulWidget {
   const VehiclesScreen({super.key});
@@ -32,6 +34,11 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   @override
   void initState() {
     super.initState();
+    seo.set(
+      title: PageSeo.vehiclesTitle,
+      description: PageSeo.vehiclesDescription,
+      keywords: PageSeo.vehiclesKeywords,
+    );
     loadVehicles();
     loadFeatured();
   }

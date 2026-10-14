@@ -6,6 +6,8 @@ import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_storefront_screen.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class GroceryShopDetailScreen extends StatefulWidget {
   final int shopId;
@@ -23,12 +25,23 @@ class _GroceryShopDetailScreenState extends State<GroceryShopDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _applySeo(widget.shopName);
     _load();
+  }
+
+  void _applySeo(String name) {
+    final shopSeo = PageSeo.shopDetail(name);
+    seo.set(
+      title: shopSeo.title,
+      description: shopSeo.description,
+      keywords: shopSeo.keywords,
+    );
   }
 
   Future<void> _load() async {
     final store = await GroceryService.fetchStore(widget.shopId);
     if (!mounted) return;
+    if (store != null && store.name.isNotEmpty) _applySeo(store.name);
     setState(() {
       _store = store;
       _loading = false;

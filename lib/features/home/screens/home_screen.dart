@@ -16,6 +16,7 @@ import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 import 'package:onedistrict/features/home/services/banner_service.dart';
 import 'package:onedistrict/features/home/services/home_section_service.dart';
 import 'package:onedistrict/core/cache/cache_service.dart';
@@ -62,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     currentIndex = widget.initialTab.clamp(0, _pages.length - 1);
     _pages[currentIndex] = _buildPage(currentIndex);
+    _applySeo(currentIndex);
   }
 
   Widget _buildPage(int index) {
@@ -78,6 +80,49 @@ class _HomeScreenState extends State<HomeScreen> {
         return const ProfileScreen();
       default:
         return const SizedBox.shrink();
+    }
+  }
+
+  /// Pushes the browser title/meta copy for the active bottom-navigation tab.
+  /// Owned here (rather than each tab screen) because [AddListingScreen] has no
+  /// `initState` hook of its own and the tabs stay alive inside the stack, so a
+  /// returning user would otherwise keep a stale tab's SEO.
+  void _applySeo(int index) {
+    switch (index) {
+      case 1:
+        seo.set(
+          title: PageSeo.groceryTitle,
+          description: PageSeo.groceryDescription,
+          keywords: PageSeo.groceryKeywords,
+        );
+        break;
+      case 2:
+        seo.set(
+          title: PageSeo.searchTitle,
+          description: PageSeo.searchDescription,
+          keywords: PageSeo.searchKeywords,
+        );
+        break;
+      case 3:
+        seo.set(
+          title: PageSeo.addTitle,
+          description: PageSeo.addDescription,
+          keywords: PageSeo.addKeywords,
+        );
+        break;
+      case 4:
+        seo.set(
+          title: PageSeo.profileTitle,
+          description: PageSeo.profileDescription,
+          keywords: PageSeo.profileKeywords,
+        );
+        break;
+      default:
+        seo.set(
+          title: PageSeo.homeTitle,
+          description: PageSeo.homeDescription,
+          keywords: PageSeo.homeKeywords,
+        );
     }
   }
 
@@ -106,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _pages[value] ??= _buildPage(value);
       currentIndex = value;
     });
+    _applySeo(value);
     // Only the Home tab animates; pause its carousels while another tab shows.
     _dashboardKey.currentState?.setActive(value == 0);
     // Coming back to the Home tab refreshes banners so an admin
@@ -118,6 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _handleBack() {
     if (currentIndex != 0) {
       setState(() => currentIndex = 0);
+      _applySeo(0);
       OdRouter.controller.updateTopLocation(OdRoutes.home);
       return;
     }
@@ -435,11 +482,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void initState() {
     super.initState();
-    seo.set(
-      title: 'Navratri Dandiya Night & Garba Night Ticket Booking in Balrampur | OneDistrict',
-      description:
-          'Book Dandiya Night tickets, Garba Night tickets and Navratri event tickets online in Balrampur. Local marketplace for Balrampur District - OneDistrict.',
-    );
     WidgetsBinding.instance.addObserver(this);
     logoController = AnimationController(
       vsync: this,

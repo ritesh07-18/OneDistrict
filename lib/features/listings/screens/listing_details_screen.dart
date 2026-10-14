@@ -17,6 +17,8 @@ import 'package:onedistrict/features/location/utils/map_links.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
 import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class ListingDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> listing;
@@ -51,6 +53,12 @@ class _ListingDetailsScreenState
   @override
   void initState() {
     super.initState();
+    final listingSeo = PageSeo.listingDetail(widget.listing);
+    seo.set(
+      title: listingSeo.title,
+      description: listingSeo.description,
+      keywords: listingSeo.keywords,
+    );
     incrementViews();
     loadReviews();
     resolveAddress();

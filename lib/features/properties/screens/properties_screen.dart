@@ -10,6 +10,8 @@ import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/utils/nearby.dart';
 import 'package:onedistrict/features/location/widgets/nearby_bar.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class PropertiesScreen extends StatefulWidget {
   const PropertiesScreen({super.key});
@@ -31,6 +33,11 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   @override
   void initState() {
     super.initState();
+    seo.set(
+      title: PageSeo.propertiesTitle,
+      description: PageSeo.propertiesDescription,
+      keywords: PageSeo.propertiesKeywords,
+    );
     loadProperties();
     loadFeatured();
   }

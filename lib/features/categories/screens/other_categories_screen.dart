@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class OtherCategoriesScreen extends StatelessWidget {
   const OtherCategoriesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    seo.set(
+      title: PageSeo.otherCategoriesTitle,
+      description: PageSeo.otherCategoriesDescription,
+      keywords: PageSeo.otherCategoriesKeywords,
+    );
     final tr = Provider.of<LanguageProvider>(context).tr;
     return Scaffold(
       backgroundColor: Colors.transparent,

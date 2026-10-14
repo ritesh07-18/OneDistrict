@@ -5,6 +5,8 @@ import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class WeddingEventsScreen extends StatefulWidget {
   const WeddingEventsScreen({super.key});
@@ -14,6 +16,16 @@ class WeddingEventsScreen extends StatefulWidget {
 }
 
 class _WeddingEventsScreenState extends State<WeddingEventsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    seo.set(
+      title: PageSeo.weddingTitle,
+      description: PageSeo.weddingDescription,
+      keywords: PageSeo.weddingKeywords,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(

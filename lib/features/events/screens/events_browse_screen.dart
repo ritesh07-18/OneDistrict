@@ -6,6 +6,7 @@ import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
 import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
 import 'package:onedistrict/features/events/services/event_service.dart';
@@ -37,9 +38,9 @@ class _EventsBrowseScreenState extends State<EventsBrowseScreen> {
   void initState() {
     super.initState();
     seo.set(
-      title: 'Dandiya Night & Garba Night Tickets Balrampur | Event Ticket Booking | OneDistrict',
-      description:
-          'Browse and book Dandiya Night tickets, Garba Night tickets, Navratri event tickets and other event tickets online in Balrampur, UP with OneDistrict.',
+      title: PageSeo.eventsTitle,
+      description: PageSeo.eventsDescription,
+      keywords: PageSeo.eventsKeywords,
     );
     _load();
   }

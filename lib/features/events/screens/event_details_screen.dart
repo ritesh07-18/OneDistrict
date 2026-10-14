@@ -6,6 +6,7 @@ import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
 import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
 import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
@@ -53,9 +54,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   void initState() {
     super.initState();
     seo.set(
-      title: 'Dandiya Night, Garba Night & Event Ticket Booking in Balrampur | OneDistrict',
-      description:
-          'Book event tickets online in Balrampur - Dandiya Night tickets, Garba Night tickets and Navratri event tickets with OneDistrict ticket booking.',
+      title: PageSeo.eventsTitle,
+      description: PageSeo.eventsDescription,
+      keywords: PageSeo.eventsKeywords,
     );
     _load();
   }
@@ -73,11 +74,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       ]);
       if (!mounted) return;
       final event = results[0] as Event;
+      final eventSeo = PageSeo.eventDetail(event.name, event.venueDisplay);
       seo.set(
-        title:
-            '${event.name} Ticket Booking in ${event.venueDisplay} - Dandiya Night & Garba Night | OneDistrict',
-        description:
-            'Book ${event.name} tickets online at ${event.venueDisplay}, Balrampur. Secure Dandiya Night and Garba Night ticket booking with OneDistrict.',
+        title: eventSeo.title,
+        description: eventSeo.description,
+        keywords: eventSeo.keywords,
       );
       setState(() {
         _event = event;

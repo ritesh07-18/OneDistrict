@@ -7,12 +7,19 @@ import 'package:onedistrict/features/categories/screens/category_listings_screen
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
 import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/utils/seo_tags.dart';
+import 'package:onedistrict/core/utils/page_seo.dart';
 
 class AllCategoriesScreen extends StatelessWidget {
   const AllCategoriesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    seo.set(
+      title: PageSeo.allCategoriesTitle,
+      description: PageSeo.allCategoriesDescription,
+      keywords: PageSeo.allCategoriesKeywords,
+    );
     final tiles = <CategoryItem>[
       ...allCategories,
       otherCategory,
