@@ -129,6 +129,16 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
   Future<void> _save() async {
     if (_saving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_deliveryAvailable && (_lat == null || _lng == null)) {
+      final trLoc = Provider.of<LanguageProvider>(context, listen: false).tr;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(trLoc('od_store_location_required')),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
       final radius = double.tryParse(_radiusCtrl.text.trim()) ?? 5;

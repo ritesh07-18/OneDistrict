@@ -29,10 +29,6 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  static const double _deliveryThreshold = 2000;
-  static const double _deliveryBelow = 50;
-  static const double _deliveryAtOrAbove = 100;
-
   final _formKey = GlobalKey<FormState>();
   final _addressCtrl = TextEditingController();
   final _landmarkCtrl = TextEditingController();
@@ -120,13 +116,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   bool get _outOfRange => _deliveryCheck?['serviceable'] == false;
 
-  double get _delivery {
-    final fromCheck = (_deliveryCheck?['delivery_charge'] as num?)?.toDouble();
-    if (_deliveryCheck?['serviceable'] == true && fromCheck != null) {
-      return fromCheck;
-    }
-    return _subtotal < _deliveryThreshold ? _deliveryBelow : _deliveryAtOrAbove;
+  /// Delivery location is required and can only be chosen on the map.
+  bool get _locationChosen => _lat != null && _lng != null;
+
+  /// Distance (km) between the store and the chosen delivery point, when known.
+  double? get _distanceKm =>
+      (_deliveryCheck?['distance_km'] as num?)?.toDouble();
+
+  /// Distance-based delivery fee from the backend, or null until a delivery
+  /// location has been chosen on the map.
+  double? get _deliveryFee {
+    if (_deliveryCheck?['serviceable'] != true) return null;
+    return (_deliveryCheck?['delivery_charge'] as num?)?.toDouble();
   }
+
+  double get _delivery => _deliveryFee ?? 0;
 
   double get _productDiscount => _promo?.productDiscount ?? 0;
 
@@ -147,6 +151,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// so, what it charges (promo delivery rules layered on the store base).
   /// Mirrors the enforcement inside `grocery_place_order`.
   Future<void> _refreshDeliveryCheck() async {
+    // The fee depends on the delivery point, so only compute it once the
+    // customer has picked a location on the map.
+    if (!_locationChosen) {
+      if (mounted) setState(() => _deliveryCheck = null);
+      return;
+    }
     final subtotal = _subtotal;
     _lastCheckedSubtotal = subtotal;
     try {
@@ -230,6 +240,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _showError('Cart is empty');
       return;
     }
+    if (!_locationChosen) {
+      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+      _showError(tr('od_location_required'));
+      return;
+    }
     if (_belowMin) {
       final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
       _showError('${tr('error_minimum_order_not_met')}\n'
@@ -302,12 +317,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
     );
     if (picked == null || !mounted) return;
+    final addr = picked.address.trim().isNotEmpty
+        ? picked.address.trim()
+        : '${picked.latitude.toStringAsFixed(5)}, ${picked.longitude.toStringAsFixed(5)}';
     setState(() {
       _lat = picked.latitude;
       _lng = picked.longitude;
-      if (picked.address.trim().isNotEmpty) {
-        _addressCtrl.text = picked.address.trim();
-      }
+      _addressCtrl.text = addr;
     });
     _refreshDeliveryCheck();
   }
@@ -454,11 +470,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ..._buildCartItems(context, tr),
                   if (_deliveryCheck != null) ...[
                     const SizedBox(height: 14),
-                  _DeliveryAreaBanner(
-                    outOfRange: _outOfRange,
-                    distanceKm: _deliveryCheck?['distance_km'] as num?,
-                    deliveryCharge: _delivery,
-                  ),
+                    _DeliveryAreaBanner(
+                      tr: tr,
+                      outOfRange: _outOfRange,
+                      distanceKm: _distanceKm,
+                      deliveryCharge: _delivery,
+                    ),
                   ],
                   const SizedBox(height: 20),
                   Text(tr('delivery_details'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -489,9 +506,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _addressCtrl,
-                    decoration: _inputDecoration(tr('delivery_address'), Icons.location_on),
+                    readOnly: true,
+                    onTap: _pickDeliveryLocation,
+                    decoration: _inputDecoration(tr('delivery_address'), Icons.location_on)
+                        .copyWith(
+                      hintText: tr('od_pick_location_hint'),
+                      helperText: tr('od_location_map_only'),
+                      helperStyle: const TextStyle(fontSize: 11.5),
+                      suffixIcon: const Icon(Icons.edit_location_alt_outlined,
+                          size: 20, color: Color(0xFF2563EB)),
+                    ),
                     maxLines: 2,
-                    validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_field_required') : null,
+                    validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_location_required') : null,
                     style: const TextStyle(fontSize: 14),
                   ),
                   const SizedBox(height: 10),
@@ -777,9 +803,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(tr('delivery'), style: const TextStyle(fontSize: 14)),
-              Text('\u20B9${_delivery.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Expanded(
+                child: Text(
+                  _distanceKm != null
+                      ? tr('od_delivery_km').replaceAll('{km}', _distanceKm!.toStringAsFixed(1))
+                      : tr('delivery'),
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ),
+              Text(
+                _deliveryFee != null
+                    ? '\u20B9${_delivery.toStringAsFixed(0)}'
+                    : (_outOfRange ? '\u2014' : tr('od_select_location_fee')),
+                style: TextStyle(
+                  fontSize: _deliveryFee != null ? 14 : 12,
+                  fontWeight: FontWeight.w600,
+                  color: _deliveryFee != null ? null : Colors.grey,
+                ),
+              ),
             ],
+          ),
+          const SizedBox(height: 2),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              tr('od_delivery_fee_by_distance'),
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
           ),
           if (_productDiscount > 0) ...[
             const SizedBox(height: 6),
@@ -827,7 +877,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: (_processing || _belowMin)
+              onPressed: (_processing || _belowMin || !_locationChosen || _outOfRange)
               ? null
               : _placeOrder,
               style: ElevatedButton.styleFrom(
@@ -941,10 +991,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 }
 
 class _DeliveryAreaBanner extends StatelessWidget {
+  final String Function(String) tr;
   final bool outOfRange;
   final num? distanceKm;
   final double deliveryCharge;
   const _DeliveryAreaBanner({
+    required this.tr,
     required this.outOfRange,
     required this.distanceKm,
     required this.deliveryCharge,
@@ -955,11 +1007,12 @@ class _DeliveryAreaBanner extends StatelessWidget {
     final color = outOfRange ? const Color(0xFFEF4444) : const Color(0xFF16A34A);
     final icon = outOfRange ? Icons.location_off : Icons.check_circle;
     final message = outOfRange
-        ? 'This store does not deliver to this address.'
+        ? tr('od_outside_service_area')
         : distanceKm != null
-            ? 'Delivery available · ${distanceKm!.toStringAsFixed(1)} km · '
-                '₹${deliveryCharge.toStringAsFixed(0)}'
-            : 'Delivery available to this address.';
+            ? tr('od_delivery_available_km_fee')
+                .replaceAll('{km}', distanceKm!.toStringAsFixed(1))
+                .replaceAll('{fee}', deliveryCharge.toStringAsFixed(0))
+            : tr('od_delivery_available_here');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
