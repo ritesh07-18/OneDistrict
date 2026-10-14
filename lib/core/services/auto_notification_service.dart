@@ -554,12 +554,14 @@ class AutoNotificationService {
           .select('id')
           .eq('user_id', userId)
           .inFilter('status', const [
-            'placed',
-            'accepted',
-            'preparing',
-            'packed',
-            'dispatched',
-            'out_for_delivery',
+            'AWAITING_PAYMENT',
+            'PENDING_STORE_APPROVAL',
+            'WAITING_FOR_CUSTOMER_CONFIRMATION',
+            'STORE_ACCEPTED',
+            'DELIVERY_CONFIRMED',
+            'PREPARING',
+            'PACKED',
+            'OUT_FOR_DELIVERY',
           ]);
       ctx.activeOrders = (data as List).length;
     } catch (_) {}

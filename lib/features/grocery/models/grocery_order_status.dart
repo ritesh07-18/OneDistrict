@@ -6,6 +6,7 @@ class OrderStatus {
   static const accepted = 'STORE_ACCEPTED';
   static const rejected = 'STORE_REJECTED';
   static const cancelled = 'CUSTOMER_CANCELLED';
+  static const deliveryConfirmed = 'DELIVERY_CONFIRMED';
   static const preparing = 'PREPARING';
   static const packed = 'PACKED';
   static const outForDelivery = 'OUT_FOR_DELIVERY';
@@ -28,6 +29,7 @@ class OrderStatus {
       accepted: 'accepted',
       rejected: 'rejected',
       cancelled: 'cancelled',
+      deliveryConfirmed: 'delivery_confirmed',
       preparing: 'preparing',
       packed: 'packed',
       outForDelivery: 'out_for_delivery',
@@ -38,9 +40,12 @@ class OrderStatus {
   }
 
   /// Ordered milestone list used to build the tracking timeline.
-  /// Delivery confirmation follows three steps: accepted, out for delivery, delivered.
+  /// Store accepts, then a delivery partner confirms (or the order is packed
+  /// first), then it is packed, dispatched and delivered.
   static List<String> get timeline => [
         accepted,
+        deliveryConfirmed,
+        packed,
         outForDelivery,
         delivered,
       ];
@@ -48,6 +53,8 @@ class OrderStatus {
   static int stepOf(String status) {
     if (status == waiting || status == rejected || status == cancelled) return -1;
     if (status == failed) return timeline.indexOf(outForDelivery);
+    // Legacy state: preparation sat between acceptance and packing.
+    if (status == preparing) return timeline.indexOf(accepted);
     final idx = timeline.indexOf(status);
     return idx < 0 ? -1 : idx;
   }
@@ -63,7 +70,9 @@ class OrderStatus {
       case pending:
         return const ['accept', 'reject', 'add_delay'];
       case accepted:
-        return const ['start_preparing', 'add_delay'];
+        return const ['mark_packed', 'add_delay'];
+      case deliveryConfirmed:
+        return const ['mark_packed', 'add_delay'];
       case preparing:
         return const ['mark_packed', 'add_delay'];
       case packed:

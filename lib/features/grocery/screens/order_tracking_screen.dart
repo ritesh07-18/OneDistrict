@@ -278,6 +278,28 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
           ),
         ),
 
+        if (order.status == OrderStatus.accepted) ...[
+          const SizedBox(height: 14),
+          _InfoBanner(
+            color: const Color(0xFF2563EB),
+            icon: Icons.search,
+            showSpinner: true,
+            title: tr('od_looking_for_partner'),
+            note: tr('od_looking_for_partner_note'),
+          ),
+        ],
+
+        if (order.status == OrderStatus.deliveryConfirmed) ...[
+          const SizedBox(height: 14),
+          _InfoBanner(
+            color: const Color(0xFF16A34A),
+            icon: Icons.check_circle_outline,
+            showSpinner: false,
+            title: tr('od_order_confirmed'),
+            note: tr('od_order_confirmed_note'),
+          ),
+        ],
+
         if (order.needsCustomerReview) ...[
           const SizedBox(height: 14),
           Container(
@@ -523,6 +545,57 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
+class _InfoBanner extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final bool showSpinner;
+  final String title;
+  final String note;
+  const _InfoBanner({
+    required this.color,
+    required this.icon,
+    required this.showSpinner,
+    required this.title,
+    required this.note,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color),
+      ),
+      child: Row(
+        children: [
+          if (showSpinner)
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            )
+          else
+            Icon(icon, color: color, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
+                const SizedBox(height: 2),
+                Text(note, style: TextStyle(fontSize: 12.5, color: color)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Timeline extends StatelessWidget {
   final GroceryOrder order;
   const _Timeline({required this.order});
@@ -550,6 +623,8 @@ class _Timeline extends StatelessWidget {
   String label(String s) {
     final map = {
       OrderStatus.accepted: 'Accepted',
+      OrderStatus.deliveryConfirmed: 'Order confirmed',
+      OrderStatus.packed: 'Packed',
       OrderStatus.outForDelivery: 'Out for delivery',
       OrderStatus.delivered: 'Delivered',
     };

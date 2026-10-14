@@ -900,7 +900,9 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (order.status == OrderStatus.accepted || order.status == OrderStatus.preparing)
+                          if (order.status == OrderStatus.accepted ||
+                              order.status == OrderStatus.deliveryConfirmed ||
+                              order.status == OrderStatus.preparing)
                             FilledButton.icon(
                               onPressed: _busy ? null : _reviewItems,
                               icon: const Icon(Icons.checklist),
@@ -977,8 +979,6 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
         return Icons.check_circle_outline;
       case 'reject':
         return Icons.cancel_outlined;
-      case 'start_preparing':
-        return Icons.soup_kitchen_outlined;
       case 'mark_packed':
         return Icons.inventory_2_outlined;
       case 'out_for_delivery':
@@ -1000,8 +1000,6 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
         _simpleConfirm('accept');
       case 'reject':
         _rejectAction();
-      case 'start_preparing':
-        _simpleConfirm('start_preparing');
       case 'mark_packed':
         _simpleConfirm('mark_packed');
       case 'out_for_delivery':
