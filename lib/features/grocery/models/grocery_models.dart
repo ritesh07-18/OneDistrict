@@ -581,6 +581,11 @@ class GroceryOrder {
   final double cgstTotal;
   final double sgstTotal;
   final double discountTotal;
+  final double paidAmount;
+  final double refundAmount;
+  final String refundStatus;
+  final String refundId;
+  final DateTime? refundedAt;
   final String deliveryAddress;
   final String deliveryLandmark;
   final String deliveryInstructions;
@@ -612,6 +617,11 @@ class GroceryOrder {
     this.cgstTotal = 0,
     this.sgstTotal = 0,
     this.discountTotal = 0,
+    this.paidAmount = 0,
+    this.refundAmount = 0,
+    this.refundStatus = 'none',
+    this.refundId = '',
+    this.refundedAt,
     required this.deliveryAddress,
     required this.deliveryLandmark,
     required this.deliveryInstructions,
@@ -636,6 +646,13 @@ class GroceryOrder {
   bool get needsCustomerReview => status == 'WAITING_FOR_CUSTOMER_CONFIRMATION';
   bool get canEdit => status == 'PENDING_STORE_APPROVAL';
 
+  /// True when the store removed items and a refund is due.
+  bool get hasRefund => refundAmount > 0 && refundStatus != 'none';
+
+  /// True when a refund still has to be (re)issued to Razorpay.
+  bool get refundPending =>
+      refundAmount > 0 && (refundStatus == 'pending' || refundStatus == 'failed');
+
   factory GroceryOrder.fromJson(
     Map<String, dynamic> m, {
     List<OrderItem>? items,
@@ -657,6 +674,13 @@ class GroceryOrder {
       cgstTotal: _toNum(m['cgst_total']).toDouble(),
       sgstTotal: _toNum(m['sgst_total']).toDouble(),
       discountTotal: _toNum(m['discount_total']).toDouble(),
+      paidAmount: _toNum(m['paid_amount']).toDouble(),
+      refundAmount: _toNum(m['refund_amount']).toDouble(),
+      refundStatus: m['refund_status']?.toString() ?? 'none',
+      refundId: m['refund_id']?.toString() ?? '',
+      refundedAt: m['refunded_at'] == null
+          ? null
+          : DateTime.tryParse(m['refunded_at'].toString())?.toLocal(),
       deliveryAddress: m['delivery_address']?.toString() ?? '',
       deliveryLandmark: m['delivery_landmark']?.toString() ?? '',
       deliveryInstructions: m['delivery_instructions']?.toString() ?? '',

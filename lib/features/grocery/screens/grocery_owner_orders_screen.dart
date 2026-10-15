@@ -15,6 +15,7 @@ import 'package:onedistrict/features/grocery/screens/grocery_products_screen.dar
 import 'package:onedistrict/features/grocery/screens/grocery_categories_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_list_requests_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_store_edit_screen.dart';
+import 'package:onedistrict/features/events/services/razorpay_service.dart';
 
 /// Owner / admin entry: pick a store, then manage its orders + support.
 /// Admins see every store; a store owner (vendor) only sees their own stores.
@@ -665,6 +666,30 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
     }
   }
 
+  Future<void> _retryRefund() async {
+    final order = _order;
+    if (order == null) return;
+    setState(() => _busy = true);
+    try {
+      await RazorpayService.refundGroceryOrder(orderId: '${order.id}');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(duration: const Duration(seconds: 3), content: Text('Refund of \u20B9${order.refundAmount.toStringAsFixed(0)} processed'), behavior: SnackBarBehavior.floating),
+      );
+      await _load();
+    } on RazorpayException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(duration: const Duration(seconds: 3), content: Text(e.message), backgroundColor: const Color(0xFFEF4444)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+    }
+  }
+
   Future<void> _confirmDelete() async {
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     final order = _order;
@@ -828,12 +853,26 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
       context,
       MaterialPageRoute(builder: (_) => ItemReviewScreen(order: order)),
     );
-    if (result != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(duration: const Duration(seconds: 3), content: Text('Items reviewed: ${result['status']}'), behavior: SnackBarBehavior.floating),
-      );
-      _load();
+    if (result == null || !mounted) return;
+
+    final refundAmount = (result['refund_amount'] as num?)?.toDouble() ?? 0;
+    String msg = 'Items reviewed: ${result['status']}';
+    if (result['refund_pending'] == true && refundAmount > 0) {
+      msg = 'Item(s) rejected. Refund of \u20B9${refundAmount.toStringAsFixed(0)} initiated.';
+      try {
+        await RazorpayService.refundGroceryOrder(orderId: '${order.id}');
+        msg = 'Item(s) rejected. Refund of \u20B9${refundAmount.toStringAsFixed(0)} processed.';
+      } on RazorpayException catch (e) {
+        msg = 'Item(s) rejected. Refund pending: ${e.message}';
+      } catch (_) {
+        msg = 'Item(s) rejected. Refund will be retried automatically.';
+      }
     }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(duration: const Duration(seconds: 4), content: Text(msg), behavior: SnackBarBehavior.floating),
+    );
+    _load();
   }
 
   static String _human(String s) => s.replaceAll('_', ' ').toLowerCase();
@@ -885,6 +924,9 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
                             _kv(context, tr('delivery_address'), order.deliveryAddress),
                             _kv(context, tr('payment_method'), order.paymentMethod.toUpperCase()),
                             _kv(context, tr('total'), '\u20B9${order.total.toStringAsFixed(0)}'),
+                            if (order.hasRefund)
+                              _kv(context, tr('od_refund_initiated'),
+                                  '\u20B9${order.refundAmount.toStringAsFixed(0)} \u00b7 ${order.refundStatus}'),
                             if (order.delayReason.isNotEmpty)
                               _kv(context, tr('od_delay_note'), order.delayReason),
                             if (order.rejectionReason.isNotEmpty)
@@ -908,6 +950,16 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
                               icon: const Icon(Icons.checklist),
                               label: Text(tr('od_review_items')),
                               style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB45309)),
+                            ),
+                          if (order.refundPending)
+                            OutlinedButton.icon(
+                              onPressed: _busy ? null : _retryRefund,
+                              icon: const Icon(Icons.currency_rupee, size: 18),
+                              label: const Text('RETRY REFUND'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF16A34A),
+                                side: const BorderSide(color: Color(0xFF16A34A)),
+                              ),
                             ),
                           for (final action in OrderStatus.staffActions(order.status))
                             OutlinedButton.icon(
@@ -1068,7 +1120,9 @@ class _ReviewItemRow extends StatelessWidget {
   String _human(String s) => s.replaceAll('_', ' ').toLowerCase();
 }
 
-/// Staff marks per-item availability and proposes replacements.
+/// Staff marks per-item availability. Rejecting a line (out of stock) removes
+/// it from the order; the order proceeds with the remaining items and any
+/// overpayment is refunded automatically.
 class ItemReviewScreen extends StatefulWidget {
   final GroceryOrder order;
   const ItemReviewScreen({super.key, required this.order});
@@ -1078,79 +1132,38 @@ class ItemReviewScreen extends StatefulWidget {
 }
 
 class _ItemReviewScreenState extends State<ItemReviewScreen> {
-  final Map<int, Map<String, dynamic>> _selections = {};
-  List<GroceryProduct> _products = [];
-  bool _productsLoaded = false;
+  final Map<int, bool> _available = {};
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
     for (final it in widget.order.items) {
-      _selections[it.id] = {'available': true, 'replacement_product_id': null};
+      _available[it.id] =
+          it.availability != 'unavailable' && it.availability != 'removed';
     }
-    GroceryService.fetchProducts(widget.order.storeId).then((p) {
-      if (mounted) {
-        setState(() {
-          _products = p;
-          _productsLoaded = true;
-        });
-      }
-    }).catchError((_) {
-      if (mounted) setState(() => _products = []);
-    });
   }
 
-  Future<void> _pickReplacement(OrderItem item) async {
-    final picked = await showModalBottomSheet<GroceryProduct>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.8,
-        builder: (c, sc) => ListView(
-          controller: sc,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Choose replacement for ${item.productName}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            for (final p in _products.where((p) => p.id != item.productId))
-              ListTile(
-                title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: GroceryPrice(
-                  price: p.price,
-                  mrp: p.mrp,
-                  unit: p.unit,
-                  priceSize: 14,
-                  priceWeight: FontWeight.w400,
-                  showUnit: true,
-                ),
-                trailing: const Icon(Icons.add_circle_outline),
-                onTap: () => Navigator.pop(ctx, p),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null) {
-      setState(() {
-        _selections[item.id] = {
-          'available': false,
-          'replacement_product_id': picked.id,
-        };
-      });
+  /// Value of the lines the store is rejecting (rough preview of the refund).
+  double get _rejectedValue {
+    double sum = 0;
+    for (final it in widget.order.items) {
+      if (_available[it.id] != true) sum += it.priceAtOrder * it.qty;
     }
+    return sum;
   }
+
+  int get _rejectedCount =>
+      widget.order.items.where((it) => _available[it.id] != true).length;
 
   Future<void> _submit() async {
-    if (_ordersBusy) return;
+    if (_submitting) return;
     setState(() => _submitting = true);
     try {
-      final res = await GroceryService.reviewItems(
-        widget.order.id,
-        _selections.values.toList(),
-      );
+      final payload = widget.order.items
+          .map((it) => {'item_id': it.id, 'available': _available[it.id] ?? true})
+          .toList();
+      final res = await GroceryService.reviewItems(widget.order.id, payload);
       if (!mounted) return;
       Navigator.pop(context, Map<String, dynamic>.from(res));
     } catch (e) {
@@ -1161,8 +1174,6 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
       );
     }
   }
-
-  bool get _ordersBusy => _submitting;
 
   @override
   Widget build(BuildContext context) {
@@ -1200,37 +1211,50 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
                     children: [
                       ChoiceChip(
                         label: const Text('Available'),
-                        selected: _selections[item.id]?['available'] == true,
-                        onSelected: (_) => setState(() => _selections[item.id] = {'available': true, 'replacement_product_id': null}),
+                        selected: _available[item.id] == true,
+                        onSelected: (_) => setState(() => _available[item.id] = true),
                         selectedColor: const Color(0xFF16A34A),
-                        labelStyle: TextStyle(color: _selections[item.id]?['available'] == true ? Colors.white : Theme.of(context).colorScheme.onSurface, fontSize: 12),
+                        labelStyle: TextStyle(color: _available[item.id] == true ? Colors.white : Theme.of(context).colorScheme.onSurface, fontSize: 12),
                         showCheckmark: false,
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
                         label: const Text('Not available'),
-                        selected: _selections[item.id]?['available'] == false && _selections[item.id]?['replacement_product_id'] == null,
-                        onSelected: (_) => setState(() => _selections[item.id] = {'available': false, 'replacement_product_id': null}),
+                        selected: _available[item.id] == false,
+                        onSelected: (_) => setState(() => _available[item.id] = false),
                         selectedColor: const Color(0xFFEF4444),
-                        labelStyle: TextStyle(fontSize: 12, color: _selections[item.id]?['available'] == false && _selections[item.id]?['replacement_product_id'] == null ? Colors.white : Theme.of(context).colorScheme.onSurface),
+                        labelStyle: TextStyle(fontSize: 12, color: _available[item.id] == false ? Colors.white : Theme.of(context).colorScheme.onSurface),
                         showCheckmark: false,
                       ),
-                      if (_productsLoaded && _products.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: Text(_selections[item.id]?['replacement_product_id'] != null ? 'Replacement set' : 'Replace...'),
-                          selected: _selections[item.id]?['replacement_product_id'] != null,
-                          onSelected: (_) => _pickReplacement(item),
-                          selectedColor: const Color(0xFFF59E0B),
-                          labelStyle: TextStyle(fontSize: 12, color: _selections[item.id]?['replacement_product_id'] != null ? Colors.black87 : Theme.of(context).colorScheme.onSurface),
-                          showCheckmark: false,
-                        ),
-                      ],
                     ],
                   ),
                 ],
               ),
             ),
+          if (_rejectedCount > 0) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFF59E0B)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, color: Color(0xFF92400E), size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$_rejectedCount item(s) will be removed. The order will proceed with the rest and \u20B9${_rejectedValue.toStringAsFixed(0)} will be refunded to the customer.',
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           const SizedBox(height: 12),
           SizedBox(
             height: 50,
@@ -1238,8 +1262,8 @@ class _ItemReviewScreenState extends State<ItemReviewScreen> {
               onPressed: _submitting ? null : _submit,
               icon: _submitting
                   ? const SizedBox(width: 18, height: 18, child: OneDistrictThreeDotLoader(color: Colors.white))
-                  : const Icon(Icons.send),
-              label: Text('Submit Review', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  : const Icon(Icons.check),
+              label: const Text('Save & Proceed', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,

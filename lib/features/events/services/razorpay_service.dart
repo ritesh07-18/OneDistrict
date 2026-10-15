@@ -74,6 +74,16 @@ class RazorpayService {
     });
   }
 
+  /// Initiates a server-side Razorpay refund for the amount overpaid on a
+  /// grocery order (e.g. after the store rejected out-of-stock items).
+  /// Idempotent on the server — safe to call again on retry.
+  static Future<Map<String, dynamic>> refundGroceryOrder({
+    required String orderId,
+  }) async {
+    final res = await _invoke('grocery-refund', {'order_id': orderId});
+    return _asMap(res);
+  }
+
   /// Builds the Razorpay checkout options object.
   static Map<String, Object> checkoutOptions({
     required String orderId,
@@ -164,6 +174,12 @@ class RazorpayException implements Exception {
         return 'Payment could not be linked to your booking.';
       case 'RAZORPAY_ORDER_FAILED':
         return 'Could not start Razorpay payment right now. Please try again.';
+      case 'RAZORPAY_REFUND_FAILED':
+        return 'Refund could not be initiated right now. It will be retried.';
+      case 'NOTHING_TO_REFUND':
+        return 'There is nothing to refund on this order.';
+      case 'PAYMENT_NOT_CAPTURED':
+        return 'This order was not paid online, so no refund is needed.';
       case 'RAZORPAY_CREDENTIALS_NOT_CONFIGURED':
         return 'Razorpay payment is not configured yet.';
       default:

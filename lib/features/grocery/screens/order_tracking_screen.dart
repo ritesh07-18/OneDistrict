@@ -357,6 +357,41 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
         const SizedBox(height: 18),
         _PriceCard(order: order),
 
+        if (order.hasRefund) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF16A34A)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.currency_rupee, color: Color(0xFF16A34A), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${order.refundStatus == 'processed' ? tr('od_refund_processed') : order.refundStatus == 'failed' ? tr('od_refund_pending') : tr('od_refund_initiated')} \u00b7 \u20B9${order.refundAmount.toStringAsFixed(0)}',
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        tr('od_refund_note'),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF166534)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
         if (order.status != OrderStatus.awaitingPayment) ...[
           const SizedBox(height: 12),
           SizedBox(

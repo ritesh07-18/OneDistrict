@@ -38,7 +38,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String _name = '';
   String _phone = '';
   final String _orderType = 'normal';
-  String _payment = 'cod';
+  final String _payment = 'online';
   bool _processing = false;
   bool _success = false;
   String? _orderId;
@@ -568,27 +568,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Text(tr('payment_method'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   _PaymentOption(
-                    title: tr('cash_on_delivery'),
-                    subtitle: tr('pay_when_delivered'),
-                    icon: Icons.money,
-                    selected: _payment == 'cod',
-                    onTap: () => setState(() => _payment = 'cod'),
+                    title: 'UPI',
+                    subtitle: 'Google Pay / PhonePe / Paytm \u00b7 Cards',
+                    icon: Icons.qr_code,
+                    selected: true,
+                    onTap: () {},
                   ),
                   const SizedBox(height: 10),
-                  _PaymentOption(
-                    title: 'UPI',
-                    subtitle: 'Google Pay / PhonePe / Paytm',
-                    icon: Icons.qr_code,
-                    selected: _payment == 'online',
-                    onTap: () => setState(() => _payment = 'online'),
+                  Text(
+                    tr('od_online_payment_note'),
+                    style: TextStyle(fontSize: 12, color: Colors.amber.shade800),
                   ),
-                  if (_payment != 'cod') ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      tr('od_online_payment_note'),
-                      style: TextStyle(fontSize: 12, color: Colors.amber.shade800),
-                    ),
-                  ],
                 ],
               ),
             ),
