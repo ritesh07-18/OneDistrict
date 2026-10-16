@@ -48,7 +48,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _landmarkCtrl = TextEditingController();
   final _couponCtrl = TextEditingController();
   final String _orderType = 'normal';
-  String _payment = 'online';
+  final String _payment = 'online';
   bool _processing = false;
   bool _success = false;
   String? _orderId;
@@ -193,7 +193,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _locationChosen && !_outOfRange && _deliveryFee != null;
 
   /// The selected payment method can be started.
-  bool get _paymentReady => _payment == 'cod' || RazorpayService.isConfigured;
+  bool get _paymentReady => RazorpayService.isConfigured;
 
   bool get _canPlaceOrder =>
       !_processing &&
@@ -359,16 +359,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _finalTotal =
           (res['total'] is num ? (res['total'] as num).toDouble() : _total);
 
-      if (_payment == 'online') {
-        await _startRazorpay();
-        return;
-      }
-
-      cart.clear();
-      setState(() {
-        _processing = false;
-        _success = true;
-      });
+      // Checkout is UPI/online only: hand off to Razorpay. The order is marked
+      // paid (and auto-accepted) only after the server verifies the payment.
+      await _startRazorpay();
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
@@ -872,27 +865,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   fontSize: 16, fontWeight: FontWeight.w700, color: _kHeading)),
           const SizedBox(height: 12),
           _PaymentCard(
-            title: tr('cash_on_delivery'),
-            subtitle: tr('pay_when_delivered'),
-            icon: Icons.payments_outlined,
-            selected: _payment == 'cod',
-            onTap: () => setState(() => _payment = 'cod'),
-          ),
-          const SizedBox(height: 10),
-          _PaymentCard(
             title: 'UPI',
             subtitle: tr('od_upi_subtitle'),
             icon: Icons.qr_code_2,
-            selected: _payment == 'online',
-            onTap: () => setState(() => _payment = 'online'),
+            selected: true,
+            onTap: () {},
           ),
-          if (_payment == 'online') ...[
-            const SizedBox(height: 10),
-            _InfoCard(
-              icon: Icons.lock_outline,
-              text: tr('od_online_payment_note'),
-            ),
-          ],
+          const SizedBox(height: 10),
+          _InfoCard(
+            icon: Icons.lock_outline,
+            text: tr('od_online_payment_note'),
+          ),
         ],
       ),
     );
