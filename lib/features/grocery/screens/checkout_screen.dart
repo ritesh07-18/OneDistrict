@@ -107,13 +107,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   double get _subtotal => context.read<GroceryCartProvider>().subtotal;
 
+  /// Pre-discount cart value (printed MRP) — the number shown as "Item total".
+  /// The minimum-order rule is checked against this, not the discounted value.
+  double get _mrpSubtotal => context.read<GroceryCartProvider>().mrpTotal;
+
   double get _minOrder {
     final fromCheck = (_deliveryCheck?['min_order_value'] as num?)?.toDouble();
     if (fromCheck != null && fromCheck > 0) return fromCheck;
     return widget.store.minimumOrderValue;
   }
 
-  bool get _belowMin => _minOrder > 0 && _subtotal < _minOrder;
+  bool get _belowMin => _minOrder > 0 && _mrpSubtotal < _minOrder;
+
+  /// How much more (pre-discount) the customer must add to reach the minimum.
+  double get _minShortfall {
+    final gap = _minOrder - _mrpSubtotal;
+    return gap < 0 ? 0 : gap;
+  }
 
   bool get _outOfRange => _deliveryCheck?['serviceable'] == false;
 
@@ -250,8 +260,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
     if (_belowMin) {
       final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
-      _showError('${tr('error_minimum_order_not_met')}\n'
-          '${tr('od_min_order_value')}: \u20B9${_minOrder.toStringAsFixed(2)}');
+      _showError('${tr('od_add_more_items')} '
+          '${tr('od_add_more_to_min').replaceAll('{amount}', '\u20B9${_minShortfall.toStringAsFixed(0)}')}');
       return;
     }
     setState(() => _processing = true);
@@ -272,7 +282,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             check['reason']?.toString() ?? 'OUTSIDE_SERVICE_AREA');
       }
       final checkMin = (check['min_order_value'] as num?)?.toDouble() ?? 0;
-      if (checkMin > 0 && cart.subtotal < checkMin) {
+      if (checkMin > 0 && cart.mrpTotal < checkMin) {
         throw GroceryException('MINIMUM_ORDER_NOT_MET');
       }
       final res = await GroceryService.placeOrder(
@@ -295,7 +305,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _finalTotal = (res['total'] is num ? (res['total'] as num).toDouble() : _total);
 
       if (_payment == 'online') {
-        cart.clear();
         await _startRazorpay();
         return;
       }
@@ -368,6 +377,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         signature: _lastSignature,
       );
       if (!mounted) return;
+      context.read<GroceryCartProvider>().clear();
       setState(() { _processing = false; _success = true; });
     } catch (e) {
       if (!mounted) return;
@@ -404,6 +414,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         signature: _lastSignature,
       );
       if (!mounted) return;
+      context.read<GroceryCartProvider>().clear();
       setState(() { _processing = false; _success = true; });
     } catch (e) {
       if (!mounted) return;
@@ -766,8 +777,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${tr('error_minimum_order_not_met')} '
-                      '(${tr('od_min_order_value')}: \u20B9${_minOrder.toStringAsFixed(0)}).',
+                      '${tr('od_add_more_items')}\n'
+                      '${tr('od_add_more_to_min').replaceAll('{amount}', '\u20B9${_minShortfall.toStringAsFixed(0)}')}',
                       style: TextStyle(fontSize: 12.5, color: Colors.amber.shade900),
                     ),
                   ),
