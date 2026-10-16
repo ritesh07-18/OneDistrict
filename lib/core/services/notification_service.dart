@@ -6,6 +6,7 @@ import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 import 'package:onedistrict/core/services/fcm_service.dart';
+import 'package:onedistrict/core/services/web_notification.dart';
 
 /// Realtime notification dispatcher.
 ///
@@ -166,6 +167,9 @@ class NotificationService {
 
   static void _snack(BuildContext context, String title, String? body,
       {VoidCallback? onTap}) {
+    // Mirror every in-app notification to a native browser notification on web
+    // (no-op elsewhere). Only fires if the user granted notification permission.
+    WebNotification.show(title, body ?? '', onTap: onTap);
     if (!context.mounted) return;
     final theme = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
