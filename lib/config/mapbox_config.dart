@@ -11,10 +11,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 /// Mapbox dashboard, but it is never a secret.
 const String _envMapboxToken = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 
-String get mapboxAccessToken =>
-    _envMapboxToken.isNotEmpty
-        ? _envMapboxToken
-        : (dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '');
+String get mapboxAccessToken => _envMapboxToken.isNotEmpty
+    ? _envMapboxToken
+    : (dotenv.isInitialized ? (dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '') : '');
 
 /// Whether a token is configured. Screens should degrade gracefully (show a
 /// message instead of a broken map) when this is false.
