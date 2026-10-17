@@ -577,6 +577,7 @@ class GroceryService {
     required String paymentMethod,
     required List<CartItem> items,
     String couponCode = '',
+    bool specialDiscount = false,
   }) async {
     final res = await _rpc(
       'grocery_place_order',
@@ -593,9 +594,22 @@ class GroceryService {
         'p_payment_method': paymentMethod,
         'p_items': items.map((e) => e.toRpc()).toList(),
         'p_coupon_code': couponCode,
+        'p_apply_special_discount': specialDiscount,
       },
     );
     return Map<String, dynamic>.from(res is Map ? res : {});
+  }
+
+  /// Public checkout settings (which payment methods are available, gateway
+  /// fee). Never throws — falls back to a COD-enabled default on error so a
+  /// transient failure never blocks checkout.
+  static Future<Map<String, dynamic>> fetchCheckoutConfig() async {
+    try {
+      final res = await _rpc('grocery_checkout_config', const {});
+      return res is Map ? Map<String, dynamic>.from(res) : {};
+    } catch (_) {
+      return {'cod_enabled': true};
+    }
   }
 
   static Future<Map<String, dynamic>> editOrder(
@@ -831,6 +845,114 @@ class GroceryService {
   // ERROR HANDLING
   // ------------------------------------------------------------------
 
+  // ------------------------------------------------------------------
+  // TRANSACTIONS & SETTLEMENT (admin)
+  // ------------------------------------------------------------------
+
+  static Map<String, dynamic> _win(DateTime? from, DateTime? to) => {
+        'p_from': from?.toUtc().toIso8601String(),
+        'p_to': to?.toUtc().toIso8601String(),
+      };
+
+  static Future<Map<String, dynamic>> fetchSettlementSettings() async {
+    final res = await _rpc('admin_settlement_settings', const {});
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
+  static Future<Map<String, dynamic>> updateSettlementConfig({
+    double? gatewayFeePct,
+    String? gatewayFeeBearer,
+  }) async {
+    final res = await _rpc('admin_update_settlement_config', {
+      'p_gateway_fee_pct': gatewayFeePct,
+      'p_gateway_fee_bearer': gatewayFeeBearer,
+    });
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
+  static Future<bool> setCodEnabled(bool enabled) async {
+    final res = await _rpc('admin_set_cod_enabled', {'p_enabled': enabled});
+    return res is Map ? res['cod_enabled'] == true : enabled;
+  }
+
+  static Future<Map<String, dynamic>> fetchSettlementSummary({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final res = await _rpc('admin_settlement_summary', _win(from, to));
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
+  static Future<List<dynamic>> fetchSettlementByStore({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final res = await _rpc('admin_settlement_by_store', _win(from, to));
+    return res is List ? res : const [];
+  }
+
+  static Future<List<dynamic>> fetchSettlementByPartner({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final res = await _rpc('admin_settlement_by_partner', _win(from, to));
+    return res is List ? res : const [];
+  }
+
+  static Future<List<dynamic>> fetchSettlementOrders({
+    DateTime? from,
+    DateTime? to,
+    int limit = 200,
+  }) async {
+    final res = await _rpc('admin_settlement_orders', {
+      ..._win(from, to),
+      'p_limit': limit,
+    });
+    return res is List ? res : const [];
+  }
+
+  static Future<Map<String, dynamic>> runStorePayouts({
+    bool dryRun = false,
+    DateTime? ref,
+  }) async {
+    final params = <String, dynamic>{'p_dry_run': dryRun};
+    if (ref != null) params['p_ref'] = ref.toIso8601String().split('T').first;
+    final res = await _rpc('admin_run_store_payouts', params);
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
+  static Future<List<dynamic>> fetchStorePayouts({String status = 'all'}) async {
+    final res = await _rpc('admin_list_store_payouts', {
+      'p_status': status,
+      'p_limit': 300,
+    });
+    return res is List ? res : const [];
+  }
+
+  /// Order-level lines that make up a store payout statement.
+  static Future<List<dynamic>> fetchPayoutEntries(int payoutId) async {
+    return await Supabase.instance.client
+        .from('grocery_settlement_entries')
+        .select('order_id, order_no, created_at, product_collected, store_goods_share')
+        .eq('store_payout_id', payoutId)
+        .order('created_at', ascending: true);
+  }
+
+  static Future<void> approveStorePayout(int id) async {
+    await _rpc('admin_approve_store_payout', {'p_payout_id': id});
+  }
+
+  static Future<void> markStorePayoutPaid(int id, {String notes = ''}) async {
+    await _rpc('admin_mark_store_payout_paid', {
+      'p_payout_id': id,
+      'p_notes': notes,
+    });
+  }
+
+  static Future<void> cancelStorePayout(int id) async {
+    await _rpc('admin_cancel_store_payout', {'p_payout_id': id});
+  }
+
   static Future<dynamic> _rpc(String fn, Map<String, dynamic> params) async {
     try {
       return await Supabase.instance.client.rpc(fn, params: params);
@@ -860,6 +982,7 @@ class GroceryService {
     'MINIMUM_ORDER_NOT_MET',
     'ORDER_CREATE_FAILED',
     'NO_ORDERABLE_ITEMS',
+    'COD_DISABLED',
     'ORDER_NOT_FOUND',
     'ORDER_LOCKED',
     'UNAUTHORIZED',
@@ -889,6 +1012,8 @@ class GroceryService {
         return 'error_minimum_order_not_met';
       case 'NO_ORDERABLE_ITEMS':
         return 'error_no_orderable_items';
+      case 'COD_DISABLED':
+        return 'error_cod_disabled';
       case 'ORDER_NOT_FOUND':
         return 'error_order_not_found';
       case 'ORDER_LOCKED':

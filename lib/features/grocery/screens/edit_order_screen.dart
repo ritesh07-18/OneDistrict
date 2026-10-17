@@ -66,10 +66,17 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
   }
 
   Future<void> _save() async {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     final cart = context.read<GroceryCartProvider>();
     if (cart.items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(duration: Duration(seconds: 3), content: Text('Add at least one item'), backgroundColor: Color(0xFFEF4444)),
+      );
+      return;
+    }
+    if (_landmarkCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(duration: const Duration(seconds: 3), content: Text(tr('od_field_required')), backgroundColor: const Color(0xFFEF4444)),
       );
       return;
     }
@@ -91,7 +98,6 @@ class _EditOrderScreenState extends State<EditOrderScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
       String msg = e is GroceryException && GroceryService.errorKeyFor(e.code) != null
           ? tr(GroceryService.errorKeyFor(e.code)!)
           : tr('error_generic');

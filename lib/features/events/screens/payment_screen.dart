@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:onedistrict/core/services/razorpay_checkout.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/events/models/event_models.dart';
@@ -34,31 +34,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _verifying = false;
   bool _needVerify = false; // payment succeeded but confirmation pending
 
-  Razorpay? _razorpay;
   String _lastOrderId = '';
   String _lastPaymentId = '';
   String _lastSignature = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _razorpay = Razorpay();
-    _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
-  }
-
-  @override
-  void dispose() {
-    _razorpay?.clear();
-    _razorpay = null;
-    super.dispose();
-  }
 
   // ── Gateway flow ──────────────────────────────────────────────────────
 
   Future<void> _payWithRazorpay() async {
     if (_submitting || _verifying) return;
+    if (!RazorpayService.isConfigured) {
+      _showMsg('Razorpay payment is not configured yet.');
+      return;
+    }
     setState(() {
       _submitting = true;
       _needVerify = false;
@@ -77,8 +64,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
         contact: widget.booking.mobile,
         email: widget.booking.email,
       );
-      setState(() => _submitting = false);
-      _razorpay?.open(options);
+      // Returns as soon as the payment sheet/modal is open; the callbacks
+      // below always settle `_submitting`/`_verifying`.
+      await RazorpayCheckout.open(
+        options: options,
+        onSuccess: _handlePaymentSuccess,
+        onError: _handlePaymentError,
+      );
+      if (mounted) setState(() => _submitting = false);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -91,11 +84,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse? response) async {
-    if (!mounted || response == null) return;
-    _lastOrderId = response.orderId ?? '';
-    _lastPaymentId = response.paymentId ?? '';
-    _lastSignature = response.signature ?? '';
+  Future<void> _handlePaymentSuccess(
+      String orderId, String paymentId, String signature) async {
+    if (!mounted) return;
+    _lastOrderId = orderId;
+    _lastPaymentId = paymentId;
+    _lastSignature = signature;
     await _verifyLastPayment();
   }
 
@@ -138,20 +132,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
-  Future<void> _handlePaymentError(PaymentFailureResponse? response) async {
+  void _handlePaymentError(int? code, String message) {
     if (!mounted) return;
     setState(() => _submitting = false);
-    final code = response?.code;
     _showMsg(
       code == 2
           ? 'Payment cancelled. You can try again.'
           : 'Payment failed. Please try again or contact the organizer.',
     );
-  }
-
-  void _handleExternalWallet(ExternalWalletResponse? response) {
-    // External wallet (Google Pay etc.) was selected — nothing to do here;
-    // the success/error event fires from the checkout itself.
   }
 
   void _showMsg(String msg) {

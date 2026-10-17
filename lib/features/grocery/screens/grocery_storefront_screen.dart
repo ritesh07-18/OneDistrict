@@ -802,8 +802,8 @@ class GroceryProductCard extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             GroceryPrice(
-              price: product.price,
-              mrp: product.mrp,
+              price: product.mrp > product.price ? product.mrp : product.price,
+              mrp: 0,
               unit: product.unit,
               priceSize: 13,
               priceColor: scheme.onSurface,
@@ -983,12 +983,11 @@ class _ProductDetailDialog extends StatelessWidget {
                       children: [
                         Flexible(
                           child: GroceryPrice(
-                            price: product.price,
-                            mrp: product.mrp,
+                            price: product.mrp > product.price ? product.mrp : product.price,
+                            mrp: 0,
                             unit: product.unit,
                             priceSize: 20,
                             showUnit: true,
-                            showPercent: true,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -1115,7 +1114,7 @@ class GroceryCartBar extends StatelessWidget {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant),
                 ),
                 Text(
-                  '\u20B9${cart.subtotal.toStringAsFixed(0)}',
+                  '\u20B9${cart.mrpTotal.toStringAsFixed(0)}',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: scheme.primary),
                 ),
               ],

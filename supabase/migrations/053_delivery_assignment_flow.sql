@@ -199,7 +199,7 @@ BEGIN
     o.delivery_address, o.delivery_landmark, o.delivery_lat, o.delivery_lng,
     CASE
       WHEN v_partner.current_lat IS NULL OR s.latitude IS NULL THEN NULL
-      ELSE round(public.geo_distance_km(v_partner.current_lat, v_partner.current_lng, s.latitude, s.longitude)::numeric, 1)
+      ELSE round(public.geo_distance_km(v_partner.current_lat, v_partner.current_lng, s.latitude, s.longitude)::numeric, 1)::double precision
     END AS distance_km,
     o.total,
     (SELECT count(*)::int FROM public.grocery_order_items i WHERE i.order_id = o.id),

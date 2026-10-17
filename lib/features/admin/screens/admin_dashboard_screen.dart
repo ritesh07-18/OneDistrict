@@ -17,6 +17,7 @@ import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen
 import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_settlement_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -192,6 +193,14 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.deepOrange,
                     tr('order_management_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminOrderManagementScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
+                    tr('transactions_settlement'),
+                    Icons.account_balance,
+                    Colors.cyan.shade700,
+                    tr('transactions_settlement_sub'),
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminSettlementScreen())),
                   ),
 
                 ],

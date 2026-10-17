@@ -202,6 +202,24 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
         order.status == OrderStatus.rejected ||
         order.status == OrderStatus.cancelled;
 
+    // The delivery contact is the partner who accepted the order. Prefer the
+    // details captured when the store dispatched it, and fall back to the
+    // assigned-partner fields on the order so the customer always sees the
+    // right person even if the store left the dispatch form blank.
+    final deliveryName = order.delivery.deliveryPersonName.isNotEmpty
+        ? order.delivery.deliveryPersonName
+        : order.deliveryPartnerName;
+    final deliveryPhone = order.delivery.deliveryPersonPhone.isNotEmpty
+        ? order.delivery.deliveryPersonPhone
+        : order.deliveryPartnerPhone;
+    final underway = order.status == OrderStatus.outForDelivery ||
+        order.status == OrderStatus.delivered ||
+        order.status == OrderStatus.failed;
+    final showDeliveryContact = (underway ||
+            order.delivery.deliveryPersonName.isNotEmpty ||
+            order.delivery.deliveryPersonPhone.isNotEmpty) &&
+        (deliveryName.isNotEmpty || deliveryPhone.isNotEmpty);
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -278,7 +296,18 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
           ),
         ),
 
-        if (order.status == OrderStatus.accepted) ...[
+        if (order.awaitingStoreApprovalWithPartner) ...[
+          const SizedBox(height: 14),
+          _InfoBanner(
+            color: const Color(0xFF2563EB),
+            icon: Icons.delivery_dining,
+            showSpinner: false,
+            title: tr('od_partner_claimed'),
+            note: tr('od_partner_claimed_note'),
+          ),
+        ],
+
+        if (order.status == OrderStatus.accepted && !order.hasDeliveryPartner) ...[
           const SizedBox(height: 14),
           _InfoBanner(
             color: const Color(0xFF2563EB),
@@ -289,7 +318,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
           ),
         ],
 
-        if (order.status == OrderStatus.deliveryConfirmed) ...[
+        if ((order.status == OrderStatus.deliveryConfirmed ||
+                (order.status == OrderStatus.accepted && order.hasDeliveryPartner)) &&
+            !order.awaitingStoreApprovalWithPartner) ...[
           const SizedBox(height: 14),
           _InfoBanner(
             color: const Color(0xFF16A34A),
@@ -415,7 +446,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
           ),
         ],
 
-        if (order.delivery.deliveryPersonName.isNotEmpty || order.delivery.deliveryPersonPhone.isNotEmpty) ...[
+        if (showDeliveryContact) ...[
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
@@ -427,19 +458,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tr('od_delivery_person'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                Text(tr('od_delivery_partner'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        '${order.delivery.deliveryPersonName}${order.delivery.deliveryPersonPhone.isNotEmpty ? ' \u00b7 ${order.delivery.deliveryPersonPhone}' : ''}',
+                        '$deliveryName${deliveryPhone.isNotEmpty ? ' \u00b7 $deliveryPhone' : ''}',
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),
-                    if (order.delivery.deliveryPersonPhone.isNotEmpty)
+                    if (deliveryPhone.isNotEmpty)
                       IconButton(
-                        onPressed: () => _call(order.delivery.deliveryPersonPhone),
+                        onPressed: () => _call(deliveryPhone),
                         icon: const Icon(Icons.call, color: Color(0xFF2563EB)),
                       ),
                   ],
@@ -831,7 +862,7 @@ class _PriceCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(tr('subtotal'), style: const TextStyle(fontSize: 13)),
-              Text('\u20B9${order.subtotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('\u20B9${order.goodsTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ],
           ),
           const SizedBox(height: 6),

@@ -218,7 +218,7 @@ class _GroceryInvoiceScreenState extends State<GroceryInvoiceScreen> {
                 width: 240,
                 child: pw.Column(
                   children: [
-                    _summaryRow('Item Total', _money(o.subtotal)),
+                    _summaryRow('Item Total', _money(o.goodsTotal)),
                     if (o.discountTotal > 0)
                       _summaryRow('Discount', '-${_money(o.discountTotal)}'),
                     _summaryRow('Delivery Charge',
@@ -346,7 +346,7 @@ class _GroceryInvoiceScreenState extends State<GroceryInvoiceScreen> {
                     ),
                   ),
                 const Divider(height: 20),
-                _row(tr('subtotal'), _money(o.subtotal)),
+                _row(tr('subtotal'), _money(o.goodsTotal)),
                 if (o.discountTotal > 0) _row(tr('promo_discount'), '-${_money(o.discountTotal)}'),
                 _row(tr('delivery'),
                     o.deliveryCharge == 0 ? tr('free') : _money(o.deliveryCharge)),

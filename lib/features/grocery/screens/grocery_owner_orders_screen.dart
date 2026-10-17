@@ -821,6 +821,58 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
 
   Future<void> _deliveryAction() async {
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    final order = _order;
+
+    // Partner-first flow: the partner who accepted the order is the delivery
+    // person. Don't ask the store to re-type — show the assigned partner's
+    // contact and confirm, so the right number reaches the customer too.
+    if (order != null && order.hasDeliveryPartner) {
+      final partnerName = order.deliveryPartnerName.isNotEmpty
+          ? order.deliveryPartnerName
+          : order.delivery.deliveryPersonName;
+      final partnerPhone = order.deliveryPartnerPhone.isNotEmpty
+          ? order.deliveryPartnerPhone
+          : order.delivery.deliveryPersonPhone;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('od_out_for_delivery')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(tr('od_delivery_partner'),
+                  style: const TextStyle(fontSize: 12.5, color: Colors.grey)),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$partnerName${partnerPhone.isNotEmpty ? ' \u00b7 $partnerPhone' : ''}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  if (partnerPhone.isNotEmpty)
+                    IconButton(
+                      onPressed: () => ContactUtils.callPhone(partnerPhone),
+                      icon: const Icon(Icons.call, color: Color(0xFF2563EB)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('od_yes'))),
+          ],
+        ),
+      );
+      if (ok == true) {
+        await _run('out_for_delivery', name: partnerName, phone: partnerPhone);
+      }
+      return;
+    }
+
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final res = await showDialog<Map<String, String>>(
@@ -877,6 +929,129 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
 
   static String _human(String s) => s.replaceAll('_', ' ').toLowerCase();
 
+  /// The single most likely next step for the store, shown as a big primary
+  /// button. Everything else stays as a lighter secondary action.
+  static String? _primaryAction(String status) {
+    switch (status) {
+      case OrderStatus.pending:
+        return 'accept';
+      case OrderStatus.accepted:
+      case OrderStatus.deliveryConfirmed:
+      case OrderStatus.preparing:
+        return 'mark_packed';
+      case OrderStatus.packed:
+        return 'out_for_delivery';
+      case OrderStatus.outForDelivery:
+        return 'delivered';
+      default:
+        return null;
+    }
+  }
+
+  static bool _actionIsDestructive(String action) =>
+      action == 'delivery_failed' || action == 'reject';
+
+  static Color _actionColor(String action) {
+    switch (action) {
+      case 'accept':
+      case 'delivered':
+        return const Color(0xFF16A34A);
+      case 'out_for_delivery':
+        return const Color(0xFF7C3AED);
+      default:
+        return const Color(0xFF2563EB);
+    }
+  }
+
+  Widget _buildActionPanel(String Function(String) tr, GroceryOrder order) {
+    final primary = _primaryAction(order.status);
+    final secondary = OrderStatus.staffActions(order.status)
+        .where((a) => a != primary)
+        .toList();
+    final canReview = order.status == OrderStatus.accepted ||
+        order.status == OrderStatus.deliveryConfirmed ||
+        order.status == OrderStatus.preparing;
+    final showRefund = order.refundPending;
+    final hasSecondary = secondary.isNotEmpty || canReview || showRefund;
+
+    if (primary == null && !hasSecondary) return const SizedBox.shrink();
+
+    final secondaryStyle = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(tr('od_order_actions'),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        if (primary != null)
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: _busy ? null : () => _handleAction(primary),
+              icon: Icon(_actionIcon(primary), size: 20),
+              label: Text(
+                tr(OrderStatus.actionLabelKey(primary)),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: _actionColor(primary),
+                foregroundColor: Colors.white,
+                shape: secondaryStyle,
+              ),
+            ),
+          ),
+        if (primary != null && hasSecondary) const SizedBox(height: 12),
+        if (hasSecondary)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (canReview)
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _reviewItems,
+                  icon: const Icon(Icons.checklist, size: 18),
+                  label: Text(tr('od_review_items')),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFB45309),
+                    side: const BorderSide(color: Color(0xFFB45309)),
+                    shape: secondaryStyle,
+                  ),
+                ),
+              for (final action in secondary)
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _handleAction(action),
+                  icon: Icon(_actionIcon(action), size: 18),
+                  label: Text(tr(OrderStatus.actionLabelKey(action))),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _actionIsDestructive(action)
+                        ? const Color(0xFFEF4444)
+                        : const Color(0xFF2563EB),
+                    side: BorderSide(
+                      color: _actionIsDestructive(action)
+                          ? const Color(0xFFEF4444)
+                          : const Color(0xFF2563EB),
+                    ),
+                    shape: secondaryStyle,
+                  ),
+                ),
+              if (showRefund)
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _retryRefund,
+                  icon: const Icon(Icons.currency_rupee, size: 18),
+                  label: Text(tr('od_retry_refund')),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF16A34A),
+                    side: const BorderSide(color: Color(0xFF16A34A)),
+                    shape: secondaryStyle,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tr = Provider.of<LanguageProvider>(context).tr;
@@ -924,6 +1099,35 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
                             _kv(context, tr('delivery_address'), order.deliveryAddress),
                             _kv(context, tr('payment_method'), order.paymentMethod.toUpperCase()),
                             _kv(context, tr('total'), '\u20B9${order.total.toStringAsFixed(0)}'),
+                            if (order.hasDeliveryPartner)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      width: 120,
+                                      child: Text(tr('od_delivery_partner'),
+                                          style: TextStyle(fontSize: 12.5, color: Colors.grey[700])),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '${order.deliveryPartnerName}'
+                                        '${order.deliveryPartnerPhone.isNotEmpty ? ' \u00b7 ${order.deliveryPartnerPhone}' : ''}',
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                    if (order.deliveryPartnerPhone.isNotEmpty)
+                                      GestureDetector(
+                                        onTap: () => ContactUtils.callPhone(order.deliveryPartnerPhone),
+                                        child: const Padding(
+                                          padding: EdgeInsets.only(left: 6),
+                                          child: Icon(Icons.call, size: 18, color: Color(0xFF2563EB)),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
                             if (order.hasRefund)
                               _kv(context, tr('od_refund_initiated'),
                                   '\u20B9${order.refundAmount.toStringAsFixed(0)} \u00b7 ${order.refundStatus}'),
@@ -935,50 +1139,50 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
                         ),
                       ),
                       const SizedBox(height: 14),
+                      if (order.awaitingStoreApprovalWithPartner) ...[
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFF2563EB)),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.delivery_dining, color: Color(0xFF2563EB)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tr('od_partner_ready'),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF1E40AF),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${order.deliveryPartnerName}'
+                                      '${order.deliveryPartnerPhone.isNotEmpty ? ' \u00b7 ${order.deliveryPartnerPhone}' : ''}'
+                                      '\n${tr('od_partner_ready_note')}',
+                                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E3A8A)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       for (final item in order.items)
                         _ReviewItemRow(item: item),
                       const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (order.status == OrderStatus.accepted ||
-                              order.status == OrderStatus.deliveryConfirmed ||
-                              order.status == OrderStatus.preparing)
-                            FilledButton.icon(
-                              onPressed: _busy ? null : _reviewItems,
-                              icon: const Icon(Icons.checklist),
-                              label: Text(tr('od_review_items')),
-                              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB45309)),
-                            ),
-                          if (order.refundPending)
-                            OutlinedButton.icon(
-                              onPressed: _busy ? null : _retryRefund,
-                              icon: const Icon(Icons.currency_rupee, size: 18),
-                              label: const Text('RETRY REFUND'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF16A34A),
-                                side: const BorderSide(color: Color(0xFF16A34A)),
-                              ),
-                            ),
-                          for (final action in OrderStatus.staffActions(order.status))
-                            OutlinedButton.icon(
-                              onPressed: _busy ? null : () => _handleAction(action),
-                              icon: Icon(_actionIcon(action), size: 18),
-                              label: Text(OrderStatus.actionLabelKey(action).replaceAll('_', ' ').toUpperCase()),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: action == 'delivery_failed' || action == 'reject'
-                                    ? const Color(0xFFEF4444)
-                                    : const Color(0xFF2563EB),
-                                side: BorderSide(
-                                  color: action == 'delivery_failed' || action == 'reject'
-                                      ? const Color(0xFFEF4444)
-                                      : const Color(0xFF2563EB),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                      _buildActionPanel(tr, order),
                       const SizedBox(height: 16),
                       Text(tr('od_timeline'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),

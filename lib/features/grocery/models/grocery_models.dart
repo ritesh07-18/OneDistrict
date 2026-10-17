@@ -575,6 +575,9 @@ class GroceryOrder {
   final String customerName;
   final String customerPhone;
   final double subtotal;
+  final double mrpSubtotal;
+  final double productCollected;
+  final bool specialDiscountApplied;
   final double deliveryCharge;
   final double total;
   final double taxTotal;
@@ -598,6 +601,9 @@ class GroceryOrder {
   final DateTime updatedAt;
   final String storeName;
   final String storeOperatingStatus;
+  final int? deliveryPartnerId;
+  final String deliveryPartnerName;
+  final String deliveryPartnerPhone;
   final DeliveryDetail delivery;
   final List<OrderItem> items;
   final List<OrderStatusHistory> history;
@@ -611,6 +617,9 @@ class GroceryOrder {
     required this.customerName,
     required this.customerPhone,
     required this.subtotal,
+    this.mrpSubtotal = 0,
+    this.productCollected = 0,
+    this.specialDiscountApplied = false,
     required this.deliveryCharge,
     required this.total,
     this.taxTotal = 0,
@@ -634,6 +643,9 @@ class GroceryOrder {
     required this.updatedAt,
     required this.storeName,
     required this.storeOperatingStatus,
+    this.deliveryPartnerId,
+    this.deliveryPartnerName = '',
+    this.deliveryPartnerPhone = '',
     this.delivery = const DeliveryDetail(),
     this.items = const [],
     this.history = const [],
@@ -646,12 +658,25 @@ class GroceryOrder {
   bool get needsCustomerReview => status == 'WAITING_FOR_CUSTOMER_CONFIRMATION';
   bool get canEdit => status == 'PENDING_STORE_APPROVAL';
 
+  /// True when a delivery partner has claimed this order. In the partner-first
+  /// flow this can be set while the store is still yet to approve.
+  bool get hasDeliveryPartner => deliveryPartnerId != null;
+
+  /// The partner claimed the order but the store has not accepted it yet.
+  bool get awaitingStoreApprovalWithPartner =>
+      status == 'PENDING_STORE_APPROVAL' && deliveryPartnerId != null;
+
   /// True when the store removed items and a refund is due.
   bool get hasRefund => refundAmount > 0 && refundStatus != 'none';
 
   /// True when a refund still has to be (re)issued to Razorpay.
   bool get refundPending =>
       refundAmount > 0 && (refundStatus == 'pending' || refundStatus == 'failed');
+
+  /// The goods value the customer was actually billed (MRP by default, the
+  /// selling price when the special discount was applied). Falls back to the
+  /// selling subtotal for legacy rows that predate the settlement columns.
+  double get goodsTotal => productCollected > 0 ? productCollected : subtotal;
 
   factory GroceryOrder.fromJson(
     Map<String, dynamic> m, {
@@ -668,6 +693,9 @@ class GroceryOrder {
       customerName: m['customer_name']?.toString() ?? '',
       customerPhone: m['customer_phone']?.toString() ?? '',
       subtotal: _toNum(m['subtotal']).toDouble(),
+      mrpSubtotal: _toNum(m['mrp_subtotal']).toDouble(),
+      productCollected: _toNum(m['product_collected']).toDouble(),
+      specialDiscountApplied: m['special_discount_applied'] == true,
       deliveryCharge: _toNum(m['delivery_charge']).toDouble(),
       total: _toNum(m['total']).toDouble(),
       taxTotal: _toNum(m['tax_total']).toDouble(),
@@ -693,6 +721,11 @@ class GroceryOrder {
       updatedAt: DateTime.tryParse(m['updated_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       storeName: m['store_name']?.toString() ?? '',
       storeOperatingStatus: m['store_operating_status']?.toString() ?? 'open',
+      deliveryPartnerId: m['delivery_partner_id'] == null
+          ? null
+          : _toNum(m['delivery_partner_id']).toInt(),
+      deliveryPartnerName: m['delivery_partner_name']?.toString() ?? '',
+      deliveryPartnerPhone: m['delivery_partner_phone']?.toString() ?? '',
       delivery: delivery ??
           DeliveryDetail.fromJson(m['delivery'] is Map<String, dynamic>
               ? m['delivery'] as Map<String, dynamic>

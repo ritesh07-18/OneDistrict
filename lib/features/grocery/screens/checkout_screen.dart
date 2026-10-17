@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
+import 'package:onedistrict/features/location/providers/user_location_provider.dart';
+import 'package:onedistrict/features/location/services/device_location_service.dart';
+import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/core/utils/image_utils.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/widgets/listing_network_image.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
+import 'package:onedistrict/core/services/razorpay_checkout.dart';
 import 'package:onedistrict/features/events/services/razorpay_service.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
@@ -31,16 +34,17 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _landmarkCtrl = TextEditingController();
   final _instructionsCtrl = TextEditingController();
   final _couponCtrl = TextEditingController();
-  String _name = '';
-  String _phone = '';
   final String _orderType = 'normal';
-  final String _payment = 'online';
+  String _payment = 'online';
   bool _processing = false;
   bool _success = false;
+  bool _locating = false;
   String? _orderId;
   String? _orderNo;
   double _finalTotal = 0;
@@ -52,8 +56,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   PromoValidation? _promo;
   bool _couponBusy = false;
   String _couponError = '';
+  bool _specialDiscount = false;
+  bool _codEnabled = true;
 
-  Razorpay? _razorpay;
   String _lastOrderId = '';
   String _lastPaymentId = '';
   String _lastSignature = '';
@@ -61,20 +66,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    if (RazorpayService.isConfigured) {
-      _razorpay = Razorpay();
-      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
-    }
     _prefill();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshDeliveryCheck());
+    _loadCheckoutConfig();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _autoDetectLocation();
+      await _refreshDeliveryCheck();
+    });
+  }
+
+  /// Reads the public checkout settings so the COD option can be hidden when
+  /// the admin has disabled cash on delivery.
+  Future<void> _loadCheckoutConfig() async {
+    final cfg = await GroceryService.fetchCheckoutConfig();
+    if (!mounted) return;
+    final codEnabled = cfg['cod_enabled'] != false;
+    setState(() {
+      _codEnabled = codEnabled;
+      if (!codEnabled && _payment == 'cod') _payment = 'online';
+    });
   }
 
   @override
   void dispose() {
-    _razorpay?.clear();
-    _razorpay = null;
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
     _addressCtrl.dispose();
     _landmarkCtrl.dispose();
     _instructionsCtrl.dispose();
@@ -82,6 +97,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
+  /// Pre-fills the customer name and phone from the signed-in account (profile
+  /// name first, then auth metadata / phone). The values land in the text
+  /// controllers so they render in the fields immediately.
   Future<void> _prefill() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
@@ -91,17 +109,66 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     try {
       final data = await Supabase.instance.client
           .from('profiles')
-          .select('name')
+          .select('name, phone')
           .eq('id', user.id)
           .maybeSingle();
       final pName = data?['name']?.toString().trim() ?? '';
       if (pName.isNotEmpty) name = pName;
+      final pPhone = data?['phone']?.toString().trim() ?? '';
+      if (pPhone.isNotEmpty) phone = pPhone;
     } catch (_) {}
-    if (mounted) {
+    if (!mounted) return;
+    setState(() {
+      _nameCtrl.text = name;
+      _phoneCtrl.text = phone;
+    });
+  }
+
+  /// Auto-detects the delivery location so the customer doesn't have to open
+  /// the map manually: prefers a location already chosen at the home top bar,
+  /// otherwise falls back to the device's current GPS position. The address is
+  /// reverse-geocoded and the delivery-area check re-runs.
+  Future<void> _autoDetectLocation() async {
+    if (_locationChosen) return;
+    setState(() => _locating = true);
+
+    double? lat;
+    double? lng;
+    String address = '';
+
+    final existing = context.read<UserLocationProvider>().location;
+    if (existing != null) {
+      lat = existing.latitude;
+      lng = existing.longitude;
+      address = existing.address.trim();
+    } else {
+      final result = await DeviceLocationService.getCurrent();
+      if (result.ok) {
+        lat = result.position!.latitude;
+        lng = result.position!.longitude;
+      }
+    }
+
+    if (lat != null && lng != null && address.isEmpty) {
+      final resolved = await MapboxGeocodingService.reverse(lat, lng);
+      if (resolved != null && resolved.trim().isNotEmpty) {
+        address = resolved.trim();
+      }
+    }
+
+    if (!mounted) return;
+    if (lat != null && lng != null) {
       setState(() {
-        _name = name;
-        _phone = phone;
+        _locating = false;
+        _lat = lat;
+        _lng = lng;
+        _addressCtrl.text = address.isNotEmpty
+            ? address
+            : '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}';
       });
+      await _refreshDeliveryCheck();
+    } else {
+      setState(() => _locating = false);
     }
   }
 
@@ -157,6 +224,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final t = _subtotal - _productDiscount + (_delivery - _deliveryDiscount);
     return t < 0 ? 0 : t;
   }
+
+  /// Total using the printed (MRP) prices — what the customer sees before
+  /// applying the OneDistrict discount.
+  double get _realTotal {
+    final t = _mrpSubtotal - _productDiscount + (_delivery - _deliveryDiscount);
+    return t < 0 ? 0 : t;
+  }
+
+  /// Whether the OneDistrict discount is currently surfaced. By default the
+  /// customer sees real (MRP) prices; the discounted figures only appear once
+  /// the coupon is applied.
+  bool get _discountApplied =>
+      _specialDiscount && context.read<GroceryCartProvider>().oneDistrictDiscount > 0;
+
+  /// The total to show in the summary and on the Place Order button.
+  double get _displayTotal => _discountApplied ? _total : _realTotal;
 
   /// Ask the backend whether the store delivers to the chosen point and, if
   /// so, what it charges (promo delivery rules layered on the store base).
@@ -288,8 +371,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final res = await GroceryService.placeOrder(
         storeId: widget.store.id,
         orderType: _orderType,
-        customerName: _name.trim(),
-        customerPhone: _phone.trim(),
+        customerName: _nameCtrl.text.trim(),
+        customerPhone: _phoneCtrl.text.trim(),
         address: _addressCtrl.text.trim(),
         landmark: _landmarkCtrl.text.trim(),
         lat: _lat,
@@ -298,6 +381,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         paymentMethod: _payment,
         items: cart.items,
         couponCode: _promo?.code ?? '',
+        specialDiscount: _discountApplied,
       );
       if (!mounted) return;
       _orderId = res['order_id']?.toString() ?? '';
@@ -342,8 +426,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _startRazorpay() async {
-    if (_razorpay == null || _orderId == null || _orderId!.isEmpty) {
-      setState(() => _processing = false);
+    if (_orderId == null || _orderId!.isEmpty || !RazorpayService.isConfigured) {
+      if (mounted) setState(() => _processing = false);
       _showError('Payment could not start. Order placed — you can pay from My Orders.');
       return;
     }
@@ -355,9 +439,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         currency: data['currency']?.toString() ?? 'INR',
         eventName: widget.store.name,
         bookingNo: _orderNo ?? '',
-        contact: _phone.trim(),
+        contact: _phoneCtrl.text.trim(),
       );
-      _razorpay!.open(options);
+      // Returns as soon as the payment sheet/modal is open — the success and
+      // error callbacks below decide what happens next. Every path resets
+      // `_processing`, so the button can never spin forever.
+      await RazorpayCheckout.open(
+        options: options,
+        onSuccess: _handlePaymentSuccess,
+        onError: _handlePaymentError,
+      );
+      if (mounted) setState(() => _processing = false);
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
@@ -365,11 +457,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse? response) async {
-    if (!mounted || response == null) return;
-    _lastOrderId = response.orderId ?? '';
-    _lastPaymentId = response.paymentId ?? '';
-    _lastSignature = response.signature ?? '';
+  Future<void> _handlePaymentSuccess(
+      String orderId, String paymentId, String signature) async {
+    if (!mounted) return;
+    _lastOrderId = orderId;
+    _lastPaymentId = paymentId;
+    _lastSignature = signature;
     try {
       await RazorpayService.verifyGroceryAndConfirm(
         orderId: _lastOrderId,
@@ -391,18 +484,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  Future<void> _handlePaymentError(PaymentFailureResponse? response) async {
+  void _handlePaymentError(int? code, String message) {
     if (!mounted) return;
     setState(() => _processing = false);
-    final code = response?.code;
     _showError(
       code == 2
           ? 'Payment cancelled. Order placed — you can pay later from My Orders.'
           : 'Payment failed. Order placed — you can pay later from My Orders.',
     );
   }
-
-  void _handleExternalWallet(ExternalWalletResponse? response) {}
 
   Future<void> _verifyLast() async {
     if (_lastOrderId.isEmpty) return;
@@ -498,16 +588,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   _DeliveryNote(text: tr('od_delivery_note')),
                   const SizedBox(height: 12),
                   TextFormField(
-                    initialValue: _name,
-                    onChanged: (v) => _name = v,
+                    controller: _nameCtrl,
                     decoration: _inputDecoration(tr('full_name'), Icons.person),
                     validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_field_required') : null,
                     style: const TextStyle(fontSize: 14),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
-                    initialValue: _phone,
-                    onChanged: (v) => _phone = v,
+                    controller: _phoneCtrl,
                     decoration: _inputDecoration(tr('contact_phone'), Icons.phone),
                     keyboardType: TextInputType.phone,
                     validator: (v) {
@@ -526,10 +614,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     decoration: _inputDecoration(tr('delivery_address'), Icons.location_on)
                         .copyWith(
                       hintText: tr('od_pick_location_hint'),
-                      helperText: tr('od_location_map_only'),
+                      helperText: _locating ? tr('getting_address') : tr('od_location_map_only'),
                       helperStyle: const TextStyle(fontSize: 11.5),
-                      suffixIcon: const Icon(Icons.edit_location_alt_outlined,
-                          size: 20, color: Color(0xFF2563EB)),
+                      suffixIcon: _locating
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            )
+                          : const Icon(Icons.edit_location_alt_outlined,
+                              size: 20, color: Color(0xFF2563EB)),
                     ),
                     maxLines: 2,
                     validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_location_required') : null,
@@ -566,6 +663,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   TextFormField(
                     controller: _landmarkCtrl,
                     decoration: _inputDecoration(tr('od_landmark'), Icons.place_outlined),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? tr('od_field_required') : null,
                     style: const TextStyle(fontSize: 14),
                   ),
                   const SizedBox(height: 10),
@@ -576,18 +674,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     style: const TextStyle(fontSize: 14),
                   ),
                   const SizedBox(height: 20),
+                  _buildOrderSummary(tr),
+                  const SizedBox(height: 20),
                   Text(tr('payment_method'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   _PaymentOption(
                     title: 'UPI',
                     subtitle: 'Google Pay / PhonePe / Paytm \u00b7 Cards',
                     icon: Icons.qr_code,
-                    selected: true,
-                    onTap: () {},
+                    selected: _payment == 'online',
+                    onTap: () => setState(() => _payment = 'online'),
                   ),
+                  if (_codEnabled) ...[
+                    const SizedBox(height: 10),
+                    _PaymentOption(
+                      title: tr('cash_on_delivery'),
+                      subtitle: tr('od_cod_subtitle'),
+                      icon: Icons.payments_outlined,
+                      selected: _payment == 'cod',
+                      onTap: () => setState(() => _payment = 'cod'),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Text(
-                    tr('od_online_payment_note'),
+                    _payment == 'cod'
+                        ? tr('od_cod_note')
+                        : tr('od_online_payment_note'),
                     style: TextStyle(fontSize: 12, color: Colors.amber.shade800),
                   ),
                 ],
@@ -638,7 +750,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       for (final item in cart.items)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _CartItemTile(item: item),
+          child: _CartItemTile(item: item, showDiscount: _discountApplied),
         ),
       if (!cart.isEmpty)
         Align(
@@ -650,6 +762,60 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ),
     ];
+  }
+
+  Widget _buildSpecialDiscountCard(String Function(String) tr, double odDiscount) {
+    if (odDiscount <= 0) return const SizedBox.shrink();
+    final applied = _specialDiscount;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF16A34A).withValues(alpha: applied ? 0.12 : 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: applied ? 0.6 : 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.local_offer, size: 18, color: Color(0xFF16A34A)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('od_special_discount'),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF16A34A))),
+                const SizedBox(height: 2),
+                Text(
+                  applied ? tr('promo_coupon_applied') : '\u20B9${odDiscount.toStringAsFixed(0)} ${tr('od_off')}',
+                  style: TextStyle(fontSize: 12, color: Colors.green.shade800),
+                ),
+              ],
+            ),
+          ),
+          applied
+              ? TextButton(
+                  onPressed: () => setState(() => _specialDiscount = false),
+                  child: Text(tr('promo_remove')),
+                )
+              : SizedBox(
+                  height: 38,
+                  child: ElevatedButton(
+                    onPressed: () => setState(() => _specialDiscount = true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text(tr('promo_apply')),
+                  ),
+                ),
+        ],
+      ),
+    );
   }
 
   Widget _buildCouponSection(String Function(String) tr) {
@@ -746,20 +912,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Widget _buildTotalBar(BuildContext context, String Function(String) tr) {
+  Widget _buildOrderSummary(String Function(String) tr) {
     final cart = context.watch<GroceryCartProvider>();
     final mrpTotal = cart.mrpTotal;
+    final subtotal = cart.subtotal;
     final odDiscount = cart.oneDistrictDiscount;
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        boxShadow: const [BoxShadow(blurRadius: 10, color: Colors.black12, offset: Offset(0, -2))],
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black12, offset: Offset(0, 2))],
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(tr('order_summary'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          _buildSpecialDiscountCard(tr, odDiscount),
           _buildCouponSection(tr),
           if (_belowMin) ...[
             Container(
@@ -790,15 +961,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(tr('od_item_total'), style: const TextStyle(fontSize: 14)),
-              Text('\u20B9${mrpTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Text('\u20B9${(_discountApplied ? subtotal : mrpTotal).toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             ],
           ),
-          if (odDiscount > 0) ...[
+          if (_discountApplied) ...[
             const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(tr('od_onedistrict_discount'), style: const TextStyle(fontSize: 14, color: Color(0xFF16A34A))),
+                Text(tr('od_special_discount'), style: const TextStyle(fontSize: 14, color: Color(0xFF16A34A))),
                 Text('-\u20B9${odDiscount.toStringAsFixed(0)}',
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF16A34A))),
               ],
@@ -874,30 +1046,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(tr('total'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              Text('\u20B9${_total.toStringAsFixed(0)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+              Text('\u20B9${_displayTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
             ],
           ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: (_processing || _belowMin || !_locationChosen || _outOfRange)
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTotalBar(BuildContext context, String Function(String) tr) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        boxShadow: const [BoxShadow(blurRadius: 10, color: Colors.black12, offset: Offset(0, -2))],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: ElevatedButton(
+          onPressed: (_processing || _belowMin || !_locationChosen || _outOfRange)
               ? null
               : _placeOrder,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              child: _processing
-                  ? const SizedBox(width: 22, height: 22, child: OneDistrictThreeDotLoader(color: Colors.white))
-                  : Text('${tr('place_order')} \u00b7 \u20B9${_total.toStringAsFixed(0)}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF2563EB),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-        ],
+          child: _processing
+              ? const SizedBox(width: 22, height: 22, child: OneDistrictThreeDotLoader(color: Colors.white))
+              : Text('${tr('place_order')} \u00b7 \u20B9${_displayTotal.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        ),
       ),
     );
   }
@@ -1140,7 +1322,8 @@ class _PaymentOption extends StatelessWidget {
 
 class _CartItemTile extends StatelessWidget {
   final CartItem item;
-  const _CartItemTile({required this.item});
+  final bool showDiscount;
+  const _CartItemTile({required this.item, required this.showDiscount});
 
   @override
   Widget build(BuildContext context) {
@@ -1184,8 +1367,8 @@ class _CartItemTile extends StatelessWidget {
                 _ExpandableProductName(name: product.name),
                 const SizedBox(height: 3),
                 GroceryPrice(
-                  price: product.price,
-                  mrp: product.mrp,
+                  price: showDiscount ? product.price : item.mrpUnit,
+                  mrp: showDiscount ? product.mrp : 0,
                   unit: product.unit,
                   priceSize: 12.5,
                   priceWeight: FontWeight.w600,
@@ -1210,7 +1393,7 @@ class _CartItemTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        '= \u20B9${item.lineTotal.toStringAsFixed(0)}',
+                        '= \u20B9${(showDiscount ? item.lineTotal : item.mrpLineTotal).toStringAsFixed(0)}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                         overflow: TextOverflow.ellipsis,
                       ),

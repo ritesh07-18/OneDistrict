@@ -33,6 +33,11 @@ class NotificationService {
           schema: 'public',
           table: 'notifications',
           callback: (payload) {
+            // Delivery-partner notifications go to the delivery-partner app,
+            // never the consumer app (they share one auth user pool).
+            if (payload.newRecord['recipient_role']?.toString() == 'partner') {
+              return;
+            }
             final title = payload.newRecord['title']?.toString() ?? 'New notification';
             final body = payload.newRecord['body']?.toString() ?? '';
             final listingId =
