@@ -4,6 +4,8 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/features/admin/screens/admin_payout_statement_screen.dart';
+import 'package:onedistrict/features/admin/test_tools.dart';
+import 'package:onedistrict/features/admin/widgets/admin_test_tools_card.dart';
 
 /// Admin-only money surface: how every rupee of an order splits between the
 /// platform, the store and the delivery partner, plus the store payout cycle.
@@ -202,6 +204,10 @@ class _AdminSettlementScreenState extends State<AdminSettlementScreen> {
               if (_tab == 1) _partnerList(),
               if (_tab == 2) _orderList(),
               if (_tab == 3) _payoutList(),
+              if (kGroceryTestToolsEnabled) ...[
+                const SizedBox(height: 16),
+                AdminTestToolsCard(onCleared: _load),
+              ],
             ],
           ],
         ),

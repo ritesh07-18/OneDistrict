@@ -953,6 +953,23 @@ class GroceryService {
     await _rpc('admin_cancel_store_payout', {'p_payout_id': id});
   }
 
+  // ------------------------------------------------------------------
+  // TESTING TOOLS (temporary)
+  // ------------------------------------------------------------------
+
+  /// Wipes grocery order history (and, by default, generated store payouts).
+  /// Admin-only; the server also requires the literal confirmation token.
+  /// Remove together with `kGroceryTestToolsEnabled` once testing is done.
+  static Future<Map<String, dynamic>> clearGroceryOrderHistory({
+    bool includePayouts = true,
+  }) async {
+    final res = await _rpc('admin_clear_grocery_order_history', {
+      'p_confirm': 'CLEAR',
+      'p_include_payouts': includePayouts,
+    });
+    return res is Map ? Map<String, dynamic>.from(res) : {};
+  }
+
   static Future<dynamic> _rpc(String fn, Map<String, dynamic> params) async {
     try {
       return await Supabase.instance.client.rpc(fn, params: params);
@@ -983,6 +1000,7 @@ class GroceryService {
     'ORDER_CREATE_FAILED',
     'NO_ORDERABLE_ITEMS',
     'COD_DISABLED',
+    'CONFIRM_REQUIRED',
     'ORDER_NOT_FOUND',
     'ORDER_LOCKED',
     'UNAUTHORIZED',
@@ -1014,6 +1032,8 @@ class GroceryService {
         return 'error_no_orderable_items';
       case 'COD_DISABLED':
         return 'error_cod_disabled';
+      case 'CONFIRM_REQUIRED':
+        return 'error_confirm_required';
       case 'ORDER_NOT_FOUND':
         return 'error_order_not_found';
       case 'ORDER_LOCKED':
