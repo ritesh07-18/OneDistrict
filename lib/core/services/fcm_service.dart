@@ -211,7 +211,12 @@ class FCMService {
   static void _showHoverToast(RemoteMessage message) {
     final data = message.data;
     final orderId = int.tryParse(data['order_id']?.toString() ?? '');
-    final key = NotificationDedupe.forOrder(orderId, data['type']?.toString());
+    // Canonical token so the push collapses with the Realtime toast of the
+    // same milestone (the two name it differently: ORDER_PACKED vs PACKED).
+    final key = NotificationDedupe.forOrderEvent(
+      orderId,
+      data['type'] ?? data['notification_type'],
+    );
     if (key != null && NotificationDedupe.hit(key)) return;
 
     final context = navigatorKey?.currentContext;

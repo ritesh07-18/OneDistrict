@@ -8,6 +8,7 @@ import 'package:onedistrict/core/utils/contact_utils.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/widgets/one_district_bag_loader.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
+import 'package:onedistrict/core/widgets/notification_settings_tile.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/widgets/grocery_price_text.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
@@ -83,6 +84,13 @@ class _GroceryOwnerHomeScreenState extends State<GroceryOwnerHomeScreen> {
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: tr('od_notifications'),
+            icon: const Icon(Icons.notifications_none_outlined),
+            onPressed: () => NotificationSettingsTile.showSheet(context),
+          ),
+        ],
       ),
       body: _loading
           ? const OneDistrictBagLoaderScreen()

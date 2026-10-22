@@ -46,6 +46,13 @@ class WebNotification {
         body: body.isEmpty ? null : body,
       );
       notification.onClick.listen((_) {
+        // Close the bubble so it does not linger in the notification centre.
+        // (The browser brings the tab to the front on its own.)
+        try {
+          notification.close();
+        } catch (_) {
+          // ignore
+        }
         onTap?.call();
       });
     } catch (_) {

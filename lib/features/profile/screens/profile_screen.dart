@@ -17,6 +17,7 @@ import 'package:onedistrict/features/profile/screens/delete_account_screen.dart'
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
+import 'package:onedistrict/core/widgets/notification_settings_tile.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -276,6 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           MaterialPageRoute(builder: (_) => const TermsScreen()),
                         )),
                         _infoTile(Icons.support_agent, const Color(0xFF0EA5E9), lang.tr('contact'), () => _showContactDialog(context)),
+                        const NotificationSettingsTile(),
                         ListTile(
                           leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF64748B)),
                           title: Text(
