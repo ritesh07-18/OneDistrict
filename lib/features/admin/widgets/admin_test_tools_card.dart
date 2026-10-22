@@ -19,42 +19,43 @@ class _AdminTestToolsCardState extends State<AdminTestToolsCard> {
   bool _busy = false;
 
   Future<void> _confirmAndClear() async {
-    final controller = TextEditingController();
+    var typed = '';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: const Text('Clear grocery order history?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'This permanently deletes ALL grocery orders and their items, '
-                'delivery details, status history, settlement entries, promo '
-                'redemptions, support requests and linked notifications. It '
-                'cannot be undone.\n\nFor testing only.',
-              ),
-              const SizedBox(height: 16),
-              const Text('Type CLEAR to confirm:'),
-              const SizedBox(height: 8),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'CLEAR',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'This permanently deletes ALL grocery orders and their items, '
+                  'delivery details, status history, settlement entries, promo '
+                  'redemptions, support requests and linked notifications. It '
+                  'cannot be undone.\n\nFor testing only.',
                 ),
-                onChanged: (_) => setLocal(() {}),
-              ),
-              if (_includePayouts) ...[
+                const SizedBox(height: 16),
+                const Text('Type CLEAR to confirm:'),
                 const SizedBox(height: 8),
-                Text(
-                  'Generated store payouts will also be cleared.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                TextField(
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    hintText: 'CLEAR',
+                  ),
+                  onChanged: (v) => setLocal(() => typed = v),
                 ),
+                if (_includePayouts) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Generated store payouts will also be cleared.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
           actions: [
             TextButton(
@@ -63,7 +64,7 @@ class _AdminTestToolsCardState extends State<AdminTestToolsCard> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: controller.text.trim() == 'CLEAR'
+              onPressed: typed.trim() == 'CLEAR'
                   ? () => Navigator.pop(ctx, true)
                   : null,
               child: const Text('Clear history'),
@@ -72,7 +73,6 @@ class _AdminTestToolsCardState extends State<AdminTestToolsCard> {
         ),
       ),
     );
-    controller.dispose();
     if (ok != true) return;
 
     setState(() => _busy = true);

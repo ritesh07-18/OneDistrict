@@ -51,7 +51,7 @@ class _GroceryOwnerHomeScreenState extends State<GroceryOwnerHomeScreen> {
       });
       NotificationService.startGroceryListening(
         context,
-        storeIds: stores.map((s) => s.id).toList(),
+        stores: stores,
       );
       final initial = widget.initialStore;
       if (initial != null) {
@@ -522,6 +522,14 @@ class _SupportCard extends StatelessWidget {
   }
 }
 
+/// Colour for an order status across the owner's order views: delivered is
+/// green, failed/rejected/cancelled red, and anything still in progress amber.
+Color _orderStatusColor(String status) {
+  if (status == OrderStatus.delivered) return const Color(0xFF16A34A);
+  if (OrderStatus.isActive(status)) return const Color(0xFFF59E0B);
+  return const Color(0xFFEF4444);
+}
+
 class _OwnerOrderCard extends StatelessWidget {
   final GroceryOrder order;
   final VoidCallback onTap;
@@ -530,8 +538,7 @@ class _OwnerOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = OrderStatus.isActive(order.status) ? const Color(0xFF2563EB) : const Color(0xFFEF4444);
-    final active = OrderStatus.isActive(order.status);
+    final statusColor = _orderStatusColor(order.status);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -573,13 +580,13 @@ class _OwnerOrderCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: (active ? const Color(0xFF16A34A) : const Color(0xFFEF4444)).withValues(alpha: 0.12),
+                    color: statusColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     OrderStatus.labelKey(order.status).replaceAll('_', ' ').toUpperCase(),
                     style: TextStyle(
-                      color: active ? const Color(0xFF16A34A) : const Color(0xFFEF4444),
+                      color: statusColor,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -587,7 +594,7 @@ class _OwnerOrderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text('\u20B9${order.total.toStringAsFixed(0)}',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: base)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: statusColor)),
               ],
             ),
           ],
@@ -607,7 +614,18 @@ class _OwnerOrderCard extends StatelessWidget {
 class GroceryOwnerOrderDetailScreen extends StatefulWidget {
   final int orderId;
   final GroceryStore store;
-  const GroceryOwnerOrderDetailScreen({super.key, required this.orderId, required this.store});
+
+  /// When set ('accept' / 'reject'), the matching action flow is started
+  /// automatically once the order loads — used when the owner taps a button on
+  /// a new-order hover toast.
+  final String? initialAction;
+
+  const GroceryOwnerOrderDetailScreen({
+    super.key,
+    required this.orderId,
+    required this.store,
+    this.initialAction,
+  });
 
   @override
   State<GroceryOwnerOrderDetailScreen> createState() => _GroceryOwnerOrderDetailScreenState();
@@ -617,6 +635,7 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
   GroceryOrder? _order;
   bool _loading = true;
   bool _busy = false;
+  bool _initialActionHandled = false;
   Timer? _poll;
 
   @override
@@ -641,9 +660,24 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
         _order = order;
         _loading = false;
       });
+      _maybeRunInitialAction();
     } catch (_) {
       if (mounted && !silent) setState(() => _loading = false);
     }
+  }
+
+  /// If we arrived from a new-order toast (Accept / Reject button), start that
+  /// action once the order has loaded — but only if the status still allows it.
+  void _maybeRunInitialAction() {
+    if (_initialActionHandled) return;
+    final action = widget.initialAction;
+    final order = _order;
+    if (action == null || order == null) return;
+    _initialActionHandled = true;
+    if (!OrderStatus.staffActions(order.status).contains(action)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _handleAction(action);
+    });
   }
 
   Future<void> _run(String action, {String note = '', String name = '', String phone = ''}) async {
@@ -1092,7 +1126,7 @@ class _GroceryOwnerOrderDetailScreenState extends State<GroceryOwnerOrderDetailS
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(_human(order.status).toUpperCase(),
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _orderStatusColor(order.status))),
                             const SizedBox(height: 8),
                             _kv(context, tr('od_customer'), '${order.customerName} \u00b7 ${order.customerPhone}'),
                             _kv(context, tr('od_order_type'), order.orderType),

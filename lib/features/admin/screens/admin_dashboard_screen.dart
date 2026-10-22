@@ -14,7 +14,8 @@ import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.d
 import 'package:onedistrict/features/admin/screens/analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
-import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
+// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
+// import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_settlement_screen.dart';
@@ -171,14 +172,16 @@ class _AdminScreenState extends State<AdminScreen> {
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeSectionsAdminScreen())),
                   ),
                   const SizedBox(height: 12),
-                  _sectionCard(
-                    'Events & Tickets',
-                    Icons.confirmation_number,
-                    Colors.indigo,
-                    'Events, bookings, QR scanner & reports',
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEventsHubScreen())),
-                  ),
-                  const SizedBox(height: 12),
+                  // TICKETS-DISABLED: "Events & Tickets" card hidden while
+                  // the ticket feature is turned off.
+                  // _sectionCard(
+                  //   'Events & Tickets',
+                  //   Icons.confirmation_number,
+                  //   Colors.indigo,
+                  //   'Events, bookings, QR scanner & reports',
+                  //   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEventsHubScreen())),
+                  // ),
+                  // const SizedBox(height: 12),
                   _sectionCard(
                     tr('grocery_management'),
                     Icons.shopping_basket,

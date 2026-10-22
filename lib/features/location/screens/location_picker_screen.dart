@@ -163,6 +163,19 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   }
 
   void _confirm() {
+    // OneDistrict only serves Balrampur district — refuse pins outside it so
+    // maps and "Get directions" never point hundreds of km away.
+    if (!MapConstants.withinDistrict(_point.latitude, _point.longitude)) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(
+              'Yeh location Balrampur district ke bahar hai. Kripya district ke andar location choose karein.'),
+        ),
+      );
+      return;
+    }
     Navigator.pop(
       context,
       PickedLocation(

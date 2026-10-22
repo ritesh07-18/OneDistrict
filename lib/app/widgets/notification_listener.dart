@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:onedistrict/core/services/notification_service.dart';
 import 'package:onedistrict/core/services/web_notification.dart';
+import 'package:onedistrict/core/widgets/hover_toast.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 
 /// Bridges Supabase's auth session lifecycle to the realtime notification
@@ -69,26 +70,23 @@ class _NotificationListenerWrapperState extends State<NotificationListenerWrappe
     if (!mounted) return;
 
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
+    if (!mounted) return;
 
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(tr('od_web_notif_prompt')),
-        duration: const Duration(seconds: 10),
-        action: SnackBarAction(
-          label: tr('od_enable'),
-          onPressed: () async {
-            final result = await WebNotification.requestPermission();
-            if (result == 'granted') {
-              WebNotification.show(
-                tr('od_web_notif_enabled_title'),
-                tr('od_web_notif_enabled_body'),
-              );
-            }
-          },
-        ),
-      ),
+    HoverToast.show(
+      context,
+      title: tr('od_web_notif_prompt'),
+      icon: Icons.notifications_active_outlined,
+      duration: const Duration(seconds: 10),
+      onTap: () async {
+        final result = await WebNotification.requestPermission();
+        if (result == 'granted') {
+          WebNotification.show(
+            tr('od_web_notif_enabled_title'),
+            tr('od_web_notif_enabled_body'),
+          );
+        }
+      },
+      actionLabel: tr('od_enable'),
     );
   }
 

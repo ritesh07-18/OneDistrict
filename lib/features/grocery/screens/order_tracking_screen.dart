@@ -331,6 +331,57 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
           ),
         ],
 
+        if ((order.deliveryOtp ?? '').isNotEmpty &&
+            (order.status == OrderStatus.deliveryConfirmed ||
+                order.status == OrderStatus.packed ||
+                order.status == OrderStatus.outForDelivery)) ...[
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF2FF),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF4F46E5), width: 1.5),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.lock_outline, color: Color(0xFF4F46E5), size: 18),
+                    const SizedBox(width: 6),
+                    Text(
+                      tr('od_delivery_otp_title'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF3730A3),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  order.deliveryOtp!.split('').join('  '),
+                  style: const TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2,
+                    color: Color(0xFF312E81),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  tr('od_delivery_otp_note'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF3730A3)),
+                ),
+              ],
+            ),
+          ),
+        ],
+
         if (order.needsCustomerReview) ...[
           const SizedBox(height: 14),
           Container(
@@ -565,8 +616,24 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsB
   }
 
   String _expectedWindow(GroceryOrder order, String Function(String) tr) {
-    final hours = order.orderType == 'large' ? 24 : 6;
-    return '${tr('od_within')} ~$hours ${tr('od_hours')}';
+    // The backend promises delivery 30 minutes after the order is placed and
+    // pushes that forward 10 minutes every time the store adds a delay.
+    final eta = order.estimatedDeliveryAt;
+    if (eta == null) {
+      final hours = order.orderType == 'large' ? 24 : 6;
+      return '${tr('od_within')} ~$hours ${tr('od_hours')}';
+    }
+    final mins = eta.difference(DateTime.now()).inMinutes;
+    if (mins <= 0) return tr('od_arriving_now');
+    if (mins < 60) {
+      final base = '${tr('od_within')} ~$mins ${tr('od_minutes')}';
+      return order.delayMinutes > 0
+          ? '$base (+${order.delayMinutes} ${tr('od_minutes')})'
+          : base;
+    }
+    final hh = eta.hour.toString().padLeft(2, '0');
+    final mm = eta.minute.toString().padLeft(2, '0');
+    return '~$hh:$mm';
   }
 
   String truncateStatus({required String status, required String Function(String) tr}) {

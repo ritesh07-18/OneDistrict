@@ -5,6 +5,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/auth/screens/signup_screen.dart';
 import 'package:onedistrict/features/auth/screens/forgot_password_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
+import 'package:onedistrict/features/location/services/phone_entry_location.dart';
 
 class LoginScreen extends StatefulWidget {
   /// When true (used by the login gate), a successful login pops back to the
@@ -24,11 +25,32 @@ final phoneController = TextEditingController();
   bool loading = false;
   bool _obscureLoginPass = true;
 
+  /// Latch for the location prompt: it fires the first time a full phone
+  /// number is typed, so the permission dialog is never repeated while the
+  /// user edits the same field.
+  bool _locationRequested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    phoneController.addListener(_onPhoneChanged);
+  }
+
   @override
   void dispose() {
+    phoneController.removeListener(_onPhoneChanged);
     phoneController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  /// The moment the phone number is complete, ask for location permission and
+  /// detect where the user is — first thing, before they sign in.
+  void _onPhoneChanged() {
+    if (!mounted || _locationRequested) return;
+    if (phoneController.text.trim().length < 10) return;
+    _locationRequested = true;
+    requestLocationOnPhoneEntry(context);
   }
 
   Future<void> login()

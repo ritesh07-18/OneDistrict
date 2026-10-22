@@ -23,7 +23,8 @@ import 'package:onedistrict/core/cache/cache_service.dart';
 import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/core/models/category_item.dart';
 import 'package:onedistrict/core/utils/friendly_greeting.dart';
-import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
+// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
+// import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/all_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
@@ -696,8 +697,13 @@ class _DashboardScreenState extends State<DashboardScreen>
       return GestureDetector(
         onTap: () {
           final linkType = banner['link_type']?.toString().trim() ?? '';
+          // TICKETS-DISABLED: event banner deep-links are turned off while
+          // the ticket feature is off.
+          // if (linkType == 'event') {
+          //   odPush(context, const EventsBrowseScreen(), location: OdRoutes.events);
+          //   return;
+          // }
           if (linkType == 'event') {
-            odPush(context, const EventsBrowseScreen(), location: OdRoutes.events);
             return;
           }
           final link = banner['link_url']?.toString().trim() ?? '';

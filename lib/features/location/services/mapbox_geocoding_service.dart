@@ -29,6 +29,14 @@ class MapboxGeocodingService {
       'https://api.mapbox.com/geocoding/v5/mapbox.places';
   static const Duration _timeout = Duration(seconds: 8);
 
+  /// District bounding box (minLon,minLat,maxLon,maxLat) with a small margin.
+  ///
+  /// Mapbox's `proximity` only re-ranks results — it does not bound them — so
+  /// a query like "Station Road" can legitimately match a place 500 km away.
+  /// The bbox restricts the candidate set to Balrampur district itself.
+  static const String _districtBBox =
+      '81.65,26.65,83.10,28.10'; // district ± ~0.15° margin
+
   static Future<List<GeocodeResult>> search(
     String query, {
     LatLng? proximity,
@@ -39,6 +47,7 @@ class MapboxGeocodingService {
     final params = <String, String>{
       'access_token': mapboxAccessToken,
       'country': 'in',
+      'bbox': _districtBBox,
       'limit': '5',
       'language': 'en',
       if (proximity != null)
@@ -70,9 +79,12 @@ class MapboxGeocodingService {
 
   /// Resolve a listing's free-text address to the nearest real place.
   ///
-  /// Returns the closest geocoder match (biased towards [proximity] when
-  /// given) so callers can drop a pin / open directions, or `null` when
-  /// nothing matches. Tries the cleaned phrase first, then the raw input.
+  /// Returns the closest geocoder match *inside Balrampur district* (biased
+  /// towards [proximity] when given) so callers can drop a pin / open
+  /// directions, or `null` when nothing matches inside the district. Tries
+  /// the cleaned phrase first, then the raw input. Out-of-district hits are
+  /// discarded — a far-away pin is worse than no pin (address-only
+  /// directions still work).
   static Future<GeocodeResult?> resolve(
     String query, {
     LatLng? proximity,
@@ -83,11 +95,19 @@ class MapboxGeocodingService {
 
     if (cleaned.isNotEmpty) {
       final hits = await search(cleaned, proximity: proximity);
-      if (hits.isNotEmpty) return hits.first;
+      final inDistrict = hits
+          .where((h) =>
+              MapConstants.withinDistrict(h.point.latitude, h.point.longitude))
+          .toList();
+      if (inDistrict.isNotEmpty) return inDistrict.first;
     }
     if (cleaned.toLowerCase() != raw.toLowerCase()) {
       final hits = await search(raw, proximity: proximity);
-      if (hits.isNotEmpty) return hits.first;
+      final inDistrict = hits
+          .where((h) =>
+              MapConstants.withinDistrict(h.point.latitude, h.point.longitude))
+          .toList();
+      if (inDistrict.isNotEmpty) return inDistrict.first;
     }
     return null;
   }

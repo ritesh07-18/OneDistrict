@@ -8,7 +8,8 @@ import 'package:onedistrict/features/grocery/screens/my_orders_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/features/my_listings/screens/my_listings_screen.dart';
-import 'package:onedistrict/features/events/screens/my_tickets_screen.dart';
+// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
+// import 'package:onedistrict/features/events/screens/my_tickets_screen.dart';
 import 'package:onedistrict/features/profile/screens/about_screen.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
 import 'package:onedistrict/features/profile/screens/terms_screen.dart';
@@ -220,15 +221,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
                     ),
                   ),
-                  _menuTile(
-                    Icons.confirmation_number,
-                    const Color(0xFF7C3AED),
-                    'My Tickets',
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MyTicketsScreen()),
-                    ),
-                  ),
+                  // TICKETS-DISABLED: "My Tickets" tile hidden while the
+                  // ticket feature is turned off.
+                  // _menuTile(
+                  //   Icons.confirmation_number,
+                  //   const Color(0xFF7C3AED),
+                  //   'My Tickets',
+                  //   () => Navigator.push(
+                  //     context,
+                  //     MaterialPageRoute(builder: (_) => const MyTicketsScreen()),
+                  //   ),
+                  // ),
                   if (isAdmin)
                     _menuTile(
                       Icons.admin_panel_settings,

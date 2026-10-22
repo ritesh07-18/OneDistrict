@@ -123,7 +123,7 @@ serve(async (req) => {
       }
     }
 
-    const { user_id, user_ids, title, body, data } = await req.json();
+    const { user_id, user_ids, title, body, data, data_only } = await req.json();
     if (!title) return json({ error: "title is required" }, 400);
 
     const recipients: string[] = [];
@@ -156,6 +156,36 @@ serve(async (req) => {
       .in("user_id", recipients);
     if (dbError) throw dbError;
 
+    // FCM data values must be strings.
+    const dataMap: Record<string, string> =
+      typeof data === "object" && data !== null
+        ? Object.fromEntries(
+            Object.entries(data).map(([k, v]) => [k, String(v)]),
+          )
+        : {};
+
+    // Data-only messages are never rendered by the OS: they always reach the
+    // app's foreground/background handlers, which filter them and ring the
+    // loud whistle. Partner notifications are sent this way (see migration
+    // 073) so a customer/store push can never leak into the partner app and
+    // the app fully controls the alert. A `notification` block is kept for
+    // everyone else (customer/store) so their tray notifications still work.
+    const buildMessage = (deviceToken: string): Record<string, unknown> => {
+      if (data_only === true) {
+        return {
+          token: deviceToken,
+          data: { ...dataMap, title: String(title), body: String(body ?? "") },
+          android: { priority: "high" },
+        };
+      }
+      return {
+        token: deviceToken,
+        notification: { title, body },
+        data: dataMap,
+        android: { priority: "high" },
+      };
+    };
+
     const accessToken = await getFcmAccessToken(sa);
     const results: Array<{ ok: boolean; status: number }> = [];
 
@@ -169,18 +199,7 @@ serve(async (req) => {
               Authorization: `Bearer ${accessToken}`,
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({
-              message: {
-                token: deviceToken,
-                notification: { title, body },
-                data:
-                  typeof data === "object" && data !== null
-                    ? Object.fromEntries(
-                        Object.entries(data).map(([k, v]) => [k, String(v)]),
-                      )
-                    : {},
-              },
-            }),
+            body: JSON.stringify({ message: buildMessage(deviceToken) }),
           },
         );
         results.push({ ok: res.ok, status: res.status });

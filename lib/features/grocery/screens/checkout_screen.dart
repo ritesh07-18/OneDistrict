@@ -394,7 +394,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
 
       cart.clear();
-      setState(() { _processing = false; _success = true; });
+      setState(() => _processing = false);
+      _goToTracking();
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
@@ -471,7 +472,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       if (!mounted) return;
       context.read<GroceryCartProvider>().clear();
-      setState(() { _processing = false; _success = true; });
+      setState(() => _processing = false);
+      _goToTracking();
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
@@ -505,7 +507,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       if (!mounted) return;
       context.read<GroceryCartProvider>().clear();
-      setState(() { _processing = false; _success = true; });
+      setState(() => _processing = false);
+      _goToTracking();
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
@@ -516,6 +519,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       );
     }
+  }
+
+  /// Once the order is confirmed, send the customer straight to the live
+  /// tracking page instead of parking them on a static success screen. Falls
+  /// back to the success screen only when the order id is unusable.
+  void _goToTracking() {
+    final orderId = int.tryParse(_orderId ?? '') ?? 0;
+    if (orderId <= 0) {
+      setState(() {
+        _processing = false;
+        _success = true;
+      });
+      return;
+    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        settings: RouteSettings(name: OdRoutes.orderDetail(_orderId!)),
+        builder: (_) => OrderTrackingScreen(orderId: orderId),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   void _showGroceryError(Object e) {
@@ -1076,9 +1101,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           child: _processing
-              ? const SizedBox(width: 22, height: 22, child: OneDistrictThreeDotLoader(color: Colors.white))
-              : Text('${tr('place_order')} \u00b7 \u20B9${_displayTotal.toStringAsFixed(0)}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ? const OneDistrictThreeDotLoader(
+                  color: Colors.white, dotSize: 6, spacing: 4)
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                      '${tr('place_order')} \u00b7 \u20B9${_displayTotal.toStringAsFixed(0)}',
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
         ),
       ),
     );

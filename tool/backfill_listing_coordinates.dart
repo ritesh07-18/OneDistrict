@@ -81,6 +81,16 @@ Future<void> main() async {
         continue;
       }
 
+      // Reject anything outside Balrampur district — a far-away pin is worse
+      // than no pin (address-only directions still work).
+      if (!_inDistrict(point['lat'] as double, point['lng'] as double)) {
+        skipped++;
+        stdout.writeln(
+          '  x  #$id  out-of-district  "$query"  =>  ${point['lat']}, ${point['lng']}',
+        );
+        continue;
+      }
+
       final address = point['place'] as String;
       stdout.writeln(
         '  -> #$id  "$query"  =>  ${point['lat']}, ${point['lng']}  ($address)',
@@ -158,11 +168,19 @@ String _cleanLandmark(String value) {
   return q.replaceAll(RegExp(r'^[\s,;:\-]+|[\s,;:\-]+$'), '').trim();
 }
 
+/// Balrampur district bounds (+ ~0.15° margin) — keep in sync with
+/// `MapConstants.withinDistrict` in the app.
+bool _inDistrict(double lat, double lng) =>
+    lat >= 26.65 && lat <= 28.10 && lng >= 81.65 && lng <= 83.10;
+
 Future<Map<String, dynamic>?> _geocode(String token, String query) async {
+  // Bounding box around Balrampur district (+ ~15 km margin) so Mapbox never
+  // returns a same-named place hundreds of km away. Format: minLon,minLat,maxLon,maxLat.
+  const bbox = '81.65,26.65,83.10,28.10';
   final uri = Uri.parse(
     'https://api.mapbox.com/geocoding/v5/mapbox.places/'
     '${Uri.encodeComponent(query)}.json'
-    '?access_token=$token&limit=1&country=IN',
+    '?access_token=$token&limit=1&country=IN&bbox=$bbox',
   );
   for (var attempt = 0; attempt < 3; attempt++) {
     final res = await http.get(uri);

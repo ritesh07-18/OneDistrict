@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
+import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
@@ -26,7 +29,6 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
   late final TextEditingController _locationCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _descCtrl;
-  late final TextEditingController _imageCtrl;
   late final TextEditingController _nextOpenCtrl;
   late final TextEditingController _deliveryInfoCtrl;
   late final TextEditingController _windowCtrl;
@@ -35,6 +37,9 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
   late final TextEditingController _openingHoursCtrl;
   late final TextEditingController _closingHoursCtrl;
   late final TextEditingController _gstinCtrl;
+  final ImagePicker _picker = ImagePicker();
+  Uint8List? _imageBytes;
+  String _imageUrl = '';
   bool _open = true;
   bool _deliveryAvailable = true;
   bool _saving = false;
@@ -49,7 +54,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     _locationCtrl = TextEditingController(text: s?.location ?? '');
     _phoneCtrl = TextEditingController(text: s?.phone ?? '');
     _descCtrl = TextEditingController(text: s?.description ?? '');
-    _imageCtrl = TextEditingController(text: s?.imageUrl ?? '');
+    _imageUrl = s?.imageUrl ?? '';
     _nextOpenCtrl = TextEditingController(text: s?.nextOpenTime ?? '');
     _deliveryInfoCtrl = TextEditingController(text: s?.deliveryInfo ?? '');
     _windowCtrl = TextEditingController(text: s?.expectedDeliveryWindow ?? '');
@@ -70,7 +75,6 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     _locationCtrl.dispose();
     _phoneCtrl.dispose();
     _descCtrl.dispose();
-    _imageCtrl.dispose();
     _nextOpenCtrl.dispose();
     _deliveryInfoCtrl.dispose();
     _windowCtrl.dispose();
@@ -82,8 +86,46 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage() async {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    final src = await showModalBottomSheet<ImageSource?>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(tr('od_pick_image')),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: Text(tr('od_take_photo')),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (src == null) return;
+    try {
+      final picked = await _picker.pickImage(source: src, maxWidth: 2048, imageQuality: 85);
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() => _imageBytes = bytes);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)),
+            backgroundColor: const Color(0xFFEF4444)),
+      );
+    }
+  }
+
   Future<void> _removeImage() async {
-    if (_imageCtrl.text.isEmpty) return;
+    if (_imageBytes == null && _imageUrl.isEmpty) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -102,7 +144,12 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
         ],
       ),
     );
-    if (confirmed == true && mounted) setState(() => _imageCtrl.clear());
+    if (confirmed == true && mounted) {
+      setState(() {
+        _imageBytes = null;
+        _imageUrl = '';
+      });
+    }
   }
 
   Future<void> _pickOnMap() async {
@@ -143,13 +190,17 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
     try {
       final radius = double.tryParse(_radiusCtrl.text.trim()) ?? 5;
       final minOrder = double.tryParse(_minOrderCtrl.text.trim()) ?? 0;
+      var imageUrl = _imageUrl;
+      if (_imageBytes != null) {
+        imageUrl = await GroceryService.uploadStoreImage(_imageBytes!);
+      }
       if (widget.isNew) {
         await GroceryService.createStore(
           name: _nameCtrl.text.trim(),
           location: _locationCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           description: _descCtrl.text.trim(),
-          imageUrl: _imageCtrl.text.trim(),
+          imageUrl: imageUrl,
           operatingStatus: _open ? 'open' : 'closed',
           nextOpenTime: _nextOpenCtrl.text.trim(),
           deliveryAvailable: _deliveryAvailable,
@@ -169,7 +220,7 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
           location: _locationCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           description: _descCtrl.text.trim(),
-          imageUrl: _imageCtrl.text.trim(),
+          imageUrl: imageUrl,
           operatingStatus: _open ? 'open' : 'closed',
           nextOpenTime: _nextOpenCtrl.text.trim(),
           deliveryAvailable: _deliveryAvailable,
@@ -219,41 +270,8 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_imageCtrl.text.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.network(
-                          _imageCtrl.text,
-                          height: 140,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            height: 140,
-                            color: Theme.of(context).colorScheme.surface,
-                            child: const Icon(Icons.storefront, size: 48, color: Colors.grey),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Material(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          shape: const CircleBorder(),
-                          child: IconButton(
-                            icon: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
-                            tooltip: tr('od_remove_image'),
-                            onPressed: _removeImage,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _imageField(tr),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
@@ -320,14 +338,6 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: tr('od_store_description'),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _imageCtrl,
-                decoration: InputDecoration(
-                  labelText: tr('od_store_image_url'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -479,6 +489,93 @@ class _GroceryStoreEditScreenState extends State<GroceryStoreEditScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _imageField(String Function(String) tr) {
+    final hasImage = _imageBytes != null || _imageUrl.isNotEmpty;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tr('od_store_image'),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: _saving ? null : _pickImage,
+          child: Container(
+            height: 160,
+            width: double.infinity,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: hasImage
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _imageBytes != null
+                          ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                          : Image.network(
+                              _imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                color: scheme.surface,
+                                child: const Icon(Icons.storefront, size: 48, color: Colors.grey),
+                              ),
+                            ),
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: Material(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
+                            tooltip: tr('od_remove_image'),
+                            onPressed: _saving ? null : _removeImage,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.photo_library_outlined, size: 15, color: Colors.white),
+                              const SizedBox(width: 5),
+                              Text(tr('od_change_image'),
+                                  style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.add_photo_alternate_outlined, size: 42, color: Color(0xFF2563EB)),
+                      const SizedBox(height: 8),
+                      Text(tr('od_add_image'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                      const SizedBox(height: 3),
+                      Text(tr('od_pick_image'),
+                          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -11,8 +11,9 @@ import 'package:onedistrict/features/categories/screens/all_categories_screen.da
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
-import 'package:onedistrict/features/events/screens/event_details_screen.dart';
-import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
+// TICKETS-DISABLED: imports kept out while the ticket feature is turned off.
+// import 'package:onedistrict/features/events/screens/event_details_screen.dart';
+// import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_shop_detail_screen.dart';
 import 'package:onedistrict/features/grocery/screens/my_orders_screen.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
@@ -121,13 +122,15 @@ class OdRoutes {
         return const OtherCategoriesScreen();
       case 'wedding-events':
         return const WeddingEventsScreen();
-      case 'events':
-        return const EventsBrowseScreen();
-      case 'event':
-        if (segments.length >= 2) {
-          return EventDetailsScreen(eventId: segments[1]);
-        }
-        return null;
+      // TICKETS-DISABLED: event browsing / event detail routes are turned off
+      // while the ticket feature is off. Deep links fall back to Home.
+      // case 'events':
+      //   return const EventsBrowseScreen();
+      // case 'event':
+      //   if (segments.length >= 2) {
+      //     return EventDetailsScreen(eventId: segments[1]);
+      //   }
+      //   return null;
       case 'suggestions':
         return const SuggestionCenterScreen();
       case 'my-orders':

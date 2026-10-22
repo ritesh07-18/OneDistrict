@@ -2,16 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
+import 'package:onedistrict/core/theme/app_colors.dart';
+import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
+import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 import 'package:onedistrict/core/services/fcm_service.dart';
+import 'package:onedistrict/core/services/notification_dedupe.dart';
 import 'package:onedistrict/core/services/web_notification.dart';
+import 'package:onedistrict/core/widgets/hover_toast.dart';
 
 /// Realtime notification dispatcher.
 ///
-/// Subscribes to Supabase Realtime and turns incoming rows into in-app
-/// snackbars, tapping through to the relevant listing or grocery order.
+/// Subscribes to Supabase Realtime and turns incoming rows into hover toasts
+/// (see `HoverToast`) floating at the top of the screen, tapping through to
+/// the relevant listing or grocery order.
 ///
 /// Two channels are managed:
 ///  * `notifications`     - generic in-app messages (admin broadcasts, listing
@@ -44,6 +50,12 @@ class NotificationService {
                 int.tryParse(payload.newRecord['listing_id']?.toString() ?? '');
             final orderId =
                 int.tryParse(payload.newRecord['order_id']?.toString() ?? '');
+            // The same event also arrives as an FCM push — show it only once.
+            final key = NotificationDedupe.forOrder(
+                    orderId, payload.newRecord['notification_type']?.toString()) ??
+                NotificationDedupe.forListing(listingId) ??
+                NotificationDedupe.forText(title, body);
+            if (key != null && NotificationDedupe.hit(key)) return;
             if (listingId != null && listingId > 0) {
               _snack(context, title, body.isEmpty ? null : body,
                   onTap: () => _openListing(context, listingId));
@@ -88,12 +100,13 @@ class NotificationService {
 
   /// Listens to grocery order events.
   ///
-  /// Without [storeIds] this listens to order status changes for the current
-  /// signed-in customer. When [storeIds] is provided (store owner), it listens
-  /// to new orders and status changes for those stores instead.
+  /// Without [stores] this listens to order status changes for the current
+  /// signed-in customer. When [stores] is provided (store owner), it listens
+  /// to new orders and status changes for those stores instead, and a new
+  /// order raises an actionable hover toast (Accept / Reject).
   static void startGroceryListening(
     BuildContext context, {
-    List<int> storeIds = const [],
+    List<GroceryStore> stores = const [],
   }) {
     _groceryChannel?.unsubscribe();
     final userId = Supabase.instance.client.auth.currentUser?.id;
@@ -102,7 +115,7 @@ class NotificationService {
     final channel = Supabase.instance.client
         .channel('grocery-orders-${userId.hashCode}-${DateTime.now().microsecondsSinceEpoch}');
 
-    if (storeIds.isEmpty) {
+    if (stores.isEmpty) {
       channel.onPostgresChanges(
         event: PostgresChangeEvent.update,
         schema: 'public',
@@ -115,7 +128,7 @@ class NotificationService {
         callback: (payload) => _groceryStatusSnack(context, payload),
       );
     } else {
-      for (final storeId in storeIds) {
+      for (final store in stores) {
         channel
             .onPostgresChanges(
               event: PostgresChangeEvent.insert,
@@ -124,9 +137,9 @@ class NotificationService {
               filter: PostgresChangeFilter(
                 type: PostgresChangeFilterType.eq,
                 column: 'store_id',
-                value: storeId,
+                value: store.id,
               ),
-              callback: (payload) => _groceryNewOrderSnack(context, payload),
+              callback: (payload) => _groceryNewOrderToast(context, payload, store),
             )
             .onPostgresChanges(
               event: PostgresChangeEvent.update,
@@ -135,7 +148,7 @@ class NotificationService {
               filter: PostgresChangeFilter(
                 type: PostgresChangeFilterType.eq,
                 column: 'store_id',
-                value: storeId,
+                value: store.id,
               ),
               callback: (payload) => _groceryStatusSnack(context, payload),
             );
@@ -157,17 +170,59 @@ class NotificationService {
   static void _groceryStatusSnack(BuildContext context, PostgresChangePayload payload) {
     final newRec = payload.newRecord;
     final status = newRec['status']?.toString() ?? '';
+    final key = NotificationDedupe.forOrder(newRec['id'], 'status:$status');
+    if (key != null && NotificationDedupe.hit(key)) return;
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
     final label = tr('od_status_${OrderStatus.labelKey(status)}');
     final orderNo = newRec['order_no']?.toString() ?? newRec['id']?.toString() ?? '';
     _snack(context, '${tr('od_order')} $orderNo', label);
   }
 
-  static void _groceryNewOrderSnack(BuildContext context, PostgresChangePayload payload) {
+  static void _groceryNewOrderToast(
+      BuildContext context, PostgresChangePayload payload, GroceryStore store) {
     final newRec = payload.newRecord;
-    final orderNo = newRec['order_no']?.toString() ?? newRec['id']?.toString() ?? '';
+    final orderId = int.tryParse(newRec['id']?.toString() ?? '');
+    if (orderId == null) return;
+    final key = NotificationDedupe.forOrder(orderId, 'new');
+    if (key != null && NotificationDedupe.hit(key)) return;
+    final orderNo = newRec['order_no']?.toString() ?? '$orderId';
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
-    _snack(context, '${tr('od_new_order')} #$orderNo', null);
+    // Big, actionable hover toast: tap the card to open the order, or tap
+    // Accept / Reject to jump straight into that action on the order screen.
+    HoverToast.show(
+      context,
+      title: '${tr('od_new_order')} #$orderNo',
+      body: tr('od_new_order_action'),
+      icon: Icons.shopping_bag_outlined,
+      accent: AppColors.success,
+      duration: const Duration(seconds: 12),
+      onTap: () => _openOwnerOrder(store, orderId, null),
+      actions: <HoverToastAction>[
+        HoverToastAction(
+          label: tr('od_action_accept'),
+          onPressed: () => _openOwnerOrder(store, orderId, 'accept'),
+        ),
+        HoverToastAction(
+          label: tr('od_action_reject'),
+          destructive: true,
+          onPressed: () => _openOwnerOrder(store, orderId, 'reject'),
+        ),
+      ],
+    );
+  }
+
+  /// Opens the store owner's order detail screen, optionally auto-starting an
+  /// accept/reject flow so the owner lands directly on the decision.
+  static void _openOwnerOrder(GroceryStore store, int orderId, String? initialAction) {
+    FCMService.navigatorKey?.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => GroceryOwnerOrderDetailScreen(
+          orderId: orderId,
+          store: store,
+          initialAction: initialAction,
+        ),
+      ),
+    );
   }
 
   static void _snack(BuildContext context, String title, String? body,
@@ -176,30 +231,14 @@ class NotificationService {
     // (no-op elsewhere). Only fires if the user granted notification permission.
     WebNotification.show(title, body ?? '', onTap: onTap);
     if (!context.mounted) return;
-    final theme = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: theme.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        content: GestureDetector(
-          onTap: onTap,
-          child: Text(
-            body != null && body.isNotEmpty ? '$title\n$body' : title,
-            style: TextStyle(color: theme.onPrimary),
-          ),
-        ),
-        duration: const Duration(seconds: 3),
-        action: onTap != null
-            ? SnackBarAction(
-                label: Provider.of<LanguageProvider>(context, listen: false).tr('od_open'),
-                textColor: theme.onPrimary,
-                onPressed: onTap,
-              )
-            : null,
-      ),
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    // Hover toast at the top of the screen instead of the bottom bar.
+    HoverToast.show(
+      context,
+      title: title,
+      body: body,
+      onTap: onTap,
+      actionLabel: onTap != null ? tr('od_open') : null,
     );
   }
 }

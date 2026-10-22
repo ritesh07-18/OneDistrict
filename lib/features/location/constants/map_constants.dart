@@ -13,12 +13,36 @@ class MapConstants {
   /// point.
   static const LatLng districtCenter = LatLng(27.4333, 82.1833);
 
+  /// Raw corner coordinates of the district box (used by [withinDistrict],
+  /// which must stay dependency-free of flutter_map's bounds API).
+  static const double _swLat = 26.80;
+  static const double _swLng = 81.80;
+  static const double _neLat = 27.95;
+  static const double _neLng = 82.95;
+
+  /// Extra slack (~15 km) around the box so border-side localities still pass.
+  static const double districtMarginDeg = 0.15;
+
   /// Soft bounds for the district. The picker lets the user pan a little
   /// beyond these, so this is used to bias the map, not to hard-clamp it.
   static final LatLngBounds districtBounds = LatLngBounds(
-    const LatLng(26.80, 81.80),
-    const LatLng(27.95, 82.95),
+    const LatLng(_swLat, _swLng),
+    const LatLng(_neLat, _neLng),
   );
+
+  /// Whether a coordinate sits inside Balrampur district (with a small margin).
+  ///
+  /// Every stored / displayed pin must pass this check — geocoder hits and
+  /// user-picked points from outside the district are rejected so maps and
+  /// "Get directions" never point 100s of km away.
+  static bool withinDistrict(double? lat, double? lng) {
+    if (lat == null || lng == null) return false;
+    if (!lat.isFinite || !lng.isFinite) return false;
+    return lat >= _swLat - districtMarginDeg &&
+        lat <= _neLat + districtMarginDeg &&
+        lng >= _swLng - districtMarginDeg &&
+        lng <= _neLng + districtMarginDeg;
+  }
 
   /// Approximate centre of each supported city/town (the `district` column).
   static const Map<String, LatLng> cityCenters = {

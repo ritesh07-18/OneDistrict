@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_home_screen.dart';
-import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
+// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
+// import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
 import 'package:onedistrict/core/utils/friendly_greeting.dart';
 import 'package:onedistrict/core/services/fcm_service.dart';
 
@@ -63,8 +64,9 @@ class _UserContext {
   int newListings = 0;
 
   /// Name + date of the next published event, when one is within a week.
-  String? eventName;
-  DateTime? eventDate;
+  // TICKETS-DISABLED: event context fields unused while ticket feature is off.
+  // String? eventName;
+  // DateTime? eventDate;
 
   /// How many of the user's own listings expire within 3 days.
   int expiringListings = 0;
@@ -76,7 +78,7 @@ class _UserContext {
 /// Local notifications: frequent, but never the same message twice.
 ///
 /// The service fires a slot every [everyHours] hours between [startHour] and
-/// [endHour] local time, for [dayCount] days. Every slot is composed from real
+/// [endHour] IST, for [dayCount] days. Every slot is composed from real
 /// facts about the user — their name, their expiring listing, their open order,
 /// the next event in the district, how many shops landed in the last 24 hours —
 /// and a different variant is used for each slot so the same line never repeats
@@ -90,6 +92,12 @@ class AutoNotificationService {
   static const String _channelName = 'High Importance Notifications';
   static const String _channelDesc =
       'Personal reminders about your listings, orders and local events.';
+
+  /// Every slot is anchored to Indian Standard Time regardless of the device's
+  /// own timezone, so "8 in the morning" means 8 AM IST on every phone.
+  static const String _timeZone = 'Asia/Kolkata';
+
+  static tz.Location get _ist => tz.getLocation(_timeZone);
 
   // ---------------------------------------------------------------------------
   // Hinglish copy fragments
@@ -145,15 +153,16 @@ class AutoNotificationService {
         'grocery'),
   ];
 
-  static const List<_Copy> _eventCopy = [
-    _Copy('{name}, "{extra}" aaj hai! 🎟️',
-        'Tickets abhi book kar lo — jaldi khatam ho sakte hain.', 'events'),
-    _Copy('{name}, "{extra}" ka din aa raha hai 🪩',
-        'Apne logo ke saath enjoy karne ke liye entry pass abhi le lo.', 'events'),
-    _Copy('{name}, "{extra}" ki taiyari ho gayi?',
-        'Gate par QR dikhna padta hai — booking ke baad ticket app mein hi milega.',
-        'events'),
-  ];
+  // TICKETS-DISABLED: event promo copy unused while the ticket feature is off.
+  // static const List<_Copy> _eventCopy = [
+  //   _Copy('{name}, "{extra}" aaj hai! 🎟️',
+  //       'Tickets abhi book kar lo — jaldi khatam ho sakte hain.', 'events'),
+  //   _Copy('{name}, "{extra}" ka din aa raha hai 🪩',
+  //       'Apne logo ke saath enjoy karne ke liye entry pass abhi le lo.', 'events'),
+  //   _Copy('{name}, "{extra}" ki taiyari ho gayi?',
+  //       'Gate par QR dikhna padta hai — booking ke baad ticket app mein hi milega.',
+  //       'events'),
+  // ];
 
   // --- Discovery -------------------------------------------------------------
 
@@ -311,7 +320,7 @@ class AutoNotificationService {
   // ---------------------------------------------------------------------------
 
   /// Fills a slot every [everyHours] hours between [startHour] and [endHour]
-  /// local time, for the next [dayCount] days.
+  /// IST, for the next [dayCount] days.
   ///
   /// Everything previously scheduled is cancelled first, so switching cadence
   /// never leaves stale notifications behind.
@@ -321,9 +330,9 @@ class AutoNotificationService {
   /// (new shops, events, offers) is still worth a nudge.
   static Future<void> scheduleDaily({
     int dayCount = 4,
-    int everyHours = 3,
-    int startHour = 7,
-    int endHour = 22,
+    int everyHours = 2,
+    int startHour = 8,
+    int endHour = 24,
   }) async {
     if (kIsWeb) return;
     if (everyHours < 1) everyHours = 1;
@@ -339,7 +348,7 @@ class AutoNotificationService {
     final ctx =
         user == null ? _UserContext() : await _loadContext(user.id);
 
-    final now = tz.TZDateTime.now(tz.local);
+    final now = tz.TZDateTime.now(_ist);
     final random = Random();
     final useExact = await _canScheduleExact();
     var nextId = 10000;
@@ -351,7 +360,7 @@ class AutoNotificationService {
         final msg = _compose(ctx, name, day, hour);
 
         final scheduled = tz.TZDateTime(
-          tz.local,
+          _ist,
           day.year,
           day.month,
           day.day,
@@ -460,11 +469,13 @@ class AutoNotificationService {
     }
 
     // 3. An event in the district within the next week.
-    if (ctx.eventName != null && ctx.eventDate != null) {
-      final extra =
-          '${_whenText(ctx.eventDate!.difference(day).inDays)} ${ctx.eventName}';
-      candidates.addAll(_resolveAll(_eventCopy, name, extra: extra));
-    }
+    // TICKETS-DISABLED: event/ticket promo notifications are turned off while
+    // the ticket feature is off.
+    // if (ctx.eventName != null && ctx.eventDate != null) {
+    //   final extra =
+    //       '${_whenText(ctx.eventDate!.difference(day).inDays)} ${ctx.eventName}';
+    //   candidates.addAll(_resolveAll(_eventCopy, name, extra: extra));
+    // }
 
     // 4. Something new actually landed in the district.
     if (ctx.newListings > 0) {
@@ -494,13 +505,14 @@ class AutoNotificationService {
     return picked;
   }
 
-  static String _whenText(int daysAway) {
-    if (daysAway <= 0) return 'Aaj';
-    if (daysAway == 1) return 'Kal';
-    if (daysAway == 2) return 'Parso';
-    if (daysAway <= 7) return '$daysAway din baad';
-    return 'Jaldi hi';
-  }
+  // TICKETS-DISABLED: helper unused while the ticket feature is off.
+  // static String _whenText(int daysAway) {
+  //   if (daysAway <= 0) return 'Aaj';
+  //   if (daysAway == 1) return 'Kal';
+  //   if (daysAway == 2) return 'Parso';
+  //   if (daysAway <= 7) return '$daysAway din baad';
+  //   return 'Jaldi hi';
+  // }
 
   // ---------------------------------------------------------------------------
   // Data
@@ -579,22 +591,23 @@ class AutoNotificationService {
     } catch (_) {}
 
     // Next published event within the week.
-    try {
-      final data = await db
-          .from('events')
-          .select('event_name, event_date')
-          .eq('status', 'active')
-          .gte('event_date', DateTime.now().toIso8601String().substring(0, 10))
-          .order('event_date', ascending: true)
-          .limit(1);
-      final row = (data as List).isEmpty ? null : data.first;
-      final rawName = row?['event_name']?.toString().trim() ?? '';
-      final rawDate = row?['event_date']?.toString();
-      if (rawName.isNotEmpty && rawDate != null && rawDate.isNotEmpty) {
-        ctx.eventName = rawName;
-        ctx.eventDate = DateTime.tryParse(rawDate);
-      }
-    } catch (_) {}
+    // TICKETS-DISABLED: event lookup unused while the ticket feature is off.
+    // try {
+    //   final data = await db
+    //       .from('events')
+    //       .select('event_name, event_date')
+    //       .eq('status', 'active')
+    //       .gte('event_date', DateTime.now().toIso8601String().substring(0, 10))
+    //       .order('event_date', ascending: true)
+    //       .limit(1);
+    //   final row = (data as List).isEmpty ? null : data.first;
+    //   final rawName = row?['event_name']?.toString().trim() ?? '';
+    //   final rawDate = row?['event_date']?.toString();
+    //   if (rawName.isNotEmpty && rawDate != null && rawDate.isNotEmpty) {
+    //     ctx.eventName = rawName;
+    //     ctx.eventDate = DateTime.tryParse(rawDate);
+    //   }
+    // } catch (_) {}
 
     return ctx;
   }
@@ -630,9 +643,11 @@ class AutoNotificationService {
         ));
         break;
       case 'events':
-        nav.push(MaterialPageRoute(
-          builder: (_) => const EventsBrowseScreen(),
-        ));
+        // TICKETS-DISABLED: event deep-link from notifications is turned off
+        // while the ticket feature is off.
+        // nav.push(MaterialPageRoute(
+        //   builder: (_) => const EventsBrowseScreen(),
+        // ));
         break;
     }
   }

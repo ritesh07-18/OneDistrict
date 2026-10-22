@@ -6,6 +6,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/features/auth/screens/login_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
+import 'package:onedistrict/features/location/services/phone_entry_location.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
 import 'package:onedistrict/features/profile/screens/terms_screen.dart';
 class SignupScreen extends StatefulWidget {
@@ -26,6 +27,35 @@ final phoneController = TextEditingController();  final passwordController = Tex
   bool loading = false;
   bool acceptedTerms = false;
   bool _obscureSignupPass = true;
+
+  /// Latch for the location prompt: it fires the first time a full phone
+  /// number is typed, so the permission dialog is never repeated while the
+  /// user edits the same field.
+  bool _locationRequested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    phoneController.addListener(_onPhoneChanged);
+  }
+
+  @override
+  void dispose() {
+    phoneController.removeListener(_onPhoneChanged);
+    phoneController.dispose();
+    nameController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  /// The moment the phone number is complete, ask for location permission and
+  /// detect where the user is — first thing, before they sign up.
+  void _onPhoneChanged() {
+    if (!mounted || _locationRequested) return;
+    if (phoneController.text.trim().length < 10) return;
+    _locationRequested = true;
+    requestLocationOnPhoneEntry(context);
+  }
 
   Future<void> signUp() async {
     final tr = Provider.of<LanguageProvider>(context, listen: false).tr;

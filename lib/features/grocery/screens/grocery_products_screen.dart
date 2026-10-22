@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/grocery/services/grocery_service.dart';
@@ -305,12 +307,14 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
   late final TextEditingController _unitCtrl;
   late final TextEditingController _brandCtrl;
   late final TextEditingController _descCtrl;
-  late final TextEditingController _imageCtrl;
   late final TextEditingController _sortCtrl;
   late final TextEditingController _newCategoryCtrl;
   late final TextEditingController _gstCtrl;
   late final TextEditingController _hsnCtrl;
   late final TextEditingController _costCtrl;
+  final ImagePicker _picker = ImagePicker();
+  Uint8List? _imageBytes;
+  String _imageUrl = '';
   List<GroceryCategory> _categories = [];
   List<CatalogItem> _suggestions = [];
   Timer? _suggestDebounce;
@@ -333,7 +337,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     _unitCtrl = TextEditingController(text: p?.unit ?? '');
     _brandCtrl = TextEditingController(text: p?.brand ?? '');
     _descCtrl = TextEditingController(text: p?.description ?? '');
-    _imageCtrl = TextEditingController(text: p?.imageUrl ?? '');
+    _imageUrl = p?.imageUrl ?? '';
     _sortCtrl = TextEditingController(text: p != null ? '${p.sortOrder}' : '0');
     _newCategoryCtrl = TextEditingController();
     _gstCtrl = TextEditingController(
@@ -361,7 +365,6 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     _unitCtrl.dispose();
     _brandCtrl.dispose();
     _descCtrl.dispose();
-    _imageCtrl.dispose();
     _sortCtrl.dispose();
     _newCategoryCtrl.dispose();
     _gstCtrl.dispose();
@@ -412,6 +415,51 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
     setState(() => _suggestions = []);
   }
 
+  Future<void> _pickImage() async {
+    final tr = Provider.of<LanguageProvider>(context, listen: false).tr;
+    final src = await showModalBottomSheet<ImageSource?>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(tr('od_pick_image')),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: Text(tr('od_take_photo')),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (src == null) return;
+    try {
+      final picked = await _picker.pickImage(source: src, maxWidth: 2048, imageQuality: 85);
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() => _imageBytes = bytes);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(duration: const Duration(seconds: 3), content: Text(userErrorMessage(e)),
+            backgroundColor: const Color(0xFFEF4444)),
+      );
+    }
+  }
+
+  void _removeImage() {
+    setState(() {
+      _imageBytes = null;
+      _imageUrl = '';
+    });
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -433,6 +481,11 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
       final costPrice = double.tryParse(_costCtrl.text.trim()) ?? 0;
       final hsnCode = _hsnCtrl.text.trim();
 
+      var imageUrl = _imageUrl;
+      if (_imageBytes != null) {
+        imageUrl = await GroceryService.uploadProductImage(_imageBytes!);
+      }
+
       if (_editing) {
         await GroceryService.updateProduct(
           widget.product!.id,
@@ -442,7 +495,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           unit: _unitCtrl.text.trim(),
           brand: _brandCtrl.text.trim(),
           description: _descCtrl.text.trim(),
-          imageUrl: _imageCtrl.text.trim(),
+          imageUrl: imageUrl,
           inStock: _inStock,
           isAvailable: _available,
           isHidden: _hidden,
@@ -461,7 +514,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           unit: _unitCtrl.text.trim(),
           brand: _brandCtrl.text.trim(),
           description: _descCtrl.text.trim(),
-          imageUrl: _imageCtrl.text.trim(),
+          imageUrl: imageUrl,
           inStock: _inStock,
           isAvailable: _available,
           isHidden: _hidden,
@@ -650,10 +703,7 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
               decoration: _in(tr('od_new_category'), Icons.create_new_folder_outlined),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _imageCtrl,
-              decoration: _in(tr('od_product_image'), Icons.image_outlined),
-            ),
+            _imageField(tr),
             const SizedBox(height: 12),
             TextFormField(
               controller: _descCtrl,
@@ -709,6 +759,95 @@ class _GroceryProductFormScreenState extends State<GroceryProductFormScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _imageField(String Function(String) tr) {
+    final hasImage = _imageBytes != null || _imageUrl.isNotEmpty;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tr('od_product_image'),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: _saving ? null : _pickImage,
+          child: Container(
+            height: 170,
+            width: double.infinity,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: hasImage
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _imageBytes != null
+                          ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                          : ListingNetworkImage(
+                              imageUrl: firstImageUrl(_imageUrl) ?? _imageUrl,
+                              placeholderIcon: Icons.image_outlined,
+                              errorIcon: Icons.image_outlined,
+                              iconSize: 40,
+                              fit: BoxFit.cover,
+                            ),
+                      Positioned(
+                        right: 6,
+                        top: 6,
+                        child: Material(
+                          color: Colors.black54,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _saving ? null : _removeImage,
+                            child: const Padding(
+                              padding: EdgeInsets.all(6),
+                              child: Icon(Icons.close, size: 18, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 6,
+                        bottom: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.photo_library_outlined, size: 15, color: Colors.white),
+                              const SizedBox(width: 5),
+                              Text(tr('od_change_image'),
+                                  style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.add_photo_alternate_outlined, size: 42, color: Color(0xFF2563EB)),
+                      const SizedBox(height: 8),
+                      Text(tr('od_add_image'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                      const SizedBox(height: 3),
+                      Text(tr('od_pick_image'),
+                          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+          ),
+        ),
+      ],
     );
   }
 

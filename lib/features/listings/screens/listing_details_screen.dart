@@ -67,10 +67,13 @@ class _ListingDetailsScreenState
   /// Older listings carry only a free-text address ("beside CMS School").
   /// Geocode it to the nearest matching place so the pin and "Get directions"
   /// point at the real location, then cache the result for next time.
+  ///
+  /// Stored pins outside Balrampur district are treated as missing (bad
+  /// legacy geocodes) and re-resolved against the district.
   Future<void> resolveAddress() async {
     final storedLat = (widget.listing['latitude'] as num?)?.toDouble();
     final storedLng = (widget.listing['longitude'] as num?)?.toDouble();
-    if (storedLat != null && storedLng != null) return;
+    if (MapConstants.withinDistrict(storedLat, storedLng)) return;
 
     final query = [
       (widget.listing['location'] ?? '').toString().trim(),
@@ -311,9 +314,17 @@ class _ListingDetailsScreenState
     final images = parseImageUrls(widget.listing['image_url']);
     final storedLat = (widget.listing['latitude'] as num?)?.toDouble();
     final storedLng = (widget.listing['longitude'] as num?)?.toDouble();
-    final lat = storedLat ?? _resolvedPoint?.latitude;
-    final lng = storedLng ?? _resolvedPoint?.longitude;
-    final hasLocation = lat != null && lng != null;
+    // Pins outside Balrampur district are bad legacy geocodes — hide them
+    // instead of showing a map / directions target hundreds of km away.
+    final storedInDistrict =
+        MapConstants.withinDistrict(storedLat, storedLng);
+    final lat = storedInDistrict ? storedLat : _resolvedPoint?.latitude;
+    final lng = storedInDistrict ? storedLng : _resolvedPoint?.longitude;
+    final hasLocation = MapConstants.withinDistrict(lat, lng);
+    // Non-null stand-ins so the map/directions widgets get plain doubles;
+    // they are only rendered when hasLocation is true.
+    final pinLat = lat ?? MapConstants.districtCenter.latitude;
+    final pinLng = lng ?? MapConstants.districtCenter.longitude;
     // Older listings saved before map coordinates existed fall back to a
     // free-text address search so "Get directions" still works.
     final directionsQuery = [
@@ -411,17 +422,17 @@ class _ListingDetailsScreenState
                   if (hasLocation) ...[
                     const SizedBox(height: 14),
                     LocationMapPreview(
-                      latitude: lat,
-                      longitude: lng,
+                      latitude: pinLat,
+                      longitude: pinLng,
                       height: 170,
-                      onTap: () => MapLinks.openPlace(lat, lng),
+                      onTap: () => MapLinks.openPlace(pinLat, pinLng),
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
                       height: 44,
                       child: OutlinedButton.icon(
-                        onPressed: () => MapLinks.openDirections(lat, lng),
+                        onPressed: () => MapLinks.openDirections(pinLat, pinLng),
                         icon: const Icon(Icons.directions_outlined, size: 18),
                         label: Text(tr('directions')),
                         style: OutlinedButton.styleFrom(

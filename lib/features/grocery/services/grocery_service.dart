@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/features/grocery/models/grocery_models.dart';
 import 'package:onedistrict/core/constants/app_constants.dart';
@@ -394,6 +397,44 @@ class GroceryService {
     }
   }
 
+  /// Uploads a product image to the public `grocery-products` bucket and
+  /// returns its public URL. The bytes are compressed to JPEG first so the
+  /// stored object stays small. Returns an empty string only when [raw] is
+  /// empty; upload failures surface as a [GroceryException].
+  static Future<String> uploadProductImage(Uint8List raw) =>
+      _uploadImage(raw, bucket: 'grocery-products', folder: 'products');
+
+  /// Uploads a store image to the public `grocery-stores` bucket and returns
+  /// its public URL. See [uploadProductImage] for the compression contract.
+  static Future<String> uploadStoreImage(Uint8List raw) =>
+      _uploadImage(raw, bucket: 'grocery-stores', folder: 'stores');
+
+  static Future<String> _uploadImage(
+    Uint8List raw, {
+    required String bucket,
+    required String folder,
+  }) async {
+    if (raw.isEmpty) return '';
+    final uid = userId ?? 'anon';
+    final compressed = await FlutterImageCompress.compressWithList(
+      raw,
+      quality: 60,
+      format: CompressFormat.jpeg,
+    );
+    final bytes = compressed.isEmpty ? raw : compressed;
+    final path = '$folder/${uid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    try {
+      await Supabase.instance.client.storage.from(bucket).uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(upsert: true, cacheControl: '31536000'),
+          );
+    } catch (e) {
+      throw GroceryException('IMAGE_UPLOAD_FAILED', e.toString());
+    }
+    return Supabase.instance.client.storage.from(bucket).getPublicUrl(path);
+  }
+
   static Future<int> createProduct({
     required int storeId,
     required String name,
@@ -692,6 +733,17 @@ class GroceryService {
         .eq('order_id', orderId)
         .maybeSingle();
 
+    // Proof-of-delivery OTP. Only the customer/store/admin can read it; the
+    // RPC returns null for anyone else, so a failure here is non-fatal.
+    String? deliveryOtp;
+    try {
+      final otp = await Supabase.instance.client
+          .rpc('grocery_order_otp', params: {'p_order_id': orderId});
+      if (otp is String && otp.isNotEmpty) deliveryOtp = otp;
+    } catch (_) {
+      deliveryOtp = null;
+    }
+
     return GroceryOrder.fromJson(
       Map<String, dynamic>.from(orderRow),
       items: itemsRows.map((e) => OrderItem.fromJson(Map<String, dynamic>.from(e))).toList(),
@@ -701,6 +753,7 @@ class GroceryService {
       delivery: DeliveryDetail.fromJson(
         deliveryRow == null ? null : Map<String, dynamic>.from(deliveryRow),
       ),
+      deliveryOtp: deliveryOtp,
     );
   }
 

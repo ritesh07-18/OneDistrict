@@ -596,6 +596,8 @@ class GroceryOrder {
   final String paymentStatus;
   final String status;
   final String delayReason;
+  final int delayMinutes;
+  final DateTime? estimatedDeliveryAt;
   final String rejectionReason;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -604,6 +606,10 @@ class GroceryOrder {
   final int? deliveryPartnerId;
   final String deliveryPartnerName;
   final String deliveryPartnerPhone;
+
+  /// 4-digit proof-of-delivery code the customer shares with the partner.
+  /// Fetched through `grocery_order_otp` and never exposed to the partner.
+  final String? deliveryOtp;
   final DeliveryDetail delivery;
   final List<OrderItem> items;
   final List<OrderStatusHistory> history;
@@ -638,6 +644,8 @@ class GroceryOrder {
     required this.paymentStatus,
     required this.status,
     required this.delayReason,
+    this.delayMinutes = 0,
+    this.estimatedDeliveryAt,
     this.rejectionReason = '',
     required this.createdAt,
     required this.updatedAt,
@@ -646,6 +654,7 @@ class GroceryOrder {
     this.deliveryPartnerId,
     this.deliveryPartnerName = '',
     this.deliveryPartnerPhone = '',
+    this.deliveryOtp,
     this.delivery = const DeliveryDetail(),
     this.items = const [],
     this.history = const [],
@@ -683,6 +692,7 @@ class GroceryOrder {
     List<OrderItem>? items,
     List<OrderStatusHistory>? history,
     DeliveryDetail? delivery,
+    String? deliveryOtp,
   }) {
     return GroceryOrder(
       id: _toNum(m['id']).toInt(),
@@ -716,6 +726,10 @@ class GroceryOrder {
       paymentStatus: m['payment_status']?.toString() ?? 'pending',
       status: m['status']?.toString() ?? '',
       delayReason: m['delay_reason']?.toString() ?? '',
+      delayMinutes: _toNum(m['delay_minutes']).toInt(),
+      estimatedDeliveryAt: m['estimated_delivery_at'] == null
+          ? null
+          : DateTime.tryParse(m['estimated_delivery_at'].toString())?.toLocal(),
       rejectionReason: m['rejection_reason']?.toString() ?? '',
       createdAt: DateTime.tryParse(m['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       updatedAt: DateTime.tryParse(m['updated_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
@@ -726,6 +740,7 @@ class GroceryOrder {
           : _toNum(m['delivery_partner_id']).toInt(),
       deliveryPartnerName: m['delivery_partner_name']?.toString() ?? '',
       deliveryPartnerPhone: m['delivery_partner_phone']?.toString() ?? '',
+      deliveryOtp: deliveryOtp,
       delivery: delivery ??
           DeliveryDetail.fromJson(m['delivery'] is Map<String, dynamic>
               ? m['delivery'] as Map<String, dynamic>

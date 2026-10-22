@@ -90,6 +90,12 @@ class _EditListingScreenState extends State<EditListingScreen> {
     _existingImages = parseImageUrls(widget.listing['image_url']);
     _pickedLat = (widget.listing['latitude'] as num?)?.toDouble();
     _pickedLng = (widget.listing['longitude'] as num?)?.toDouble();
+    // Bad legacy pins outside Balrampur district are dropped so the edit
+    // screen never re-saves or re-displays them.
+    if (!MapConstants.withinDistrict(_pickedLat, _pickedLng)) {
+      _pickedLat = null;
+      _pickedLng = null;
+    }
     _pickedAddress = widget.listing['address']?.toString();
   }
 

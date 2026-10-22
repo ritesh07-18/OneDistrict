@@ -19,7 +19,8 @@ import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart
 import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_settlement_screen.dart';
 import 'package:onedistrict/features/admin/screens/admin_delivery_partners_screen.dart';
-import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
+// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
+// import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 
 /// Desktop web admin console served at `/<site>/founders` (see `app.dart`).
@@ -115,11 +116,13 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
           icon: Icons.lightbulb_outline,
           builder: (_) => const SuggestionsAdminScreen(),
         ),
-        _AdminSection(
-          title: 'Events & Tickets',
-          icon: Icons.confirmation_number_outlined,
-          builder: (_) => const AdminEventsHubScreen(),
-        ),
+        // TICKETS-DISABLED: "Events & Tickets" sidebar section hidden while
+        // the ticket feature is turned off.
+        // _AdminSection(
+        //   title: 'Events & Tickets',
+        //   icon: Icons.confirmation_number_outlined,
+        //   builder: (_) => const AdminEventsHubScreen(),
+        // ),
         _AdminSection(
           title: tr('grocery_management'),
           icon: Icons.shopping_basket_outlined,
