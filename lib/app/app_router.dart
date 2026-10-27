@@ -11,12 +11,7 @@ import 'package:onedistrict/features/categories/screens/all_categories_screen.da
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
-// TICKETS-DISABLED: imports kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/screens/event_details_screen.dart';
-// import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_shop_detail_screen.dart';
-import 'package:onedistrict/features/grocery/screens/my_orders_screen.dart';
-import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 import 'package:onedistrict/features/services/screens/services_screen.dart';
@@ -37,7 +32,6 @@ class OdRoutes {
 
   // Bottom-navigation tabs (rendered inside [HomeScreen]).
   static const String home = '/';
-  static const String grocery = '/grocery';
   static const String search = '/search';
   static const String add = '/add';
   static const String profile = '/profile';
@@ -51,16 +45,12 @@ class OdRoutes {
   static const String events = '/events';
   static const String event = '/event';
   static const String suggestions = '/suggestions';
-  static const String myOrders = '/my-orders';
-  static const String order = '/order';
-  static const String shop = '/shop';
   static const String vehicles = '/vehicles';
   static const String businesses = '/businesses';
   static const String services = '/services';
 
   static const List<String?> _tabPaths = <String?>[
     home,
-    grocery,
     search,
     add,
     profile,
@@ -122,27 +112,20 @@ class OdRoutes {
         return const OtherCategoriesScreen();
       case 'wedding-events':
         return const WeddingEventsScreen();
-      // TICKETS-DISABLED: event browsing / event detail routes are turned off
-      // while the ticket feature is off. Deep links fall back to Home.
       // case 'events':
       //   return const EventsBrowseScreen();
       // case 'event':
       //   if (segments.length >= 2) {
-      //     return EventDetailsScreen(eventId: segments[1]);
       //   }
       //   return null;
       case 'suggestions':
         return const SuggestionCenterScreen();
-      case 'my-orders':
-        return const MyOrdersScreen();
       case 'order':
         if (segments.length >= 2) {
-          return OrderTrackingScreen(orderId: int.tryParse(segments[1]) ?? 0);
         }
         return null;
       case 'shop':
         if (segments.length >= 2) {
-          return GroceryShopDetailScreen(
             shopId: int.tryParse(segments[1]) ?? 0,
             shopName: '',
           );

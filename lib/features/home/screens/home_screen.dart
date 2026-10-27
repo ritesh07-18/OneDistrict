@@ -30,7 +30,6 @@ import 'package:onedistrict/features/categories/screens/all_categories_screen.da
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
 import 'package:onedistrict/features/suggestions/screens/suggestion_center_screen.dart';
 import 'package:onedistrict/features/suggestions/services/suggestion_service.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_home_screen.dart';
 import 'package:onedistrict/features/home/widgets/floating_nav_bar.dart';
 import 'package:onedistrict/features/auth/utils/auth_gate.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
@@ -41,7 +40,6 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.initialTab = 0});
 
   /// Bottom-navigation tab to open first. Set from the URL on web so a refresh
-  /// (or `/#/grocery`) restores the tab the user was on.
   final int initialTab;
 
   @override
@@ -57,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Lazily-built tab pages. `null` means "not visited yet" — a tab is only
   /// constructed (and its `initState` network calls fired) the first time the
   /// user opens it. The Home tab (index 0) is always built.
-  final List<Widget?> _pages = List<Widget?>.filled(5, null);
+  final List<Widget?> _pages = List<Widget?>.filled(4, null);
 
   @override
   void initState() {
@@ -72,7 +70,6 @@ class _HomeScreenState extends State<HomeScreen> {
       case 0:
         return DashboardScreen(key: _dashboardKey);
       case 1:
-        return const GroceryHomeScreen();
       case 2:
         return const SearchScreen();
       case 3:
@@ -92,9 +89,6 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (index) {
       case 1:
         seo.set(
-          title: PageSeo.groceryTitle,
-          description: PageSeo.groceryDescription,
-          keywords: PageSeo.groceryKeywords,
         );
         break;
       case 2:
@@ -137,8 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   DateTime? _lastBackPressed;
 
-  /// Tabs that require a signed-in user (Profile, Add Listing, Grocery).
-  bool _requiresLogin(int index) => index == 1 || index == 3 || index == 4;
+  bool _requiresLogin(int index) => index == 2 || index == 3;
 
   Future<void> _selectTab(int value) async {
     if (_requiresLogin(value)) {
@@ -218,7 +211,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   FloatingNavItem(
                     icon: Icons.storefront_outlined,
                     activeIcon: Icons.storefront,
-                    label: tr('grocery'),
                   ),
                   FloatingNavItem(
                     icon: Icons.search_outlined,
@@ -286,7 +278,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: const Icon(Icons.storefront_outlined),
                               selectedIcon: const Icon(Icons.storefront),
                               label: Text(
-                                Provider.of<LanguageProvider>(context).tr('grocery'),
                               ),
                             ),
                             NavigationRailDestination(

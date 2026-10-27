@@ -8,7 +8,6 @@ import 'package:onedistrict/app/widgets/force_update_gate.dart';
 import 'package:onedistrict/core/theme/app_theme.dart';
 import 'package:onedistrict/core/widgets/app_background.dart';
 import 'package:onedistrict/features/auth/providers/auth_provider.dart';
-import 'package:onedistrict/features/grocery/providers/grocery_cart_provider.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 
@@ -70,8 +69,6 @@ class OneDistrictApp extends StatelessWidget {
 /// Application-wide `ChangeNotifier` wiring.
 ///
 /// Every provider the app injects is registered here. Note that
-/// [GroceryCartProvider] is feature-scoped: it is registered at the root only
-/// because the cart must survive navigation between grocery screens. If a
 /// second long-lived feature ever needs one, prefer registering it at that
 /// feature's shell instead of growing this list.
 class AppProviders extends StatelessWidget {
@@ -84,7 +81,6 @@ class AppProviders extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => GroceryCartProvider()),
         ChangeNotifierProvider(create: (_) => UserLocationProvider()),
       ],
       child: child,

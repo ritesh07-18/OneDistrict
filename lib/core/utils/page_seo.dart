@@ -26,8 +26,6 @@ class PageSeo {
 
   /// Category names plus their synonyms (search keywords), de-duplicated.
   static final String categoryKeywords = <String>{
-    'grocery delivery',
-    'online grocery',
     'home delivery',
     'local services',
     'local business',
@@ -36,33 +34,20 @@ class PageSeo {
 
   // ── Home (main landing page) ───────────────────────────────────────────
   static const String homeTitle =
-      'Grocery Delivery, Plumber, Electrician & Local Services in Balrampur | OneDistrict';
   static const String homeDescription =
-      'OneDistrict is the Balrampur district super app - order grocery and kirana '
       'online with home delivery, and hire trusted local services like plumber, '
       'electrician, carpenter and more. Also find properties, vehicles, '
-      'businesses, hotels, taxi and event tickets near you.';
   static String get homeKeywords =>
-      '$brand, $district, grocery delivery, online grocery, home delivery, '
       'plumber, electrician, $categoryKeywords';
 
-  // ── Grocery tab ────────────────────────────────────────────────────────
-  static const String groceryTitle =
-      'Online Grocery Delivery in Balrampur - Kirana & Daily Needs | OneDistrict';
-  static const String groceryDescription =
-      'Order grocery, kirana and daily essentials online in Balrampur with fast '
       'home delivery. Fruits, vegetables, atta, dairy, snacks and household items '
       'from local stores on OneDistrict.';
-  static const String groceryKeywords =
-      'grocery delivery Balrampur, online grocery Balrampur, kirana store, '
-      'buy grocery online, home delivery grocery, daily needs, grocery store near me';
 
   // ── Search tab ─────────────────────────────────────────────────────────
   static const String searchTitle =
       'Search Local Businesses & Services in Balrampur | OneDistrict';
   static const String searchDescription =
       'Search verified local businesses, shops and services across Balrampur '
-      'district - from plumbers and electricians to restaurants, hotels, grocery '
       'stores and more on OneDistrict.';
   static String get searchKeywords =>
       'search local services, find business near me, $district directory, $serviceNames';
@@ -80,7 +65,6 @@ class PageSeo {
   // ── Profile tab ────────────────────────────────────────────────────────
   static const String profileTitle = 'My Account | OneDistrict Balrampur';
   static const String profileDescription =
-      'Manage your OneDistrict account, listings, event tickets and grocery orders '
       'in Balrampur district.';
   static const String profileKeywords =
       'OneDistrict account, my listings, my orders, Balrampur';
@@ -150,15 +134,9 @@ class PageSeo {
       'wedding services Balrampur, marriage services, wedding planner, '
       'catering, decoration, banquet hall, DJ, OneDistrict';
 
-  // ── Event ticket booking ───────────────────────────────────────────────
   static const String eventsTitle =
-      'Dandiya Night & Garba Night Tickets Balrampur | Event Ticket Booking | OneDistrict';
   static const String eventsDescription =
-      'Browse and book Dandiya Night tickets, Garba Night tickets, Navratri event '
-      'tickets and other event tickets online in Balrampur, UP with OneDistrict.';
   static const String eventsKeywords =
-      'event tickets Balrampur, Dandiya Night tickets, Garba Night tickets, '
-      'Navratri tickets, ticket booking, OneDistrict';
 
   static ({String title, String description, String keywords}) eventDetail(
     String name,
@@ -168,50 +146,32 @@ class PageSeo {
     final place = venue.trim().isEmpty ? district : venue.trim();
     return (
       title:
-          '$eventName Ticket Booking in $place - Dandiya Night & Garba Night | $brand',
       description:
-          'Book $eventName tickets online at $place, $district. Secure Dandiya '
-          'Night and Garba Night ticket booking with OneDistrict.',
       keywords:
-          '$eventName tickets, event booking $district, $place, Dandiya Night, '
-          'Garba Night, ticket booking, OneDistrict',
     );
   }
 
-  // ── Grocery store (dynamic) ────────────────────────────────────────────
   static ({String title, String description, String keywords}) shopDetail(
     String storeName,
   ) {
     final name =
-        storeName.trim().isEmpty ? 'Online Grocery Store' : storeName.trim();
     return (
-      title: '$name - Online Grocery Store in Balrampur | $brand',
       description:
-          'Order grocery, kirana and daily needs online from $name in $district '
           'with home delivery on OneDistrict.',
       keywords:
-          '$name, grocery store $district, online grocery, kirana, home delivery, '
-          'buy grocery online, OneDistrict',
     );
   }
 
-  // ── Grocery orders ─────────────────────────────────────────────────────
-  static const String myOrdersTitle = 'My Grocery Orders | OneDistrict';
   static const String myOrdersDescription =
-      'Track and view your grocery and kirana orders placed on OneDistrict with '
       'home delivery in Balrampur.';
   static const String myOrdersKeywords =
-      'my orders, grocery order history, OneDistrict grocery, Balrampur';
 
   static ({String title, String description, String keywords}) orderTrack(
     String orderId,
   ) =>
       (
-        title: 'Track Grocery Order #$orderId | $brand',
         description:
-            'Track the live status of your OneDistrict grocery order #$orderId '
             'with delivery updates in $district.',
-        keywords: 'track order, grocery delivery status, OneDistrict order',
       );
 
   // ── Suggestion center ──────────────────────────────────────────────────

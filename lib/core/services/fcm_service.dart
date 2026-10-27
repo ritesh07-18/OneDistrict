@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/core/services/notification_dedupe.dart';
 import 'package:onedistrict/core/widgets/hover_toast.dart';
-import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 
 @pragma('vm:entry-point')
@@ -90,10 +89,8 @@ class FCMService {
         print('Message data: ${message.data}');
       }
 
-      // Store / grocery pushes hover over whatever screen is open instead of
       // dropping into the system tray. Partner pushes are skipped (they belong
       // to the delivery-partner app — both apps share one auth user pool).
-      if (_isStoreOrGroceryMessage(message)) {
         _showHoverToast(message);
         return;
       }
@@ -188,10 +185,8 @@ class FCMService {
     }
   }
 
-  /// True for the store / grocery order pushes that must appear as a hover
   /// toast. Partner-directed pushes are deliberately excluded — they belong to
   /// the delivery-partner app.
-  static bool _isStoreOrGroceryMessage(RemoteMessage message) {
     final data = message.data;
     if (data['recipient_role']?.toString() == 'partner') return false;
     final orderId = int.tryParse(data['order_id']?.toString() ?? '');
@@ -201,11 +196,9 @@ class FCMService {
         .toUpperCase();
     return type.startsWith('ORDER_') ||
         type.startsWith('DELIVERY_') ||
-        type.startsWith('GROCERY_') ||
         type.startsWith('STORE_');
   }
 
-  /// Renders a store / grocery push as a hover toast floating above the
   /// current screen. Realtime already toasted the same event when the socket
   /// was connected, so de-duplicate against it and stay quiet when it did.
   static void _showHoverToast(RemoteMessage message) {
@@ -238,7 +231,6 @@ class FCMService {
   }
 
   /// FCM push data map — can carry a listing_id (open listing) or an
-  /// order_id (open grocery order tracking).
   static void _openFromData(Map<String, dynamic> data) {
     final listingId = int.tryParse(data['listing_id']?.toString() ?? '');
     if (listingId != null && listingId > 0) {
@@ -265,7 +257,6 @@ class FCMService {
     }
   }
 
-  /// Opens the grocery order tracker — works for both the customer who placed
   /// the order and the store staff managing it.
   static void _openOrderById(int orderId) {
     final nav = navigatorKey?.currentState;

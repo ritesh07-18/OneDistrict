@@ -6,8 +6,6 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_home_screen.dart';
-// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/screens/events_browse_screen.dart';
 import 'package:onedistrict/core/utils/friendly_greeting.dart';
 import 'package:onedistrict/core/services/fcm_service.dart';
@@ -21,8 +19,6 @@ class _Msg {
   final String title;
   final String body;
 
-  /// Deep-link route: 'grocery' opens the grocery home, 'events' opens
-  /// event/ticket booking. `null` means "no destination" — the notification is
   /// informational only.
   final String? route;
 
@@ -64,14 +60,12 @@ class _UserContext {
   int newListings = 0;
 
   /// Name + date of the next published event, when one is within a week.
-  // TICKETS-DISABLED: event context fields unused while ticket feature is off.
   // String? eventName;
   // DateTime? eventDate;
 
   /// How many of the user's own listings expire within 3 days.
   int expiringListings = 0;
 
-  /// How many grocery orders the user has left in a non-terminal state.
   int activeOrders = 0;
 }
 
@@ -147,20 +141,15 @@ class AutoNotificationService {
   static const List<_Copy> _orderCopy = [
     _Copy('{name}, aapka order chal raha hai 🛒',
         'Order ki current status dekhne ke liye app kholiye — store jaldi update karta hai.',
-        'grocery'),
     _Copy('{name}, aapke order ki update ready hai',
         'Delivery wala kahan tak pahuncha hai — ek tap mein dekh lijiye.',
-        'grocery'),
   ];
 
-  // TICKETS-DISABLED: event promo copy unused while the ticket feature is off.
   // static const List<_Copy> _eventCopy = [
   //   _Copy('{name}, "{extra}" aaj hai! 🎟️',
-  //       'Tickets abhi book kar lo — jaldi khatam ho sakte hain.', 'events'),
   //   _Copy('{name}, "{extra}" ka din aa raha hai 🪩',
   //       'Apne logo ke saath enjoy karne ke liye entry pass abhi le lo.', 'events'),
   //   _Copy('{name}, "{extra}" ki taiyari ho gayi?',
-  //       'Gate par QR dikhna padta hai — booking ke baad ticket app mein hi milega.',
   //       'events'),
   // ];
 
@@ -182,13 +171,9 @@ class AutoNotificationService {
         'Tyohaar ka mazaa lijiye — ghar ki chahiye cheez yahin se mangwa lijiye.'),
   ];
 
-  static const List<_Copy> _groceryCopy = [
     _Copy('{name}, kuch mangwana hai? 🛒',
-        '$_district ki paas ki dukan se kiranana, 2 tap mein.', 'grocery'),
     _Copy('{name}, ghar ka kiranana khatam ho raha hai?',
-        'Apni list photo karke bhej do, dukan wala ghar tak pahuncha dega.', 'grocery'),
     _Copy('{name}, shaam ka khaana plan hai? 🍛',
-        'Asaas wale din ka khaana aj hi arrange kar lijiye — tez delivery.', 'grocery'),
   ];
 
   // --- Time-of-day -----------------------------------------------------------
@@ -253,7 +238,6 @@ class AutoNotificationService {
 
   /// Initializes the local-notifications plugin, creates the required channel,
   /// requests the permissions that make scheduled notifications actually show,
-  /// and wires up the tap handler that deep-links to the grocery / events tabs.
   static Future<void> init() async {
     if (kIsWeb) return;
     if (_initialized) return;
@@ -469,8 +453,6 @@ class AutoNotificationService {
     }
 
     // 3. An event in the district within the next week.
-    // TICKETS-DISABLED: event/ticket promo notifications are turned off while
-    // the ticket feature is off.
     // if (ctx.eventName != null && ctx.eventDate != null) {
     //   final extra =
     //       '${_whenText(ctx.eventDate!.difference(day).inDays)} ${ctx.eventName}';
@@ -488,7 +470,6 @@ class AutoNotificationService {
     }
 
     // 6. Everyday district content.
-    candidates.addAll(_resolveAll(_groceryCopy, name));
 
     // 7. Time-of-day line.
     candidates.addAll(_resolveAll(_poolForHour(hour), name));
@@ -505,7 +486,6 @@ class AutoNotificationService {
     return picked;
   }
 
-  // TICKETS-DISABLED: helper unused while the ticket feature is off.
   // static String _whenText(int daysAway) {
   //   if (daysAway <= 0) return 'Aaj';
   //   if (daysAway == 1) return 'Kal';
@@ -562,7 +542,6 @@ class AutoNotificationService {
     // Orders still in a non-terminal state.
     try {
       final data = await db
-          .from('grocery_orders')
           .select('id')
           .eq('user_id', userId)
           .inFilter('status', const [
@@ -591,7 +570,6 @@ class AutoNotificationService {
     } catch (_) {}
 
     // Next published event within the week.
-    // TICKETS-DISABLED: event lookup unused while the ticket feature is off.
     // try {
     //   final data = await db
     //       .from('events')
@@ -632,19 +610,15 @@ class AutoNotificationService {
     final nav = FCMService.navigatorKey?.currentState;
     if (nav == null || route == null || route.isEmpty) return;
     switch (route) {
-      case 'grocery':
         nav.push(MaterialPageRoute(
           builder: (_) => Scaffold(
             appBar: AppBar(
               title: const Text('Kiranana'),
             ),
-            body: const GroceryHomeScreen(),
           ),
         ));
         break;
       case 'events':
-        // TICKETS-DISABLED: event deep-link from notifications is turned off
-        // while the ticket feature is off.
         // nav.push(MaterialPageRoute(
         //   builder: (_) => const EventsBrowseScreen(),
         // ));

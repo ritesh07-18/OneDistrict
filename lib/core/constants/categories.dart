@@ -32,7 +32,6 @@ const List<CategoryItem> allCategories = [
   CategoryItem(name: 'Travels & Taxi', icon: Icons.airport_shuttle, color: Color(0xFF1E88E5), keywords: ['travels', 'travel', 'taxi', 'cab']),
   CategoryItem(name: 'Pharmacy & Medical', icon: Icons.local_pharmacy, color: Color(0xFF26A69A), keywords: ['medical', 'pharmacy', 'medicine', 'pathology', 'clinic']),
   CategoryItem(name: 'Hardware Shop', icon: Icons.hardware, color: Color(0xFF78909C), keywords: ['hardware']),
-  CategoryItem(name: 'Grocery & Kirana', icon: Icons.storefront, color: Color(0xFFFB8C00), keywords: ['grocery', 'kirana', 'provision']),
   CategoryItem(name: 'Clothing & Fashion', icon: Icons.shopping_bag, color: Color(0xFF5E35B1), keywords: ['clothing', 'garment', 'fashion', 'dress']),
   CategoryItem(name: 'Hotel & Lodge', icon: Icons.hotel, color: Color(0xFF6D4C41), keywords: ['hotel', 'lodge', 'guest house']),
   CategoryItem(name: 'Electronics Shop', icon: Icons.tv, color: Color(0xFF00ACC1), keywords: ['electronics', 'electronic shop', 'tv shop']),
@@ -94,7 +93,6 @@ const _homeCategoryNames = [
   'Plumber',
   'Carpenter',
   'Driver',
-  'Grocery & Kirana',
 ];
 
 final homeCategories = [

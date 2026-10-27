@@ -3,11 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
-import 'package:onedistrict/features/grocery/models/grocery_models.dart';
-import 'package:onedistrict/features/grocery/models/grocery_order_status.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
-import 'package:onedistrict/features/grocery/screens/order_tracking_screen.dart';
-import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 import 'package:onedistrict/core/services/fcm_service.dart';
 import 'package:onedistrict/core/services/notification_dedupe.dart';
@@ -18,16 +13,12 @@ import 'package:onedistrict/core/widgets/hover_toast.dart';
 ///
 /// Subscribes to Supabase Realtime and turns incoming rows into hover toasts
 /// (see `HoverToast`) floating at the top of the screen, tapping through to
-/// the relevant listing or grocery order. Every toast is mirrored to a
 /// desktop/browser notification (see [WebNotification]) so a store owner also
 /// sees order activity while the browser tab is in the background.
 ///
 /// Three channels are managed:
 ///  * `notifications`      - generic in-app messages (admin broadcasts, listing
-///                           approval notices, grocery milestones).
-///  * `grocery_orders`     - order status changes of the orders the signed-in
 ///                           user placed (customer side).
-///  * `grocery_orders`     - new orders + status changes of the stores the
 ///                           signed-in user manages (store-owner side).
 ///
 /// The customer and the store-owner subscriptions live on two separate
@@ -35,16 +26,12 @@ import 'package:onedistrict/core/widgets/hover_toast.dart';
 /// shops keeps both feeds alive.
 ///
 /// Called by `NotificationListenerWrapper` (see `lib/app/widgets/`), which owns
-/// the subscription lifecycle and ties the grocery channels to the auth session.
 class NotificationService {
   static RealtimeChannel? _channel;
-  static RealtimeChannel? _groceryChannel;
-  static RealtimeChannel? _groceryStoreChannel;
 
   /// Stores whose orders the signed-in user manages. Used to route a
   /// notification to the store-facing order screen instead of the customer
   /// tracking screen.
-  static List<GroceryStore> _ownedStores = const <GroceryStore>[];
 
   static void startListening(BuildContext context) {
     _channel?.unsubscribe();
@@ -160,7 +147,6 @@ class NotificationService {
   /// its owner or an administrator.
   static bool _managesStore(int storeId) {
     if (_ownsStore(storeId)) return true;
-    return GroceryService.isAdmin;
   }
 
   /// Reads the store + customer of an order so the notification can be routed
@@ -168,7 +154,6 @@ class NotificationService {
   static Future<_OrderTarget> _resolveOrder(int orderId) async {
     try {
       final rows = await Supabase.instance.client
-          .from('grocery_orders')
           .select('id, store_id, customer_id')
           .eq('id', orderId)
           .limit(1);
@@ -200,14 +185,12 @@ class NotificationService {
   }
 
   static Future<void> _openOwnerOrderById(int storeId, int orderId) async {
-    GroceryStore? store;
     for (final owned in _ownedStores) {
       if (owned.id == storeId) {
         store = owned;
         break;
       }
     }
-    store ??= await GroceryService.fetchStore(storeId);
     if (store == null) {
       _openCustomerOrder(orderId);
       return;
@@ -215,7 +198,6 @@ class NotificationService {
     final target = store;
     FCMService.navigatorKey?.currentState?.push(
       MaterialPageRoute(
-        builder: (_) => GroceryOwnerOrderDetailScreen(
           orderId: orderId,
           store: target,
         ),
@@ -223,7 +205,6 @@ class NotificationService {
     );
   }
 
-  /// Listens to grocery order events.
   ///
   /// Two independent realtime channels are used so that neither side replaces
   /// the other:
@@ -234,9 +215,7 @@ class NotificationService {
   ///
   /// Both stay active at the same time, so a store owner who also shops keeps
   /// receiving customer updates.
-  static void startGroceryListening(
     BuildContext context, {
-    List<GroceryStore> stores = const <GroceryStore>[],
   }) {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null || userId.isEmpty) return;
@@ -248,58 +227,45 @@ class NotificationService {
   }
 
   static void _startCustomerChannel(BuildContext context, String userId) {
-    _groceryChannel?.unsubscribe();
-    _groceryChannel = Supabase.instance.client
-        .channel('grocery-orders-customer-${userId.hashCode}-'
             '${DateTime.now().microsecondsSinceEpoch}')
         .onPostgresChanges(
           event: PostgresChangeEvent.update,
           schema: 'public',
-          table: 'grocery_orders',
           filter: PostgresChangeFilter(
             type: PostgresChangeFilterType.eq,
             column: 'customer_id',
             value: userId,
           ),
-          callback: (payload) => _groceryStatusSnack(context, payload),
         )
         .subscribe();
   }
 
   static void _startStoreChannel(
-      BuildContext context, List<GroceryStore> stores) {
     // No stores to watch — keep a channel that is already running (an admin
     // watches every store once the owner screen was opened).
     if (stores.isEmpty) return;
-    _groceryStoreChannel?.unsubscribe();
     final channel = Supabase.instance.client.channel(
-        'grocery-orders-store-${DateTime.now().microsecondsSinceEpoch}');
     for (final store in stores) {
       channel
           .onPostgresChanges(
             event: PostgresChangeEvent.insert,
             schema: 'public',
-            table: 'grocery_orders',
             filter: PostgresChangeFilter(
               type: PostgresChangeFilterType.eq,
               column: 'store_id',
               value: store.id,
             ),
-            callback: (payload) => _groceryNewOrderToast(context, payload, store),
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.update,
             schema: 'public',
-            table: 'grocery_orders',
             filter: PostgresChangeFilter(
               type: PostgresChangeFilterType.eq,
               column: 'store_id',
               value: store.id,
             ),
-            callback: (payload) => _groceryStatusSnack(context, payload),
           );
     }
-    _groceryStoreChannel = channel..subscribe();
   }
 
   static void stopListening() {
@@ -307,15 +273,8 @@ class NotificationService {
     _channel = null;
   }
 
-  static void stopGroceryListening() {
-    _groceryChannel?.unsubscribe();
-    _groceryChannel = null;
-    _groceryStoreChannel?.unsubscribe();
-    _groceryStoreChannel = null;
-    _ownedStores = const <GroceryStore>[];
   }
 
-  static void _groceryStatusSnack(BuildContext context, PostgresChangePayload payload) {
     final newRec = payload.newRecord;
     final status = newRec['status']?.toString() ?? '';
     final orderId = int.tryParse(newRec['id']?.toString() ?? '');
@@ -341,8 +300,6 @@ class NotificationService {
     );
   }
 
-  static void _groceryNewOrderToast(
-      BuildContext context, PostgresChangePayload payload, GroceryStore store) {
     final newRec = payload.newRecord;
     final orderId = int.tryParse(newRec['id']?.toString() ?? '');
     if (orderId == null) return;
@@ -381,10 +338,8 @@ class NotificationService {
 
   /// Opens the store owner's order detail screen, optionally auto-starting an
   /// accept/reject flow so the owner lands directly on the decision.
-  static void _openOwnerOrder(GroceryStore store, int orderId, String? initialAction) {
     FCMService.navigatorKey?.currentState?.push(
       MaterialPageRoute(
-        builder: (_) => GroceryOwnerOrderDetailScreen(
           orderId: orderId,
           store: store,
           initialAction: initialAction,
