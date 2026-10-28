@@ -7,8 +7,6 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/home/services/banner_service.dart';
 import 'package:onedistrict/core/services/image_compression_service.dart';
 import 'package:onedistrict/core/theme/app_colors.dart';
-import 'package:onedistrict/features/events/models/event_models.dart';
-import 'package:onedistrict/features/events/services/event_service.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 
 /// Admin control centre for Home Screen banners.
@@ -117,40 +115,8 @@ class _BannerManagerScreenState extends State<BannerManagerScreen> {
   }
 
   Future<(String, String, String)?> _pickEvent() async {
-    List<Event> events = [];
-    try {
-      events = await EventService.fetchActiveEvents();
-    } catch (_) {}
-    if (!mounted) return null;
-    if (events.isEmpty) {
-      _showSnack('No active events found. Create an event first.');
-      return null;
-    }
-    final picked = await showModalBottomSheet<Event>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text('Open event detail when tapped',
-                  style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-            for (final e in events)
-              ListTile(
-                leading: const Icon(Icons.event),
-                title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(e.venueDisplay, maxLines: 1, overflow: TextOverflow.ellipsis),
-                onTap: () => Navigator.pop(ctx, e),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked == null) return null;
-    return ('event', '', picked.id);
+    _showSnack('Event feature is currently disabled.');
+    return null;
   }
 
   Future<(String, String, String)?> _promptForUrl() async {

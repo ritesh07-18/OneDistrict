@@ -7,7 +7,7 @@ import 'package:onedistrict/app/widgets/notification_listener.dart';
 import 'package:onedistrict/core/utils/web_url.dart';
 import 'package:onedistrict/features/admin/screens/admin_web_portal.dart';
 import 'package:onedistrict/features/businesses/screens/businesses_screen.dart';
-import 'package0onedistrict/features/categories/screens/all_categories_screen.dart';
+import 'package:onedistrict/features/categories/screens/all_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
