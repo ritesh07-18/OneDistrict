@@ -16,9 +16,6 @@ import 'package:onedistrict/features/admin/screens/notification_center_screen.da
 import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/reviews_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_settlement_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_delivery_partners_screen.dart';
 // TICKETS-DISABLED: import kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 
@@ -62,7 +59,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
 
   StreamSubscription<AuthState>? _authSub;
 
-  static const int _sectionCount = 14;
+  static const int _sectionCount = 11;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -123,39 +120,9 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
         //   builder: (_) => const AdminEventsHubScreen(),
         // ),
         _AdminSection(
-          title: 'Delivery Partners',
-          icon: Icons.delivery_dining_outlined,
-          builder: (_) => const AdminDeliveryPartnersScreen(),
-        ),
-        _AdminSection(
-          title: tr('home_sections'),
-          icon: Icons.view_week_outlined,
-          builder: (_) => const HomeSectionsAdminScreen(),
-        ),
-        _AdminSection(
-          title: tr('analytics'),
-          icon: Icons.analytics_outlined,
-          builder: (_) => const AnalyticsScreen(),
-        ),
-        _AdminSection(
-          title: tr('call_whatsapp_analytics'),
-          icon: Icons.phone_in_talk_outlined,
-          builder: (_) => const ContactAnalyticsScreen(),
-        ),
-        _AdminSection(
           title: tr('reset_password_admin'),
           icon: Icons.lock_reset_outlined,
           builder: (_) => const ResetPasswordAdminScreen(),
-        ),
-        _AdminSection(
-          title: tr('order_management'),
-          icon: Icons.receipt_long_outlined,
-          builder: (_) => const AdminOrderManagementScreen(),
-        ),
-        _AdminSection(
-          title: tr('transactions_settlement'),
-          icon: Icons.account_balance_outlined,
-          builder: (_) => const AdminSettlementScreen(),
         ),
       ];
 

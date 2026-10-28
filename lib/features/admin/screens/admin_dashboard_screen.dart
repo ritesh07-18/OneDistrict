@@ -16,8 +16,6 @@ import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.da
 // TICKETS-DISABLED: import kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_order_management_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_settlement_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -169,32 +167,6 @@ class _AdminScreenState extends State<AdminScreen> {
                     Colors.teal,
                     tr('home_sections_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeSectionsAdminScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  // TICKETS-DISABLED: "Events & Tickets" card hidden while
-                  // the ticket feature is turned off.
-                  // _sectionCard(
-                  //   'Events & Tickets',
-                  //   Icons.confirmation_number,
-                  //   Colors.indigo,
-                  //   'Events, bookings, QR scanner & reports',
-                  //   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEventsHubScreen())),
-                  // ),
-                  // const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('order_management'),
-                    Icons.receipt_long,
-                    Colors.deepOrange,
-                    tr('order_management_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminOrderManagementScreen())),
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('transactions_settlement'),
-                    Icons.account_balance,
-                    Colors.cyan.shade700,
-                    tr('transactions_settlement_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminSettlementScreen())),
                   ),
 
                 ],

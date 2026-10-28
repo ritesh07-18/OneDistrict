@@ -7,11 +7,10 @@ import 'package:onedistrict/app/widgets/notification_listener.dart';
 import 'package:onedistrict/core/utils/web_url.dart';
 import 'package:onedistrict/features/admin/screens/admin_web_portal.dart';
 import 'package:onedistrict/features/businesses/screens/businesses_screen.dart';
-import 'package:onedistrict/features/categories/screens/all_categories_screen.dart';
+import 'package0onedistrict/features/categories/screens/all_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
-// import 'package:onedistrict/features/events/screens/event_details_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
 import 'package:onedistrict/features/services/screens/services_screen.dart';
@@ -22,11 +21,6 @@ import 'package:onedistrict/features/vehicles/screens/vehicles_screen.dart';
 /// Canonical web locations. Every mapped screen has a stable, shareable URL so
 /// refreshing the browser (or opening a shared link) restores that screen
 /// instead of dropping the user back on Home.
-///
-/// Navigation itself stays imperative; the URL is mirrored by
-/// [OdRouteObserver] and rebuilt on boot by [OdRouter]. Screens that are not in
-/// this table still work — they simply do not grow a URL history entry, so a
-/// refresh falls back to the nearest mapped ancestor.
 class OdRoutes {
   const OdRoutes._();
 
@@ -42,8 +36,6 @@ class OdRoutes {
   static const String categories = '/categories';
   static const String otherCategories = '/other-categories';
   static const String weddingEvents = '/wedding-events';
-  static const String events = '/events';
-  static const String event = '/event';
   static const String suggestions = '/suggestions';
   static const String vehicles = '/vehicles';
   static const String businesses = '/businesses';
@@ -59,11 +51,8 @@ class OdRoutes {
   static String listingDetail(Object? id) => '$listing/$id';
   static String categoryDetail(String name) =>
       '$category/${Uri.encodeComponent(name)}';
-  static String eventDetail(Object? id) => '$event/$id';
-  static String orderDetail(Object? id) => '$order/$id';
-  static String shopDetail(Object? id) => '$shop/$id';
 
-  /// The URL for bottom-navigation tab [index] (0..4).
+  /// The URL for bottom-navigation tab [index] (0..3).
   static String tabPath(int index) =>
       (index >= 0 && index < _tabPaths.length) ? _tabPaths[index]! : home;
 
@@ -112,25 +101,8 @@ class OdRoutes {
         return const OtherCategoriesScreen();
       case 'wedding-events':
         return const WeddingEventsScreen();
-      // case 'events':
-      //   return const EventsBrowseScreen();
-      // case 'event':
-      //   if (segments.length >= 2) {
-      //   }
-      //   return null;
       case 'suggestions':
         return const SuggestionCenterScreen();
-      case 'order':
-        if (segments.length >= 2) {
-        }
-        return null;
-      case 'shop':
-        if (segments.length >= 2) {
-            shopId: int.tryParse(segments[1]) ?? 0,
-            shopName: '',
-          );
-        }
-        return null;
       case 'vehicles':
         return const VehiclesScreen();
       case 'businesses':

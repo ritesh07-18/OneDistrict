@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
-import 'package:onedistrict/features/grocery/models/grocery_models.dart';
-import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/features/promotions/models/promo_models.dart';
 import 'package:onedistrict/features/promotions/services/promo_service.dart';
 
 /// Full coupon editor. Every field on `promo_coupons` plus the association
-/// pickers (products / categories / brands / zones / tiers). Rows are saved in
-/// one pass via [PromoService.saveCoupon], which swaps the association tables.
+/// pickers (zones / tiers). Saved in one pass via [PromoService.saveCoupon].
 class AdminCouponFormScreen extends StatefulWidget {
   final PromoCoupon? coupon;
   const AdminCouponFormScreen({super.key, this.coupon});
@@ -21,14 +18,9 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
   static const List<String> _types = [
     'percent',
     'fixed',
-    'product_percent',
-    'product_fixed',
-    'category_percent',
-    'brand_percent',
     'free_delivery',
     'delivery_fixed',
     'delivery_percent',
-    'bxgy_free',
     'tiered',
     'first_order',
     'flash',
@@ -39,148 +31,28 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
   bool _saving = false;
   bool _busyLinks = false;
 
-  bool _productsExclude = false;
-  bool _categoriesExclude = false;
-  bool _brandsExclude = false;
-
-  List<GroceryStore> _stores = [];
-  List<GroceryCategory> _categories = [];
-  List<GroceryProduct> _products = [];
   List<Map<String, dynamic>> _zones = [];
-  final List<int> _productIds = [];
-  final List<int> _categoryIds = [];
-  final List<String> _brands = [];
   final List<int> _zoneIds = [];
-  final _brandCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _c = widget.coupon ?? const PromoCoupon(status: 'draft');
-    _productIds
-      ..clear()
-      ..addAll(_c.products.map((e) => e.productId));
-    _categoryIds
-      ..clear()
-      ..addAll(_c.categories.map((e) => e.categoryId));
-    _brands
-      ..clear()
-      ..addAll(_c.brands.map((e) => e.brand));
     _zoneIds
       ..clear()
       ..addAll(_c.zones.map((e) => e.zoneId));
     _loadOptions();
   }
 
-  @override
-  void dispose() {
-    _brandCtrl.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadOptions() async {
     setState(() => _busyLinks = true);
     try {
-      final results = await Future.wait([
-        GroceryService.fetchStores(),
-        PromoService.fetchZones(),
-      ]);
+      final zones = await PromoService.fetchZones();
       if (!mounted) return;
-      _stores = results[0] as List<GroceryStore>;
-      _zones = results[1] as List<Map<String, dynamic>>;
-      await _loadCatalogForStore();
+      _zones = zones;
     } catch (_) {
     } finally {
       if (mounted) setState(() => _busyLinks = false);
-    }
-  }
-
-  Future<void> _loadCatalogForStore() async {
-    final storeId = _c.storeId;
-    if (storeId == null) {
-      setState(() {
-        _categories = [];
-        _products = [];
-      });
-      return;
-    }
-    try {
-      final results = await Future.wait([
-        GroceryService.fetchCategories(storeId),
-        GroceryService.fetchAllProductsAdmin(storeId),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _categories = results[0] as List<GroceryCategory>;
-        _products = results[1] as List<GroceryProduct>;
-      });
-    } catch (_) {}
-  }
-
-  void _pickStore(int? id) {
-    setState(() {
-      _c = _c.copyWith(scope: id == null ? 'global' : 'store', storeId: id);
-    });
-    if (id != null) _loadCatalogForStore();
-  }
-
-  Future<void> _pickProducts() async {
-    if (_c.storeId == null) {
-      _toast('Select a scope store first, then pick products.');
-      return;
-    }
-    if (_products.isEmpty) await _loadCatalogForStore();
-    if (!mounted || _products.isEmpty) {
-      _toast('No products in this store.');
-      return;
-    }
-    final selected = await showDialog<Set<int>>(
-      context: context,
-      builder: (ctx) => _MultiSelectDialog(
-        title: 'Products',
-        options: _products
-            .map((p) => _Option(
-                id: p.id,
-                label: p.name,
-                sub: '₹${p.price.round()} · ${p.unit}'))
-            .toList(),
-        selected: _productIds.toSet(),
-      ),
-    );
-    if (selected != null && mounted) {
-      setState(() {
-        _productIds
-          ..clear()
-          ..addAll(selected);
-      });
-    }
-  }
-
-  Future<void> _pickCategories() async {
-    if (_c.storeId == null) {
-      _toast('Select a scope store first, then pick categories.');
-      return;
-    }
-    if (_categories.isEmpty) await _loadCatalogForStore();
-    if (!mounted || _categories.isEmpty) {
-      _toast('No categories in this store.');
-      return;
-    }
-    final selected = await showDialog<Set<int>>(
-      context: context,
-      builder: (ctx) => _MultiSelectDialog(
-        title: 'Categories',
-        options:
-            _categories.map((c) => _Option(id: c.id, label: c.name)).toList(),
-        selected: _categoryIds.toSet(),
-      ),
-    );
-    if (selected != null && mounted) {
-      setState(() {
-        _categoryIds
-          ..clear()
-          ..addAll(selected);
-      });
     }
   }
 
@@ -208,31 +80,9 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
     }
   }
 
-  void _addBrand() {
-    final v = _brandCtrl.text.trim();
-    if (v.isEmpty) return;
-    if (_brands.any((b) => b.toLowerCase() == v.toLowerCase())) {
-      _brandCtrl.clear();
-      return;
-    }
-    setState(() => _brands.add(v));
-    _brandCtrl.clear();
-  }
-
-  void _removeBrand(String v) => setState(() => _brands.remove(v));
-
-  // ------------------------------------------------------------------
-  // SAVE
-  // ------------------------------------------------------------------
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
       _toast('Please fix the highlighted fields.');
-      return;
-    }
-    if (_c.couponType == 'bxgy_free' &&
-        (_c.bxgyBuyQty == null || _c.bxgyGetQty == null)) {
-      _toast('Buy/get quantities are required for BxGy.');
       return;
     }
     if (_c.couponType == 'tiered' && _c.tiers.isEmpty) {
@@ -242,30 +92,6 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
     setState(() => _saving = true);
     try {
       final updated = _c.copyWith(
-        products: [
-          for (final id in _productIds)
-            PromoCouponProductLink(
-              productId: id,
-              couponId: _c.id,
-              mode: _productsExclude ? 'exclude' : 'include',
-            ),
-        ],
-        categories: [
-          for (final id in _categoryIds)
-            PromoCouponCategoryLink(
-              categoryId: id,
-              couponId: _c.id,
-              mode: _categoriesExclude ? 'exclude' : 'include',
-            ),
-        ],
-        brands: [
-          for (final b in _brands)
-            PromoCouponBrandLink(
-              brand: b,
-              couponId: _c.id,
-              mode: _brandsExclude ? 'exclude' : 'include',
-            ),
-        ],
         zones: [
           for (final id in _zoneIds)
             PromoCouponZoneLink(zoneId: id, couponId: _c.id),
@@ -285,10 +111,6 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), content: Text(msg)));
   }
-
-  // ------------------------------------------------------------------
-  // BUILD
-  // ------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -329,14 +151,10 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
                 Column(children: [
                   _num('Value (%)', _c.value,
                       (v) => _c = _c.copyWith(value: v)),
-                  if (_c.couponType != 'product_percent' &&
-                      _c.couponType != 'category_percent' &&
-                      _c.couponType != 'brand_percent')
-                    _num('Max discount (₹)', _c.maxDiscount,
-                        (v) => _c = _c.copyWith(maxDiscount: v)),
+                  _num('Max discount (₹)', _c.maxDiscount,
+                      (v) => _c = _c.copyWith(maxDiscount: v)),
                 ]),
               if (_c.couponType == 'fixed' ||
-                  _c.couponType == 'product_fixed' ||
                   _c.couponType == 'first_order')
                 _num('Value (₹)', _c.value, (v) => _c = _c.copyWith(value: v)),
               if (_c.couponType == 'delivery_fixed')
@@ -345,12 +163,6 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
               if (_c.couponType == 'delivery_percent')
                 _num('Delivery discount (%)', _c.value,
                     (v) => _c = _c.copyWith(value: v)),
-              if (_c.couponType == 'bxgy_free') ...[
-                _int('Buy quantity', _c.bxgyBuyQty,
-                    (v) => _c = _c.copyWith(bxgyBuyQty: v)),
-                _int('Get free quantity', _c.bxgyGetQty,
-                    (v) => _c = _c.copyWith(bxgyGetQty: v)),
-              ],
               _num('Min cart value (₹)', _c.minCartValue,
                   (v) => _c = _c.copyWith(minCartValue: v)),
               _switch('First order only', _c.firstTimeOnly,
@@ -367,21 +179,6 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
                   (v) => _c = _c.copyWith(startsAt: v)),
               _date('Ends at', _c.endsAt, (v) => _c = _c.copyWith(endsAt: v)),
               _validDays(),
-              Row(children: [
-                Expanded(
-                  child: _txt('From time (HH:MM)',
-                      initial: _c.validFromTime ?? '',
-                      onChanged: (v) => _c = _c.copyWith(
-                          validFromTime: v.isEmpty ? null : v)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _txt('To time (HH:MM)',
-                      initial: _c.validToTime ?? '',
-                      onChanged: (v) => _c = _c.copyWith(
-                          validToTime: v.isEmpty ? null : v)),
-                ),
-              ]),
 
               _section('CUSTOMER RULES'),
               _num(
@@ -396,39 +193,8 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
                   (v) => _c = _c.copyWith(maxTotalRedemptions: v)),
               _int('Per customer cap', _c.maxPerCustomer,
                   (v) => _c = _c.copyWith(maxPerCustomer: v)),
-              _int('Daily redemptions cap', _c.dailyRedemptionLimit,
-                  (v) => _c = _c.copyWith(dailyRedemptionLimit: v)),
-              _int('Per-customer daily cap', _c.perCustomerDailyLimit,
-                  (v) => _c = _c.copyWith(perCustomerDailyLimit: v)),
 
               _section('SCOPE & LINKS'),
-              _storePicker(),
-              const SizedBox(height: 4),
-              _LinkGroupTile(
-                icon: Icons.inventory_2_outlined,
-                label: 'Products',
-                summary: _productIds.isEmpty
-                    ? 'None selected'
-                    : '${_productIds.length} selected'
-                        '${_productsExclude ? " (exclude)" : ""}',
-                exclude: _productsExclude,
-                busy: _busyLinks,
-                onToggleExclude: (v) => setState(() => _productsExclude = v),
-                onEdit: _pickProducts,
-              ),
-              _LinkGroupTile(
-                icon: Icons.category_outlined,
-                label: 'Categories',
-                summary: _categoryIds.isEmpty
-                    ? 'None selected'
-                    : '${_categoryIds.length} selected'
-                        '${_categoriesExclude ? " (exclude)" : ""}',
-                exclude: _categoriesExclude,
-                busy: _busyLinks,
-                onToggleExclude: (v) => setState(() => _categoriesExclude = v),
-                onEdit: _pickCategories,
-              ),
-              _brandEditor(),
               _LinkGroupTile(
                 icon: Icons.map_outlined,
                 label: 'Delivery zones',
@@ -472,11 +238,7 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
   }
 
   bool get _isPercentType =>
-      _c.couponType == 'percent' ||
-      _c.couponType == 'flash' ||
-      _c.couponType == 'product_percent' ||
-      _c.couponType == 'category_percent' ||
-      _c.couponType == 'brand_percent';
+      _c.couponType == 'percent' || _c.couponType == 'flash';
 
   Widget _section(String title) => Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 10),
@@ -656,115 +418,6 @@ class _AdminCouponFormScreenState extends State<AdminCouponFormScreen> {
     );
   }
 
-  Widget _storePicker() {
-    return DropdownButtonFormField<int?>(
-      initialValue: _c.storeId,
-      decoration: InputDecoration(
-        labelText: 'Scope',
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        isDense: true,
-      ),
-      items: [
-        const DropdownMenuItem<int?>(
-            value: null, child: Text('Global (all stores)')),
-        for (final s in _stores)
-          DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
-      ],
-      onChanged: (v) => _pickStore(v),
-    );
-  }
-
-  Widget _brandEditor() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.local_offer_outlined,
-                    size: 18, color: Color(0xFF2563EB)),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text('Brands',
-                      style: TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.bold)),
-                ),
-                if (_brands.isNotEmpty)
-                  Text(
-                    _brandsExclude ? '(exclude)' : '(include)',
-                    style:
-                        const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                const SizedBox(width: 6),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('In')),
-                    ButtonSegment(value: true, label: Text('Ex')),
-                  ],
-                  selected: {_brandsExclude},
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onSelectionChanged: (s) =>
-                      setState(() => _brandsExclude = s.first),
-                ),
-              ],
-            ),
-            if (_brands.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final b in _brands)
-                    InputChip(
-                      label: Text(b),
-                      onDeleted: () => _removeBrand(b),
-                    ),
-                ],
-              ),
-            ],
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _brandCtrl,
-                      decoration: InputDecoration(
-                        hintText: 'Add a brand, e.g. Tata',
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _addBrand(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: _addBrand,
-                    icon: const Icon(Icons.add_circle_outline,
-                        color: Color(0xFF2563EB)),
-                    tooltip: 'Add brand',
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _tiersEditor() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -900,20 +553,6 @@ class _LinkGroupTile extends StatelessWidget {
                 ],
               ),
             ),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('In')),
-                ButtonSegment(value: true, label: Text('Ex')),
-              ],
-              selected: {exclude},
-              showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onSelectionChanged: (s) => onToggleExclude(s.first),
-            ),
-            const SizedBox(width: 8),
             IconButton(
               onPressed: busy ? null : onEdit,
               icon: const Icon(Icons.edit_outlined, size: 20),
@@ -933,7 +572,6 @@ class _Option {
   const _Option({required this.id, required this.label, this.sub = ''});
 }
 
-/// Checkbox multi-select dialog returning the chosen ids as a [Set].
 class _MultiSelectDialog extends StatefulWidget {
   final String title;
   final List<_Option> options;
