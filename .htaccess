@@ -15,8 +15,8 @@
   RewriteEngine On
   RewriteRule ^founders/?$ /index.html [L]
 
-  # Single-page-app fallback: path-based deep links such as /listing/12,
-  # /grocery or /shop/3 have no real file on disk. Serve the app shell and let
+  # Single-page-app fallback: path-based deep links such as /listing/12
+  # or /category/services have no real file on disk. Serve the app shell and let
   # Flutter read the URL, so refreshing or sharing any screen works. Real files
   # and directories (assets/, icons/, version.json, robots.txt ...) are served
   # untouched.
