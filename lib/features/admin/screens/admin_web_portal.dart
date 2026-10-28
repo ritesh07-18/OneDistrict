@@ -21,7 +21,6 @@ import 'package:onedistrict/features/admin/screens/admin_settlement_screen.dart'
 import 'package:onedistrict/features/admin/screens/admin_delivery_partners_screen.dart';
 // TICKETS-DISABLED: import kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 
 /// Desktop web admin console served at `/<site>/founders` (see `app.dart`).
 ///
@@ -63,7 +62,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
 
   StreamSubscription<AuthState>? _authSub;
 
-  static const int _sectionCount = 15;
+  static const int _sectionCount = 14;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -123,11 +122,6 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
         //   icon: Icons.confirmation_number_outlined,
         //   builder: (_) => const AdminEventsHubScreen(),
         // ),
-        _AdminSection(
-          title: tr('grocery_management'),
-          icon: Icons.shopping_basket_outlined,
-          builder: (_) => const GroceryOwnerHomeScreen(),
-        ),
         _AdminSection(
           title: 'Delivery Partners',
           icon: Icons.delivery_dining_outlined,

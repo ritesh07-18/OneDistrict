@@ -70,11 +70,10 @@ class _HomeScreenState extends State<HomeScreen> {
       case 0:
         return DashboardScreen(key: _dashboardKey);
       case 1:
-      case 2:
         return const SearchScreen();
-      case 3:
+      case 2:
         return const AddListingScreen();
-      case 4:
+      case 3:
         return const ProfileScreen();
       default:
         return const SizedBox.shrink();
@@ -89,23 +88,19 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (index) {
       case 1:
         seo.set(
-        );
-        break;
-      case 2:
-        seo.set(
           title: PageSeo.searchTitle,
           description: PageSeo.searchDescription,
           keywords: PageSeo.searchKeywords,
         );
         break;
-      case 3:
+      case 2:
         seo.set(
           title: PageSeo.addTitle,
           description: PageSeo.addDescription,
           keywords: PageSeo.addKeywords,
         );
         break;
-      case 4:
+      case 3:
         seo.set(
           title: PageSeo.profileTitle,
           description: PageSeo.profileDescription,
@@ -115,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
       default:
         seo.set(
           title: PageSeo.homeTitle,
-          description: PageSeo.homeDescription,
+          description: PageSeo.homeDesc,
           keywords: PageSeo.homeKeywords,
         );
     }
@@ -131,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   DateTime? _lastBackPressed;
 
-  bool _requiresLogin(int index) => index == 2 || index == 3;
+  bool _requiresLogin(int index) => index == 2;
 
   Future<void> _selectTab(int value) async {
     if (_requiresLogin(value)) {
@@ -209,10 +204,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: tr('home'),
                   ),
                   FloatingNavItem(
-                    icon: Icons.storefront_outlined,
-                    activeIcon: Icons.storefront,
-                  ),
-                  FloatingNavItem(
                     icon: Icons.search_outlined,
                     activeIcon: Icons.search,
                     label: tr('search'),
@@ -272,12 +263,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               selectedIcon: const Icon(Icons.home),
                               label: Text(
                                 Provider.of<LanguageProvider>(context).tr('home'),
-                              ),
-                            ),
-                            NavigationRailDestination(
-                              icon: const Icon(Icons.storefront_outlined),
-                              selectedIcon: const Icon(Icons.storefront),
-                              label: Text(
                               ),
                             ),
                             NavigationRailDestination(

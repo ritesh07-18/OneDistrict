@@ -13,7 +13,6 @@ import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart
 import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
 // TICKETS-DISABLED: import kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
@@ -182,14 +181,6 @@ class _AdminScreenState extends State<AdminScreen> {
                   //   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEventsHubScreen())),
                   // ),
                   // const SizedBox(height: 12),
-                  _sectionCard(
-                    tr('grocery_management'),
-                    Icons.shopping_basket,
-                    Colors.green,
-                    tr('grocery_management_sub'),
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen())),
-                  ),
-                  const SizedBox(height: 12),
                   _sectionCard(
                     tr('order_management'),
                     Icons.receipt_long,

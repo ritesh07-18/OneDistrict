@@ -4,9 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/core/constants/app_constants.dart';
 import 'package:onedistrict/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
-import 'package:onedistrict/features/grocery/screens/my_orders_screen.dart';
-import 'package:onedistrict/features/grocery/screens/grocery_owner_orders_screen.dart';
-import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/features/my_listings/screens/my_listings_screen.dart';
 // TICKETS-DISABLED: import kept out while the ticket feature is turned off.
 // import 'package:onedistrict/features/events/screens/my_tickets_screen.dart';
@@ -28,19 +25,16 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   String userName = '';
-  bool _ownsStore = false;
   StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
     loadUserName();
-    _checkStoreOwnership();
     // Refresh the profile whenever the user signs in/out via the login gate.
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
       if (mounted) {
         loadUserName();
-        _checkStoreOwnership();
       }
     });
   }
@@ -64,14 +58,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (name.isNotEmpty && mounted) {
         setState(() { userName = name; });
       }
-    } catch (_) {}
-  }
-
-  Future<void> _checkStoreOwnership() async {
-    try {
-      final stores = await GroceryService.fetchMyStores();
-      if (!mounted) return;
-      setState(() => _ownsStore = stores.isNotEmpty);
     } catch (_) {}
   }
 
@@ -194,16 +180,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   _sectionHeader(lang.tr('account')),
                   const SizedBox(height: 8),
-                  if (_ownsStore)
-                    _menuTile(
-                      Icons.storefront,
-                      const Color(0xFF16A34A),
-                      lang.tr('od_my_store'),
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const GroceryOwnerHomeScreen()),
-                      ),
-                    ),
                   _menuTile(
                     Icons.list_alt,
                     const Color(0xFF2563EB),
@@ -211,15 +187,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const MyListingsScreen()),
-                    ),
-                  ),
-                  _menuTile(
-                    Icons.receipt_long,
-                    const Color(0xFF16A34A),
-                    lang.tr('od_my_orders'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
                     ),
                   ),
                   // TICKETS-DISABLED: "My Tickets" tile hidden while the

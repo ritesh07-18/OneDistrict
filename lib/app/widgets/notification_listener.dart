@@ -8,20 +8,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/core/services/notification_service.dart';
 import 'package:onedistrict/core/services/web_notification.dart';
 import 'package:onedistrict/core/widgets/hover_toast.dart';
-import 'package:onedistrict/features/grocery/services/grocery_service.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 
 /// Bridges Supabase's auth session lifecycle to the realtime notification
 /// subscriptions.
 ///
 /// While a session is active the app listens on:
-///  * the generic `notifications` table (admin broadcasts), and
-///  * the `grocery_orders` table — once for the orders the user placed and
-///    once for the stores the user manages (see `NotificationService`).
-///
-/// The grocery subscriptions are (re)started on sign-in, token refresh and
-/// initial session, and torn down on sign-out, so a user never receives another
-/// account's order events.
+///  * the generic `notifications` table (admin broadcasts)
 class NotificationListenerWrapper extends StatefulWidget {
   final Widget child;
   const NotificationListenerWrapper({super.key, required this.child});
@@ -41,40 +34,16 @@ class _NotificationListenerWrapperState extends State<NotificationListenerWrappe
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService.startListening(context);
-      NotificationService.startGroceryListening(context);
-      _syncOwnedStores();
     });
     _maybePromptBrowserNotifications();
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       if (!mounted) return;
-      if (state.event == AuthChangeEvent.signedIn ||
-          state.event == AuthChangeEvent.tokenRefreshed ||
-          state.event == AuthChangeEvent.initialSession) {
-        NotificationService.startGroceryListening(context);
-        _syncOwnedStores();
-      } else if (state.event == AuthChangeEvent.signedOut) {
-        NotificationService.stopGroceryListening();
-      }
     });
   }
 
-  /// Loads the stores the signed-in user manages and (re)starts the store-side
-  /// grocery subscription with them, so a store owner receives order events
-  /// app-wide — not only while the owner-orders screen is open.
-  Future<void> _syncOwnedStores() async {
-    try {
-      final stores = await GroceryService.fetchMyStores();
-      if (!mounted) return;
-      NotificationService.startGroceryListening(context, stores: stores);
-    } catch (e) {
-      debugPrint('SYNC OWNED STORES ERROR: $e');
-    }
-  }
-
   /// On web, offer to turn on native browser notifications. The user must
-  /// accept the browser permission prompt; after that every incoming order /
-  /// broadcast notification also pops a desktop notification (see
-  /// [WebNotification] + [NotificationService]).
+  /// accept the browser permission prompt; after that every incoming broadcast
+  /// notification also pops a desktop notification (see [WebNotification] + [NotificationService]).
   ///
   /// The offer is repeated once a week while the permission is still missing,
   /// so a dismissed prompt does not lock the user out for good.
@@ -127,7 +96,6 @@ class _NotificationListenerWrapperState extends State<NotificationListenerWrappe
   void dispose() {
     _authSub?.cancel();
     NotificationService.stopListening();
-    NotificationService.stopGroceryListening();
     super.dispose();
   }
 
