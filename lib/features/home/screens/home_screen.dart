@@ -28,6 +28,10 @@ import 'package:onedistrict/core/utils/friendly_greeting.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/all_categories_screen.dart';
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
+import 'package:onedistrict/features/properties/screens/properties_screen.dart';
+import 'package:onedistrict/features/vehicles/screens/vehicles_screen.dart';
+import 'package:onedistrict/features/businesses/screens/businesses_screen.dart';
+import 'package:onedistrict/features/services/screens/services_screen.dart';
 import 'package:onedistrict/features/suggestions/screens/suggestion_center_screen.dart';
 import 'package:onedistrict/features/suggestions/services/suggestion_service.dart';
 import 'package:onedistrict/features/home/widgets/floating_nav_bar.dart';
@@ -707,6 +711,18 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (cat.name == weddingEventsCategory.name) {
       screen = const WeddingEventsScreen();
       location = OdRoutes.weddingEvents;
+    } else if (cat.name == 'Properties') {
+      screen = const PropertiesScreen();
+      location = OdRoutes.properties;
+    } else if (cat.name == 'Vehicles') {
+      screen = const VehiclesScreen();
+      location = OdRoutes.vehicles;
+    } else if (cat.name == 'Business') {
+      screen = const BusinessesScreen();
+      location = OdRoutes.businesses;
+    } else if (cat.name == 'Services') {
+      screen = const ServicesScreen();
+      location = OdRoutes.services;
     } else {
       screen = CategoryListingsScreen(category: cat.name);
       location = OdRoutes.categoryDetail(cat.name);

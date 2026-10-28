@@ -5,6 +5,11 @@ import 'package:onedistrict/core/constants/categories.dart';
 import 'package:onedistrict/core/models/category_item.dart';
 import 'package:onedistrict/features/categories/screens/category_listings_screen.dart';
 import 'package:onedistrict/features/categories/screens/other_categories_screen.dart';
+import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
+import 'package:onedistrict/features/properties/screens/properties_screen.dart';
+import 'package:onedistrict/features/vehicles/screens/vehicles_screen.dart';
+import 'package:onedistrict/features/businesses/screens/businesses_screen.dart';
+import 'package:onedistrict/features/services/screens/services_screen.dart';
 import 'package:onedistrict/app/app_router.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
@@ -50,6 +55,21 @@ class AllCategoriesScreen extends StatelessWidget {
               if (cat.name == otherCategory.name) {
                 odPush(context, const OtherCategoriesScreen(),
                     location: OdRoutes.otherCategories);
+              } else if (cat.name == weddingEventsCategory.name) {
+                odPush(context, const WeddingEventsScreen(),
+                    location: OdRoutes.weddingEvents);
+              } else if (cat.name == 'Properties') {
+                odPush(context, const PropertiesScreen(),
+                    location: OdRoutes.properties);
+              } else if (cat.name == 'Vehicles') {
+                odPush(context, const VehiclesScreen(),
+                    location: OdRoutes.vehicles);
+              } else if (cat.name == 'Business') {
+                odPush(context, const BusinessesScreen(),
+                    location: OdRoutes.businesses);
+              } else if (cat.name == 'Services') {
+                odPush(context, const ServicesScreen(),
+                    location: OdRoutes.services);
               } else {
                 odPush(context, CategoryListingsScreen(category: cat.name),
                     location: OdRoutes.categoryDetail(cat.name));

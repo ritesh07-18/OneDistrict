@@ -13,6 +13,7 @@ import 'package:onedistrict/features/categories/screens/other_categories_screen.
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
+import 'package:onedistrict/features/properties/screens/properties_screen.dart';
 import 'package:onedistrict/features/services/screens/services_screen.dart';
 import 'package:onedistrict/features/splash/screens/splash_screen.dart';
 import 'package:onedistrict/features/suggestions/screens/suggestion_center_screen.dart';
@@ -37,6 +38,7 @@ class OdRoutes {
   static const String otherCategories = '/other-categories';
   static const String weddingEvents = '/wedding-events';
   static const String suggestions = '/suggestions';
+  static const String properties = '/properties';
   static const String vehicles = '/vehicles';
   static const String businesses = '/businesses';
   static const String services = '/services';
@@ -103,6 +105,8 @@ class OdRoutes {
         return const WeddingEventsScreen();
       case 'suggestions':
         return const SuggestionCenterScreen();
+      case 'properties':
+        return const PropertiesScreen();
       case 'vehicles':
         return const VehiclesScreen();
       case 'businesses':
