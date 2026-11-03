@@ -5,6 +5,7 @@ import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/auth/screens/signup_screen.dart';
 import 'package:onedistrict/features/auth/screens/forgot_password_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
+import 'package:onedistrict/features/test_home/screens/test_home_screen.dart';
 import 'package:onedistrict/features/location/services/phone_entry_location.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -99,7 +100,7 @@ email:
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => HomeScreen(),
+              builder: (_) => const TestHomeScreen(),
             ),
           );
         }

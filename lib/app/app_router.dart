@@ -17,6 +17,7 @@ import 'package:onedistrict/features/properties/screens/properties_screen.dart';
 import 'package:onedistrict/features/services/screens/services_screen.dart';
 import 'package:onedistrict/features/splash/screens/splash_screen.dart';
 import 'package:onedistrict/features/suggestions/screens/suggestion_center_screen.dart';
+import 'package:onedistrict/features/test_home/screens/test_home_screen.dart';
 import 'package:onedistrict/features/vehicles/screens/vehicles_screen.dart';
 
 /// Canonical web locations. Every mapped screen has a stable, shareable URL so
@@ -42,6 +43,8 @@ class OdRoutes {
   static const String vehicles = '/vehicles';
   static const String businesses = '/businesses';
   static const String services = '/services';
+  static const String testHome = '/test-home';
+  static const String legacyHome = '/legacy-home';
 
   static const List<String?> _tabPaths = <String?>[
     home,
@@ -84,7 +87,7 @@ class OdRoutes {
     final normalized = normalize(path);
     final segments =
         normalized.split('/').where((s) => s.isNotEmpty).toList(growable: false);
-    if (segments.isEmpty) return const HomeScreen();
+    if (segments.isEmpty) return const TestHomeScreen();
 
     switch (segments.first) {
       case 'listing':
@@ -113,8 +116,12 @@ class OdRoutes {
         return const BusinessesScreen();
       case 'services':
         return const ServicesScreen();
+      case 'test-home':
+        return const TestHomeScreen();
+      case 'legacy-home':
+        return const HomeScreen();
       default:
-        return null;
+        return const TestHomeScreen();
     }
   }
 }
@@ -326,7 +333,7 @@ class OdRouter {
       );
 
   static Widget _wrappedHome(int tab) =>
-      NotificationListenerWrapper(child: HomeScreen(initialTab: tab));
+      NotificationListenerWrapper(child: TestHomeScreen(initialTab: tab));
 
   static Widget _shell() => NotificationListenerWrapper(
         child: kIsWeb && AdminWebPortal.isFoundersRoute()

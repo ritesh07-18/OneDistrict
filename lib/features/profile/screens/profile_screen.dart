@@ -11,6 +11,7 @@ import 'package:onedistrict/features/profile/screens/about_screen.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
 import 'package:onedistrict/features/profile/screens/terms_screen.dart';
 import 'package:onedistrict/features/profile/screens/delete_account_screen.dart';
+import 'package:onedistrict/features/test_home/screens/test_home_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
@@ -187,6 +188,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const MyListingsScreen()),
+                    ),
+                  ),
+                  _menuTile(
+                    Icons.home_repair_service_rounded,
+                    const Color(0xFF0B2463),
+                    'New Test Home Screen (Experimental)',
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TestHomeScreen()),
                     ),
                   ),
                   // TICKETS-DISABLED: "My Tickets" tile hidden while the

@@ -1,46 +1,24 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:onedistrict/core/constants/app_constants.dart';
-import 'package:onedistrict/l10n/language_provider.dart';
-import 'package:onedistrict/features/admin/screens/admin_dashboard_screen.dart';
-import 'package:onedistrict/features/admin/screens/admin_listings_screen.dart';
-import 'package:onedistrict/features/admin/screens/analytics_screen.dart';
-import 'package:onedistrict/features/admin/screens/banner_manager_screen.dart';
-import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
-import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/notification_center_screen.dart';
-import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/reviews_admin_screen.dart';
-import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart';
-// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
-// import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
+import 'package:onedistrict/features/test_home/admin/views/test_admin_bookings_management_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/test_admin_category_management_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/test_admin_operations_views.dart';
+import 'package:onedistrict/features/test_home/admin/views/test_admin_overview_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/test_admin_pricing_management_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/test_admin_services_management_view.dart';
+import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
 
-/// Desktop web admin console served at `/<site>/founders` (see `app.dart`).
-///
-/// This is the *same* admin surface as the mobile [AdminScreen], but rendered
-/// as a two-pane web shell: a persistent sidebar on the left and the selected
-/// section in the content pane. Because it reuses the exact same feature
-/// screens and Supabase services as the phone app, every future admin feature
-/// only has to be written once.
-///
-/// Access is gated client-side by the same rule as the phone app
-/// ([kAdminEmail] or the `is_admin` user-metadata flag); the authoritative
-/// check is still enforced by Supabase RLS / `public.is_admin()`.
 class AdminWebPortal extends StatefulWidget {
   const AdminWebPortal({super.key});
 
-  /// True when the current browser URL points at the founders/admin console.
   static bool isFoundersRoute() {
     final path = Uri.base.path.toLowerCase();
     return path == '/founders' || path.startsWith('/founders/');
   }
 
-  /// The single source of truth for "is this account an admin?", mirroring the
-  /// gate used on the mobile profile screen.
   static bool isAdminUser(User? user) =>
       user?.userMetadata?['is_admin'] == true ||
       (user?.email ?? '') == kAdminEmail;
@@ -51,15 +29,9 @@ class AdminWebPortal extends StatefulWidget {
 
 class _AdminWebPortalState extends State<AdminWebPortal> {
   int _selected = 0;
-
-  /// Lazily built sections. `null` means "never opened" so its `initState`
-  /// network calls never fire until the admin clicks it — this is what keeps
-  /// the console light on a laptop.
+  static const int _sectionCount = 18;
   final List<Widget?> _pages = List<Widget?>.filled(_sectionCount, null);
-
   StreamSubscription<AuthState>? _authSub;
-
-  static const int _sectionCount = 11;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -81,55 +53,29 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
     await Supabase.instance.client.auth.signOut();
   }
 
-  List<_AdminSection> _sections(String Function(String) tr) => [
-        _AdminSection(
-          title: tr('admin_panel'),
-          icon: Icons.dashboard_outlined,
-          builder: (_) => const AdminScreen(),
-        ),
-        _AdminSection(
-          title: tr('listing_management'),
-          icon: Icons.list_alt,
-          builder: (_) => const AdminListingsScreen(),
-        ),
-        _AdminSection(
-          title: tr('banner_manager'),
-          icon: Icons.view_carousel_outlined,
-          builder: (_) => const BannerManagerScreen(),
-        ),
-        _AdminSection(
-          title: tr('push_notifications'),
-          icon: Icons.notifications_active_outlined,
-          builder: (_) => const NotificationCenterScreen(),
-        ),
-        _AdminSection(
-          title: tr('reviews_ratings'),
-          icon: Icons.star_half,
-          builder: (_) => const ReviewsAdminScreen(),
-        ),
-        _AdminSection(
-          title: tr('suggestions_admin'),
-          icon: Icons.lightbulb_outline,
-          builder: (_) => const SuggestionsAdminScreen(),
-        ),
-        // TICKETS-DISABLED: "Events & Tickets" sidebar section hidden while
-        // the ticket feature is turned off.
-        // _AdminSection(
-        //   title: 'Events & Tickets',
-        //   icon: Icons.confirmation_number_outlined,
-        //   builder: (_) => const AdminEventsHubScreen(),
-        // ),
-        _AdminSection(
-          title: tr('reset_password_admin'),
-          icon: Icons.lock_reset_outlined,
-          builder: (_) => const ResetPasswordAdminScreen(),
-        ),
+  List<_AdminSection> get _sections => const [
+        _AdminSection(title: 'Overview', icon: Icons.grid_view_rounded, builder: TestAdminOverviewView.new),
+        _AdminSection(title: 'Service Categories', icon: Icons.category_rounded, builder: TestAdminCategoryManagementView.new),
+        _AdminSection(title: 'Subcategories & Services', icon: Icons.account_tree_rounded, builder: TestAdminServicesManagementView.new),
+        _AdminSection(title: 'Pricing Management', icon: Icons.monetization_on_rounded, builder: TestAdminPricingManagementView.new),
+        _AdminSection(title: 'Bookings (23 Statuses)', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
+        _AdminSection(title: 'Professional Management', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
+        _AdminSection(title: 'Assignment Engine', icon: Icons.person_add_alt_1_rounded, builder: TestAdminAssignmentsView.new),
+        _AdminSection(title: 'Inspections & Quotations', icon: Icons.request_quote_rounded, builder: TestAdminQuotationsView.new),
+        _AdminSection(title: 'Customers Database', icon: Icons.people_alt_rounded, builder: TestAdminCustomersView.new),
+        _AdminSection(title: 'Service Area Coverage', icon: Icons.map_rounded, builder: TestAdminServiceAreasView.new),
+        _AdminSection(title: 'Availability & Slots', icon: Icons.schedule_rounded, builder: TestAdminAvailabilityView.new),
+        _AdminSection(title: 'Offers & Coupons', icon: Icons.confirmation_number_rounded, builder: TestAdminCouponsView.new),
+        _AdminSection(title: 'Payments & Refunds', icon: Icons.payments_rounded, builder: TestAdminPaymentsView.new),
+        _AdminSection(title: 'Reviews & Ratings', icon: Icons.star_rounded, builder: TestAdminReviewsView.new),
+        _AdminSection(title: 'Notifications & Push', icon: Icons.notifications_active_rounded, builder: TestAdminNotificationsView.new),
+        _AdminSection(title: 'Reports & Analytics', icon: Icons.analytics_rounded, builder: TestAdminAnalyticsView.new),
+        _AdminSection(title: 'Settings & Roles', icon: Icons.admin_panel_settings_rounded, builder: TestAdminSettingsView.new),
+        _AdminSection(title: 'Activity Audit Logs', icon: Icons.history_edu_rounded, builder: TestAdminActivityLogsView.new),
       ];
 
   @override
   Widget build(BuildContext context) {
-    final tr = Provider.of<LanguageProvider>(context).tr;
-
     if (_user == null) {
       return _AdminLoginView(onSignedIn: () => setState(() {}));
     }
@@ -137,11 +83,11 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
       return _AccessDeniedView(onSignOut: _signOut);
     }
 
-    final sections = _sections(tr);
-    _pages[_selected] ??= sections[_selected].builder(context);
+    final sections = _sections;
+    _pages[_selected] ??= sections[_selected].builder();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: TestColors.background,
       body: SafeArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -153,13 +99,70 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
               email: _user?.email ?? '',
               onSignOut: _signOut,
             ),
-            const VerticalDivider(width: 1, thickness: 1),
+            const VerticalDivider(width: 1, thickness: 1, color: TestColors.cardBorder),
             Expanded(
-              child: IndexedStack(
-                index: _selected,
+              child: Column(
                 children: [
-                  for (var i = 0; i < _pages.length; i++)
-                    _pages[i] ?? const SizedBox.shrink(),
+                  // Top Global Navigation Bar
+                  Container(
+                    height: 64,
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    decoration: const BoxDecoration(
+                      color: TestColors.white,
+                      border: Border(bottom: BorderSide(color: TestColors.cardBorder)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'OneDistrict Operations Portal',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TestColors.black),
+                        ),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Container(
+                            height: 38,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: TestColors.background,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(Icons.search, size: 18, color: TestColors.textMuted),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Global search across 16 categories, sub-services, partners, bookings...',
+                                  style: TextStyle(fontSize: 12, color: TestColors.textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        IconButton(
+                          icon: const Icon(Icons.notifications_none_rounded, color: TestColors.navy),
+                          onPressed: () {},
+                        ),
+                        const SizedBox(width: 12),
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: TestColors.navy,
+                          child: Text(_user?.email?[0].toUpperCase() ?? 'A', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Main Content View
+                  Expanded(
+                    child: IndexedStack(
+                      index: _selected,
+                      children: [
+                        for (var i = 0; i < _pages.length; i++)
+                          _pages[i] ?? const SizedBox.shrink(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -179,7 +182,7 @@ class _AdminSection {
 
   final String title;
   final IconData icon;
-  final Widget Function(BuildContext context) builder;
+  final Widget Function() builder;
 }
 
 class _AdminSidebar extends StatelessWidget {
@@ -197,14 +200,11 @@ class _AdminSidebar extends StatelessWidget {
   final String email;
   final Future<void> Function() onSignOut;
 
-  static const Color _bg = Color(0xFF0F172A);
-  static const Color _accent = Color(0xFF3B82F6);
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 264,
-      color: _bg,
+      width: 260,
+      color: TestColors.navy,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -212,48 +212,27 @@ class _AdminSidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    height: 36,
-                    width: 36,
-                    fit: BoxFit.cover,
-                  ),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+                  child: const Icon(Icons.home_repair_service_rounded, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'OneDistrict',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        'Founder Console',
-                        style: TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ],
-                  ),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('OneDistrict', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                    Text('Founder SaaS Dashboard', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10, fontWeight: FontWeight.w600)),
+                  ],
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF1E293B)),
+          const Divider(height: 1, color: Color(0xFF1E3A8A)),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
               itemCount: sections.length,
               itemBuilder: (context, i) {
                 final active = i == selected;
@@ -261,36 +240,26 @@ class _AdminSidebar extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Material(
-                    color: active
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                    color: active ? Colors.white.withValues(alpha: 0.15) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                       onTap: () => onSelect(i),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         child: Row(
                           children: [
-                            Icon(
-                              section.icon,
-                              size: 20,
-                              color: active ? _accent : const Color(0xFF94A3B8),
-                            ),
-                            const SizedBox(width: 12),
+                            Icon(section.icon, size: 18, color: active ? Colors.white : const Color(0xFFCBD5E1)),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 section.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: active
-                                      ? Colors.white
-                                      : const Color(0xFFCBD5E1),
-                                  fontSize: 13.5,
-                                  fontWeight:
-                                      active ? FontWeight.w700 : FontWeight.w500,
+                                  color: active ? Colors.white : const Color(0xFFE2E8F0),
+                                  fontSize: 12.5,
+                                  fontWeight: active ? FontWeight.w800 : FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -303,30 +272,26 @@ class _AdminSidebar extends StatelessWidget {
               },
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF1E293B)),
+          const Divider(height: 1, color: Color(0xFF1E3A8A)),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
             child: Row(
               children: [
-                const Icon(Icons.verified_user_outlined,
-                    size: 18, color: Color(0xFF64748B)),
-                const SizedBox(width: 10),
+                const Icon(Icons.verified_user_rounded, size: 18, color: Colors.white),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Sign out',
                   onPressed: onSignOut,
                   icon: const Icon(Icons.logout, size: 18),
-                  color: const Color(0xFFCBD5E1),
+                  color: Colors.white,
                 ),
               ],
             ),
@@ -339,7 +304,6 @@ class _AdminSidebar extends StatelessWidget {
 
 class _AdminLoginView extends StatefulWidget {
   const _AdminLoginView({required this.onSignedIn});
-
   final VoidCallback onSignedIn;
 
   @override
@@ -402,147 +366,71 @@ class _AdminLoginViewState extends State<_AdminLoginView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
-          ),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                elevation: 16,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            height: 64,
-                            width: 64,
-                            fit: BoxFit.cover,
-                          ),
+      backgroundColor: TestColors.navy,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Card(
+              elevation: 16,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(
+                      child: Icon(Icons.home_repair_service_rounded, size: 56, color: TestColors.navy),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('OneDistrict Founder Console', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
+                    const SizedBox(height: 4),
+                    const Text('Service Management Dashboard Login', textAlign: TextAlign.center, style: TextStyle(color: TestColors.textMuted, fontSize: 13)),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: 'Phone number',
+                        prefixIcon: const Icon(Icons.phone_outlined),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _password,
+                      obscureText: _obscure,
+                      onSubmitted: (_) => _login(),
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                          onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Founder Console',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Admin access only',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.blueGrey, fontSize: 13),
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(
-                          labelText: 'Phone number',
-                          prefixIcon: const Icon(Icons.phone_outlined),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _password,
-                        obscureText: _obscure,
-                        onSubmitted: (_) => _login(),
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure ? Icons.visibility_off : Icons.visibility,
-                            ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
-                          ),
-                        ),
-                      ),
-                      if (_error.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.red.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.error_outline,
-                                  color: Colors.red, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _error,
-                                  style: const TextStyle(
-                                    color: Colors.red,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 22),
-                      SizedBox(
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _login,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: _loading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'Sign in',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                        ),
-                      ),
+                    ),
+                    if (_error.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(_error, style: const TextStyle(color: Colors.red, fontSize: 12.5)),
                     ],
-                  ),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _loading ? null : _login,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TestColors.navy,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: _loading ? const CircularProgressIndicator(color: Colors.white) : const Text('Sign in', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -555,56 +443,31 @@ class _AdminLoginViewState extends State<_AdminLoginView> {
 
 class _AccessDeniedView extends StatelessWidget {
   const _AccessDeniedView({required this.onSignOut});
-
   final Future<void> Function() onSignOut;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: TestColors.navy,
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.gpp_maybe_outlined,
-                    color: Color(0xFFF87171), size: 64),
-                const SizedBox(height: 16),
-                const Text(
-                  'Access denied',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'You are signed in, but this account is not an admin. '
-                  'Sign out and use an admin account to continue.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13.5),
-                ),
-                const SizedBox(height: 22),
-                ElevatedButton.icon(
-                  onPressed: onSignOut,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Sign out'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.gpp_maybe_outlined, color: Colors.white, size: 64),
+              const SizedBox(height: 16),
+              const Text('Access Denied', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              const Text('Sign in using an admin account to access the OneDistrict Founder Dashboard.', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5)),
+              const SizedBox(height: 22),
+              ElevatedButton.icon(
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout),
+                label: const Text('Sign Out'),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: TestColors.navy),
+              ),
+            ],
           ),
         ),
       ),

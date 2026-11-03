@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:onedistrict/features/home/screens/home_screen.dart';
+import 'package:onedistrict/features/test_home/screens/test_home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -49,7 +49,7 @@ class _SplashScreenState
         // point a "Login or Create Account" prompt is shown.
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          MaterialPageRoute(builder: (_) => const TestHomeScreen()),
         );
       },
     );
