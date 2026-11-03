@@ -15,13 +15,17 @@ class TestHomeStore extends ChangeNotifier {
   List<TestCategoryItem> _categories = [];
   List<TestBookingItem> _bookings = [];
   List<TestProfessional> _professionals = [];
-  List<TestActivityLogEntry> _activityLogs = [];
+  final List<TestActivityLogEntry> _activityLogs = [];
+  final List<TestCoupon> _coupons = [];
+  final List<TestPriceHistoryEntry> _priceHistory = [];
   bool _isLoading = true;
 
   List<TestCategoryItem> get categories => List.unmodifiable(_categories);
   List<TestBookingItem> get bookings => List.unmodifiable(_bookings);
   List<TestProfessional> get professionals => List.unmodifiable(_professionals);
   List<TestActivityLogEntry> get activityLogs => List.unmodifiable(_activityLogs);
+  List<TestCoupon> get coupons => List.unmodifiable(_coupons);
+  List<TestPriceHistoryEntry> get priceHistory => List.unmodifiable(_priceHistory);
   bool get isLoading => _isLoading;
 
   Future<void> _initializeStore() async {
