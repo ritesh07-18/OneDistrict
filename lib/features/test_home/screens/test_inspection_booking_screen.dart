@@ -32,14 +32,31 @@ class _TestInspectionBookingScreenState
   int _selectedSlotIndex = 0;
   bool _isProcessingPayment = false;
 
-  final List<String> _quickProblemTags = [
-    'Sparking & Smell',
-    'No Power Supply',
-    'Water Leakage',
-    'Strange Noise',
-    'Tripping MCB',
-    'General Fault',
-  ];
+  late final List<String> _quickProblemTags;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.categoryName.toLowerCase() == 'plumbing') {
+      _quickProblemTags = [
+        'Water Leakage',
+        'Drain Blockage',
+        'Low Water Pressure',
+        'Pipe Burst / Leak',
+        'Flush Tank Problem',
+        'General Plumbing Issue',
+      ];
+    } else {
+      _quickProblemTags = [
+        'Sparking & Smell',
+        'No Power Supply',
+        'Water Leakage',
+        'Strange Noise',
+        'Tripping MCB',
+        'General Fault',
+      ];
+    }
+  }
 
   @override
   void dispose() {
@@ -104,7 +121,7 @@ class _TestInspectionBookingScreenState
     if (_problemController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please describe the electrical problem before proceeding.'),
+          content: Text('Please describe the problem before proceeding.'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -140,7 +157,6 @@ class _TestInspectionBookingScreenState
         },
         onError: (code, message) {
           setState(() => _isProcessingPayment = false);
-          // If customer dismissed, create booking in pending payment state or show snackbar
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Payment cancelled or failed: $message')),
           );
@@ -164,7 +180,7 @@ class _TestInspectionBookingScreenState
       id: '',
       serviceName: '${widget.categoryName} Inspection Visit',
       categoryName: widget.categoryName,
-      imageUrl: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=400&auto=format&fit=crop&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&auto=format&fit=crop&q=80',
       bookingDate: DateTime.now(),
       timeSlot: slotName,
       address: address,
@@ -213,10 +229,10 @@ class _TestInspectionBookingScreenState
             ),
           ],
         ),
-        content: const Text(
-          'Your inspection request has been submitted. OneDistrict admin will review and assign an electrician shortly.',
+        content: Text(
+          'Your ${widget.categoryName} inspection request has been submitted. OneDistrict admin will review and assign a certified partner shortly.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: TestColors.textMuted),
+          style: const TextStyle(fontSize: 13, color: TestColors.textMuted),
         ),
         actions: [
           SizedBox(
@@ -256,9 +272,9 @@ class _TestInspectionBookingScreenState
         backgroundColor: TestColors.navy,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text(
-          'Book Technician Inspection',
-          style: TextStyle(
+        title: Text(
+          'Book ${widget.categoryName} Inspection',
+          style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
             color: Colors.white,
@@ -381,7 +397,7 @@ class _TestInspectionBookingScreenState
               maxLines: 3,
               decoration: InputDecoration(
                 hintText:
-                    'Explain what issues you are facing in detail (e.g., sparkings, strange noise, water leak)...',
+                    'Explain what issues you are facing in detail (e.g., tap leakage, pipe burst, drain blockage)...',
                 hintStyle:
                     const TextStyle(color: TestColors.textMuted, fontSize: 13),
                 filled: true,
@@ -505,7 +521,7 @@ class _TestInspectionBookingScreenState
                           ),
                           const SizedBox(height: 2),
                           const Text(
-                            'Helps electrician understand layout before arrival',
+                            'Helps partner prepare exact spare tools before arrival',
                             style: TextStyle(
                               fontSize: 11,
                               color: TestColors.textMuted,
