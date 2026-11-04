@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
 import 'package:onedistrict/features/test_home/data/test_home_store.dart';
 import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
@@ -19,108 +20,22 @@ class _TestAdminBookingsManagementViewState
 
   final List<String> _statusOptions = [
     'All',
-    'Pending Admin Approval',
+    'Awaiting Approval',
     'Approved',
     'Rejected',
-    'Worker Assigned',
+    'Electrician Assigned',
     'On The Way',
     'In Progress',
+    'Quotation Submitted',
     'Completed',
     'Cancelled',
   ];
 
-  void _showBookingDetailsDrawer(BuildContext context, TestBookingItem booking) {
+  void _openDetails(BuildContext context, String bookingId) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          top: 20,
-          left: 20,
-          right: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Booking Details: ${booking.id}',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TestColors.navy),
-                  ),
-                  const Spacer(),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
-                ],
-              ),
-              const Divider(height: 16),
-
-              // Service & Customer Details
-              Text('Service: ${booking.serviceName}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-              Text('Category: ${booking.categoryName} • ${booking.subcategoryName}', style: const TextStyle(color: TestColors.textMuted, fontSize: 12)),
-              const SizedBox(height: 10),
-              Text('Customer Address: ${booking.address}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-              Text('Scheduled Slot: ${booking.timeSlot}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-              Text('Total Price: ₹${booking.price.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: TestColors.navy)),
-              const SizedBox(height: 14),
-
-              // Answers List
-              if (booking.answers.isNotEmpty) ...[
-                const Text('Customer Preferences / Responses:', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: TestColors.background, borderRadius: BorderRadius.circular(10)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: booking.answers.entries.map((e) => Text('• ${e.key}: ${e.value}', style: const TextStyle(fontSize: 11))).toList(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // Admin Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        _store.updateBookingStatus(booking.id, 'rejected', adminUser: 'Founder Admin');
-                        Navigator.pop(ctx);
-                      },
-                      style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
-                      child: const Text('Reject Booking'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        _store.updateBookingStatus(booking.id, 'approved', adminUser: 'Founder Admin');
-                        
-                        // Automatically assign a mock professional if they don't have one
-                        if (booking.assignedProfessional == null && _store.professionals.isNotEmpty) {
-                          _store.assignProfessional(booking.id, _store.professionals.first, adminUser: 'Founder Admin');
-                        }
-
-                        Navigator.pop(ctx);
-                      },
-                      style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
-                      child: const Text('Approve & Assign'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => AdminBookingDetailsDrawer(bookingId: bookingId),
     );
   }
 
@@ -146,12 +61,12 @@ class _TestAdminBookingsManagementViewState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Simplified 8-Status Booking Operations Management',
+                  'Centralized Service Operations & Multi-Category Bookings',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Filter across all booking statuses, inspect answers, reassign partners, and handle cancellations',
+                  'Manage incoming bookings across all 16 categories, assign partners, and track status lifecycle',
                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                 ),
               ],
@@ -165,7 +80,7 @@ class _TestAdminBookingsManagementViewState
                   child: TextField(
                     onChanged: (val) => setState(() => _searchQuery = val),
                     decoration: InputDecoration(
-                      hintText: 'Search by Booking ID, Service, Category...',
+                      hintText: 'Search by Booking ID, Customer Name, Phone, Service or Category...',
                       prefixIcon: const Icon(Icons.search, color: TestColors.navy),
                       filled: true,
                       fillColor: TestColors.white,
@@ -220,14 +135,14 @@ class _TestAdminBookingsManagementViewState
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(color: TestColors.navy, borderRadius: BorderRadius.circular(6)),
-                              child: Text(b.status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                              child: Text(b.status.replaceAll('_', ' ').toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
                             ),
                           ),
                           DataCell(Text(b.assignedProfessional?.name ?? 'Unassigned', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
                           DataCell(
                             IconButton(
-                              icon: const Icon(Icons.visibility_rounded, color: TestColors.navy, size: 20),
-                              onPressed: () => _showBookingDetailsDrawer(context, b),
+                              icon: const Icon(Icons.tune_rounded, color: TestColors.navy, size: 20),
+                              onPressed: () => _openDetails(context, b.id),
                             ),
                           ),
                         ],

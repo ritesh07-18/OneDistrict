@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:onedistrict/core/constants/app_constants.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_operations_queue_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_bookings_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_category_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_operations_views.dart';
@@ -29,7 +31,7 @@ class AdminWebPortal extends StatefulWidget {
 
 class _AdminWebPortalState extends State<AdminWebPortal> {
   int _selected = 0;
-  static const int _sectionCount = 18;
+  static const int _sectionCount = 11;
   final List<Widget?> _pages = List<Widget?>.filled(_sectionCount, null);
   StreamSubscription<AuthState>? _authSub;
 
@@ -54,24 +56,17 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
   }
 
   List<_AdminSection> get _sections => const [
-        _AdminSection(title: 'Overview', icon: Icons.grid_view_rounded, builder: TestAdminOverviewView.new),
-        _AdminSection(title: 'Service Categories', icon: Icons.category_rounded, builder: TestAdminCategoryManagementView.new),
-        _AdminSection(title: 'Subcategories & Services', icon: Icons.account_tree_rounded, builder: TestAdminServicesManagementView.new),
-        _AdminSection(title: 'Pricing Management', icon: Icons.monetization_on_rounded, builder: TestAdminPricingManagementView.new),
-        _AdminSection(title: 'Bookings (23 Statuses)', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
-        _AdminSection(title: 'Professional Management', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
-        _AdminSection(title: 'Assignment Engine', icon: Icons.person_add_alt_1_rounded, builder: TestAdminAssignmentsView.new),
-        _AdminSection(title: 'Inspections & Quotations', icon: Icons.request_quote_rounded, builder: TestAdminQuotationsView.new),
-        _AdminSection(title: 'Customers Database', icon: Icons.people_alt_rounded, builder: TestAdminCustomersView.new),
-        _AdminSection(title: 'Service Area Coverage', icon: Icons.map_rounded, builder: TestAdminServiceAreasView.new),
+        _AdminSection(title: 'Overview Dashboard', icon: Icons.grid_view_rounded, builder: TestAdminOverviewView.new),
+        _AdminSection(title: 'All Bookings', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
+        _AdminSection(title: 'Operational Queues', icon: Icons.alt_route_rounded, builder: AdminOperationsQueueView.new),
+        _AdminSection(title: 'Professionals & Skills', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
+        _AdminSection(title: 'Categories & Services', icon: Icons.category_rounded, builder: TestAdminCategoryManagementView.new),
         _AdminSection(title: 'Availability & Slots', icon: Icons.schedule_rounded, builder: TestAdminAvailabilityView.new),
-        _AdminSection(title: 'Offers & Coupons', icon: Icons.confirmation_number_rounded, builder: TestAdminCouponsView.new),
+        _AdminSection(title: 'Quotations & Materials', icon: Icons.request_quote_rounded, builder: TestAdminQuotationsView.new),
         _AdminSection(title: 'Payments & Refunds', icon: Icons.payments_rounded, builder: TestAdminPaymentsView.new),
         _AdminSection(title: 'Reviews & Ratings', icon: Icons.star_rounded, builder: TestAdminReviewsView.new),
-        _AdminSection(title: 'Notifications & Push', icon: Icons.notifications_active_rounded, builder: TestAdminNotificationsView.new),
-        _AdminSection(title: 'Reports & Analytics', icon: Icons.analytics_rounded, builder: TestAdminAnalyticsView.new),
-        _AdminSection(title: 'Settings & Roles', icon: Icons.admin_panel_settings_rounded, builder: TestAdminSettingsView.new),
-        _AdminSection(title: 'Activity Audit Logs', icon: Icons.history_edu_rounded, builder: TestAdminActivityLogsView.new),
+        _AdminSection(title: 'Reports & Export', icon: Icons.analytics_rounded, builder: TestAdminAnalyticsView.new),
+        _AdminSection(title: 'Settings & Audit Logs', icon: Icons.admin_panel_settings_rounded, builder: TestAdminSettingsView.new),
       ];
 
   @override
@@ -103,7 +98,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
             Expanded(
               child: Column(
                 children: [
-                  // Top Global Navigation Bar
+                  // Top Global Operations Navigation Bar
                   Container(
                     height: 64,
                     padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -114,7 +109,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
                     child: Row(
                       children: [
                         const Text(
-                          'OneDistrict Operations Portal',
+                          'OneDistrict Centralized Operations Portal',
                           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TestColors.black),
                         ),
                         const SizedBox(width: 24),
@@ -131,7 +126,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
                                 Icon(Icons.search, size: 18, color: TestColors.textMuted),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Global search across 16 categories, sub-services, partners, bookings...',
+                                  'Search across 16 categories, active jobs, partners, locality coverage...',
                                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                                 ),
                               ],
@@ -153,7 +148,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
                     ),
                   ),
 
-                  // Main Content View
+                  // Main View Content
                   Expanded(
                     child: IndexedStack(
                       index: _selected,
@@ -223,7 +218,7 @@ class _AdminSidebar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('OneDistrict', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-                    Text('Founder SaaS Dashboard', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10, fontWeight: FontWeight.w600)),
+                    Text('Central Operations Portal', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ],
@@ -385,9 +380,9 @@ class _AdminLoginViewState extends State<_AdminLoginView> {
                       child: Icon(Icons.home_repair_service_rounded, size: 56, color: TestColors.navy),
                     ),
                     const SizedBox(height: 16),
-                    const Text('OneDistrict Founder Console', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
+                    const Text('OneDistrict Operations Portal', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
                     const SizedBox(height: 4),
-                    const Text('Service Management Dashboard Login', textAlign: TextAlign.center, style: TextStyle(color: TestColors.textMuted, fontSize: 13)),
+                    const Text('Central Service Operations Login', textAlign: TextAlign.center, style: TextStyle(color: TestColors.textMuted, fontSize: 13)),
                     const SizedBox(height: 24),
                     TextField(
                       controller: _phone,
@@ -459,7 +454,7 @@ class _AccessDeniedView extends StatelessWidget {
               const SizedBox(height: 16),
               const Text('Access Denied', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              const Text('Sign in using an admin account to access the OneDistrict Founder Dashboard.', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5)),
+              const Text('Sign in using an admin account to access the OneDistrict Operations Portal.', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5)),
               const SizedBox(height: 22),
               ElevatedButton.icon(
                 onPressed: onSignOut,
