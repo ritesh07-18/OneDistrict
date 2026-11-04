@@ -18,7 +18,7 @@ class _TestProfessionalDashboardState
 
   void _showQuotationCreatorDialog(BuildContext context, TestBookingItem booking) {
     final problemCtrl = TextEditingController(text: 'Faulty internal wiring and damaged terminal breaker');
-    final matTitleCtrl = TextEditingController(text: 'Copper Wire & Modular Switch Break');
+    final matTitleCtrl = TextEditingController(text: 'Copper Wire & Modular Switch');
     final matCostCtrl = TextEditingController(text: '550');
     final labourCostCtrl = TextEditingController(text: '299');
 
@@ -69,7 +69,7 @@ class _TestProfessionalDashboardState
                 ),
               ),
               const SizedBox(height: 14),
-              const Text('Material Title & Price (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              const Text('Material Title & Estimated Price (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -140,7 +140,7 @@ class _TestProfessionalDashboardState
                       status: 'Pending Approval',
                     );
 
-                    _store.attachQuotation(booking.id, quotation);
+                    _store.submitQuotation(booking.id, quotation);
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -164,16 +164,79 @@ class _TestProfessionalDashboardState
     );
   }
 
+  void _showMaterialEstimateDialog(BuildContext context, TestBookingItem booking) {
+    final itemCtrl = TextEditingController(text: 'Anchor 16A Switch & Metal Box');
+    final costCtrl = TextEditingController(text: '350');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          top: 20,
+          left: 20,
+          right: 20,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Submit Material Estimate', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: itemCtrl,
+                decoration: const InputDecoration(labelText: 'Material Item Name'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: costCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Estimated Cost (₹)'),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    final item = TestBookingMaterialItem(
+                      id: 'MAT-${DateTime.now().millisecondsSinceEpoch}',
+                      bookingId: booking.id,
+                      itemName: itemCtrl.text,
+                      estimatedCost: double.tryParse(costCtrl.text) ?? 350.0,
+                    );
+                    _store.submitMaterialEstimate(booking.id, [item]);
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Material estimate submitted for customer approval!')),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
+                  child: const Text('Submit Estimate'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _store,
       builder: (context, _) {
         final activeJobs = _store.bookings
-            .where((b) => b.status != 'Completed' && b.status != 'Closed')
+            .where((b) => b.status.toLowerCase() != 'completed' && b.status.toLowerCase() != 'cancelled')
             .toList();
         final completedJobs = _store.bookings
-            .where((b) => b.status == 'Completed' || b.status == 'Closed')
+            .where((b) => b.status.toLowerCase() == 'completed' || b.status.toLowerCase() == 'cancelled')
             .toList();
 
         final displayJobs = _selectedTab == 0 ? activeJobs : completedJobs;
@@ -192,7 +255,7 @@ class _TestProfessionalDashboardState
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
                 Text(
-                  'Ramesh Kumar • Certified Partner',
+                  'Ramesh Kumar • Certified Electrician Partner',
                   style: TextStyle(fontSize: 11, color: Color(0xFFCBD5E1)),
                 ),
               ],
@@ -267,6 +330,8 @@ class _TestProfessionalDashboardState
                         itemCount: displayJobs.length,
                         itemBuilder: (context, index) {
                           final job = displayJobs[index];
+                          final cleanStatus = job.status.toLowerCase();
+
                           return Container(
                             margin: const EdgeInsets.only(bottom: 16),
                             padding: const EdgeInsets.all(16),
@@ -299,7 +364,7 @@ class _TestProfessionalDashboardState
                                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: TestColors.black),
                                           ),
                                           Text(
-                                            'ID: ${job.id} • ${job.categoryName}',
+                                            'ID: ${job.id.length > 8 ? job.id.substring(0, 8) : job.id} • ${job.categoryName}',
                                             style: const TextStyle(fontSize: 11, color: TestColors.textMuted),
                                           ),
                                         ],
@@ -312,7 +377,7 @@ class _TestProfessionalDashboardState
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        job.status.toUpperCase(),
+                                        job.status.replaceAll('_', ' ').toUpperCase(),
                                         style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
                                       ),
                                     ),
@@ -342,40 +407,46 @@ class _TestProfessionalDashboardState
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Operational Action Controls
+                                // Operational Partner Actions
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    if (job.status == 'Booking Requested' || job.status == 'Professional Assigned') ...[
+                                    if (cleanStatus == 'electrician_assigned' || cleanStatus == 'approved') ...[
                                       ElevatedButton.icon(
-                                        onPressed: () => _store.updateBookingStatus(job.id, 'Professional On The Way'),
+                                        onPressed: () => _store.updateBookingStatus(job.id, 'on_the_way'),
                                         icon: const Icon(Icons.directions_car_rounded, size: 14),
-                                        label: const Text('Mark On The Way', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                        label: const Text('On The Way', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                         style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy, foregroundColor: Colors.white),
                                       ),
                                     ],
-                                    if (job.status == 'Professional On The Way') ...[
+                                    if (cleanStatus == 'on_the_way') ...[
                                       ElevatedButton.icon(
-                                        onPressed: () => _store.updateBookingStatus(job.id, 'Professional Arrived'),
-                                        icon: const Icon(Icons.pin_drop_rounded, size: 14),
-                                        label: const Text('Mark Arrived', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                        onPressed: () => _store.updateBookingStatus(job.id, 'inspection_in_progress'),
+                                        icon: const Icon(Icons.search_rounded, size: 14),
+                                        label: const Text('Start Inspection', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                         style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy, foregroundColor: Colors.white),
                                       ),
                                     ],
-                                    if (job.status == 'Professional Arrived' || job.status == 'Inspection In Progress') ...[
+                                    if (cleanStatus == 'inspection_in_progress') ...[
                                       ElevatedButton.icon(
                                         onPressed: () => _showQuotationCreatorDialog(context, job),
                                         icon: const Icon(Icons.request_quote_rounded, size: 14),
-                                        label: const Text('Create Quotation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                        label: const Text('Submit Quotation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                         style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy, foregroundColor: Colors.white),
                                       ),
-                                    ],
-                                    if (job.status == 'Quotation Approved' || job.status == 'Service In Progress') ...[
                                       ElevatedButton.icon(
-                                        onPressed: () => _store.updateBookingStatus(job.id, 'Completed'),
+                                        onPressed: () => _showMaterialEstimateDialog(context, job),
+                                        icon: const Icon(Icons.inventory_2_rounded, size: 14),
+                                        label: const Text('Material Estimate', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                        style: ElevatedButton.styleFrom(backgroundColor: TestColors.black, foregroundColor: Colors.white),
+                                      ),
+                                    ],
+                                    if (cleanStatus == 'work_confirmed' || cleanStatus == 'in_progress') ...[
+                                      ElevatedButton.icon(
+                                        onPressed: () => _store.updateBookingStatus(job.id, 'completed'),
                                         icon: const Icon(Icons.check_circle_rounded, size: 14),
-                                        label: const Text('Mark Service Completed', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                        label: const Text('Mark Completed', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                         style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy, foregroundColor: Colors.white),
                                       ),
                                     ],

@@ -237,6 +237,13 @@ class TestBookingItem {
   TestProfessional? assignedProfessional;
   String? inspectionNotes;
   List<String> completionPhotos;
+  List<String> customerPhotos;
+  String procurementChoice; // 'customer_provided' | 'electrician_provided'
+  double inspectionFee;
+  String paymentStatus; // 'pending' | 'verified' | 'failed'
+  String? confirmedSlot;
+  List<TestBookingMaterialItem> materials;
+  TestServiceReview? review;
 
   TestBookingItem({
     required this.id,
@@ -255,6 +262,13 @@ class TestBookingItem {
     this.assignedProfessional,
     this.inspectionNotes,
     this.completionPhotos = const [],
+    this.customerPhotos = const [],
+    this.procurementChoice = 'electrician_provided',
+    this.inspectionFee = 99.0,
+    this.paymentStatus = 'pending',
+    this.confirmedSlot,
+    this.materials = const [],
+    this.review,
   });
 }
 
@@ -325,5 +339,55 @@ class TestTrustItem {
     required this.title,
     required this.subtitle,
     required this.icon,
+  });
+}
+
+class ServiceTimeSlot {
+  final String id;
+  final String slotName;
+  final bool isEnabled;
+
+  const ServiceTimeSlot({
+    required this.id,
+    required this.slotName,
+    this.isEnabled = true,
+  });
+}
+
+class TestBookingMaterialItem {
+  final String id;
+  final String bookingId;
+  final String itemName;
+  final double estimatedCost;
+  final int quantity;
+  final String providerType; // 'customer' | 'electrician'
+  String status; // 'pending' | 'approved' | 'rejected'
+  final String? notes;
+
+  TestBookingMaterialItem({
+    required this.id,
+    required this.bookingId,
+    required this.itemName,
+    required this.estimatedCost,
+    this.quantity = 1,
+    this.providerType = 'electrician',
+    this.status = 'pending',
+    this.notes,
+  });
+}
+
+class TestServiceReview {
+  final String id;
+  final String bookingId;
+  final int rating;
+  final String? reviewText;
+  final DateTime? createdAt;
+
+  const TestServiceReview({
+    required this.id,
+    required this.bookingId,
+    required this.rating,
+    this.reviewText,
+    this.createdAt,
   });
 }

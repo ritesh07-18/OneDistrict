@@ -21,14 +21,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
   final Map<String, dynamic> _answers = {};
   int _quantity = 1;
   int _selectedSlotIndex = 0;
-  bool _photoUploaded = false;
-
-  final List<String> _timeSlots = [
-    'Today, 02:00 PM - 03:30 PM',
-    'Today, 05:00 PM - 06:30 PM',
-    'Tomorrow, 10:00 AM - 11:30 AM',
-    'Tomorrow, 02:00 PM - 03:30 PM',
-  ];
+  String _procurementChoice = 'electrician_provided'; // 'customer_provided' | 'electrician_provided'
 
   @override
   void initState() {
@@ -42,6 +35,11 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
   }
 
   void _submitBooking(BuildContext context, String address, double totalAmount) {
+    final timeSlots = TestHomeStore.instance.timeSlots;
+    final slotName = timeSlots.isNotEmpty && _selectedSlotIndex < timeSlots.length
+        ? timeSlots[_selectedSlotIndex].slotName
+        : '10:00 AM - 12:00 PM';
+
     final newBooking = TestBookingItem(
       id: '',
       serviceName: widget.subService.name,
@@ -49,12 +47,13 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
       subcategoryName: widget.subService.subcategoryName,
       imageUrl: widget.subService.imageUrl,
       bookingDate: DateTime.now(),
-      timeSlot: _timeSlots[_selectedSlotIndex],
+      timeSlot: slotName,
       address: address,
       price: totalAmount,
-      status: 'Booking Requested',
+      status: 'awaiting_approval',
       isInspectionBooking: false,
       answers: _answers,
+      procurementChoice: _procurementChoice,
       assignedProfessional: null,
     );
 
@@ -84,7 +83,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Booking Requested!',
+              'Booking Submitted!',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
@@ -94,7 +93,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
           ],
         ),
         content: Text(
-          'Your customized request for ${widget.subService.name} is received. OneDistrict will assign a verified professional.',
+          'Your booking for ${widget.subService.name} has been submitted for admin approval. OneDistrict will assign an electrician shortly.',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: TestColors.textMuted),
         ),
@@ -133,6 +132,8 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
     const taxes = 49.0;
     final grandTotal = subtotal + taxes;
 
+    final timeSlots = TestHomeStore.instance.timeSlots;
+
     return Scaffold(
       backgroundColor: TestColors.background,
       appBar: AppBar(
@@ -140,7 +141,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          '${widget.subService.categoryName} Booking Wizard',
+          '${widget.subService.categoryName} Service Booking',
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -172,6 +173,12 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                       width: 56,
                       height: 56,
                       fit: BoxFit.cover,
+                      errorBuilder: (_, __, _) => Container(
+                        width: 56,
+                        height: 56,
+                        color: TestColors.navy.withValues(alpha: 0.1),
+                        child: const Icon(Icons.home_repair_service, color: TestColors.navy),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -189,10 +196,11 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Category: ${widget.subService.categoryName}',
+                          'Labour Charge: ₹${widget.subService.startingPrice.toStringAsFixed(0)} ${widget.subService.unitLabel}',
                           style: const TextStyle(
                             fontSize: 11,
-                            color: TestColors.textMuted,
+                            color: TestColors.navy,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -201,77 +209,150 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // Mandatory Labour vs Material Charges Notice
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFCD34D)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Icon(Icons.info_outline_rounded, color: Color(0xFFD97706), size: 20),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Labour charges and material charges are separate. The final material cost depends on the components required. Any additional materials or charges will be communicated to you and require your approval before purchase or installation.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF92400E),
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 20),
 
-            // Dynamic Category Questions Section Header
+            // Dynamic Questions
+            if (questions.isNotEmpty) ...[
+              const Text(
+                'Service Specific Questions',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: TestColors.black,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ...questions.map((q) => Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: TestColors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: TestColors.cardBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          q.questionText,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: TestColors.black,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: q.options.map((opt) {
+                            final isSelected = _answers[q.id] == opt;
+                            return ChoiceChip(
+                              label: Text(opt),
+                              selected: isSelected,
+                              onSelected: (selected) {
+                                if (selected) {
+                                  setState(() {
+                                    _answers[q.id] = opt;
+                                  });
+                                }
+                              },
+                              selectedColor: TestColors.navy,
+                              backgroundColor: TestColors.background,
+                              labelStyle: TextStyle(
+                                color: isSelected ? Colors.white : TestColors.black,
+                                fontSize: 11.5,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                              ),
+                              side: BorderSide(
+                                color: isSelected ? TestColors.navy : TestColors.cardBorder,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  )),
+            ],
+
+            // Material Procurement Options
             const Text(
-              'Category Specific Preferences',
+              'Material Procurement Preference',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: TestColors.black,
               ),
             ),
-            const SizedBox(height: 12),
-
-            // Questions List
-            ...questions.map((q) => Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: TestColors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: TestColors.cardBorder),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: TestColors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: TestColors.cardBorder),
+              ),
+              child: Column(
+                children: [
+                  RadioListTile<String>(
+                    title: const Text('Electrician / OneDistrict should arrange materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    subtitle: const Text('The electrician will inspect and submit an itemized estimate for your approval before buying.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                    value: 'electrician_provided',
+                    groupValue: _procurementChoice,
+                    activeColor: TestColors.navy,
+                    contentPadding: EdgeInsets.zero,
+                    onChanged: (val) {
+                      if (val != null) setState(() => _procurementChoice = val);
+                    },
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        q.questionText,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: TestColors.black,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: q.options.map((opt) {
-                          final isSelected = _answers[q.id] == opt;
-                          return ChoiceChip(
-                            label: Text(opt),
-                            selected: isSelected,
-                            onSelected: (selected) {
-                              if (selected) {
-                                setState(() {
-                                  _answers[q.id] = opt;
-                                });
-                              }
-                            },
-                            selectedColor: TestColors.navy,
-                            backgroundColor: TestColors.background,
-                            labelStyle: TextStyle(
-                              color: isSelected ? Colors.white : TestColors.black,
-                              fontSize: 12,
-                              fontWeight:
-                                  isSelected ? FontWeight.w700 : FontWeight.w500,
-                            ),
-                            side: BorderSide(
-                              color: isSelected
-                                  ? TestColors.navy
-                                  : TestColors.cardBorder,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
+                  const Divider(height: 1),
+                  RadioListTile<String>(
+                    title: const Text('I will provide the required materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    subtitle: const Text('You will supply spare switches, wires, or parts. Electrician will only charge for labour.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                    value: 'customer_provided',
+                    groupValue: _procurementChoice,
+                    activeColor: TestColors.navy,
+                    contentPadding: EdgeInsets.zero,
+                    onChanged: (val) {
+                      if (val != null) setState(() => _procurementChoice = val);
+                    },
                   ),
-                )),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
 
             // Quantity Counter
             Container(
@@ -341,64 +422,6 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Photo Attachment Box
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _photoUploaded = !_photoUploaded;
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: TestColors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _photoUploaded ? TestColors.navy : TestColors.cardBorder,
-                    width: _photoUploaded ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: TestColors.navy.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        _photoUploaded ? Icons.check_circle_rounded : Icons.add_a_photo_rounded,
-                        color: TestColors.navy,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _photoUploaded ? 'Photo Attached' : 'Attach Reference Photo (Optional)',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: TestColors.black,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Helps professional understand layout & materials',
-                            style: TextStyle(fontSize: 11, color: TestColors.textMuted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
             // Time Slot Picker
             Container(
               padding: const EdgeInsets.all(16),
@@ -422,10 +445,10 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: List.generate(_timeSlots.length, (index) {
+                    children: List.generate(timeSlots.length, (index) {
                       final isSelected = _selectedSlotIndex == index;
                       return ChoiceChip(
-                        label: Text(_timeSlots[index]),
+                        label: Text(timeSlots[index].slotName),
                         selected: isSelected,
                         onSelected: (selected) {
                           if (selected) {
@@ -455,7 +478,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Address Selector
+            // Address Row
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -486,14 +509,14 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   TextButton(
                     onPressed: () => showLocationSelector(context),
                     style: TextButton.styleFrom(foregroundColor: TestColors.navy),
-                    child: const Text('Change', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: const Text('Change', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 20),
 
-            // Total Summary & Submit Button
+            // Price Breakdown & Submit Button
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -507,7 +530,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Subtotal (${_quantity}x)',
+                      Text('Labour Subtotal (${_quantity}x)',
                           style: const TextStyle(fontSize: 12, color: TestColors.textMuted)),
                       Text('₹${subtotal.toStringAsFixed(0)}',
                           style: const TextStyle(
@@ -518,7 +541,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Taxes & Safety Fee',
+                      Text('Safety & Service Fee',
                           style: TextStyle(fontSize: 12, color: TestColors.textMuted)),
                       Text('₹49',
                           style: TextStyle(
@@ -532,7 +555,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Total Payable',
+                          const Text('Estimated Labour Total',
                               style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
                           Text('₹${grandTotal.toStringAsFixed(0)}',
                               style: const TextStyle(
@@ -551,7 +574,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('Proceed to Book',
+                        child: const Text('Confirm Booking',
                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                       ),
                     ],

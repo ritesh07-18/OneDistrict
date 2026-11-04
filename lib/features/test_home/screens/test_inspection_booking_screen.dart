@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:onedistrict/config/supabase_config.dart';
+import 'package:onedistrict/core/services/razorpay_checkout.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/widgets/location_selector.dart';
-import 'package:onedistrict/features/test_home/data/test_home_mock_data.dart';
 import 'package:onedistrict/features/test_home/data/test_home_store.dart';
 import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
@@ -25,8 +27,10 @@ class TestInspectionBookingScreen extends StatefulWidget {
 class _TestInspectionBookingScreenState
     extends State<TestInspectionBookingScreen> {
   final TextEditingController _problemController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+  final List<XFile> _selectedImages = [];
   int _selectedSlotIndex = 0;
-  bool _hasPhotoUploaded = false;
+  bool _isProcessingPayment = false;
 
   final List<String> _quickProblemTags = [
     'Sparking & Smell',
@@ -37,72 +41,150 @@ class _TestInspectionBookingScreenState
     'General Fault',
   ];
 
-  final List<String> _timeSlots = [
-    'Today, 02:00 PM - 03:30 PM',
-    'Today, 05:00 PM - 06:30 PM',
-    'Tomorrow, 10:00 AM - 11:30 AM',
-    'Tomorrow, 02:00 PM - 03:30 PM',
-  ];
-
   @override
   void dispose() {
     _problemController.dispose();
     super.dispose();
   }
 
-  void _confirmInspectionBooking(BuildContext context, String address) {
-    final problemDesc = _problemController.text.trim().isNotEmpty
-        ? _problemController.text.trim()
-        : 'Diagnostic inspection for ${widget.categoryName} issue';
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final image = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
+      );
+      if (image != null) {
+        setState(() {
+          _selectedImages.add(image);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error picking image: $e');
+    }
+  }
 
+  void _showImageSourceSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt_rounded, color: TestColors.navy),
+                title: const Text('Open Camera', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded, color: TestColors.navy),
+                title: const Text('Select from Gallery', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _proceedWithBooking(BuildContext context, String address) {
+    if (_problemController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please describe the electrical problem before proceeding.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final problemDesc = _problemController.text.trim();
+    final timeSlots = TestHomeStore.instance.timeSlots;
+    final selectedSlotName = timeSlots.isNotEmpty && _selectedSlotIndex < timeSlots.length
+        ? timeSlots[_selectedSlotIndex].slotName
+        : '10:00 AM - 12:00 PM';
+
+    setState(() => _isProcessingPayment = true);
+
+    // If Razorpay Key is configured, trigger Razorpay sheet
+    if (razorpayKeyId.isNotEmpty) {
+      final amountPaise = (widget.inspectionFee * 100).toInt();
+      final options = {
+        'key': razorpayKeyId,
+        'amount': amountPaise,
+        'name': 'OneDistrict',
+        'description': '${widget.categoryName} Inspection Fee',
+        'prefill': {
+          'contact': '9876543210',
+          'email': 'customer@onedistrict.app',
+        }
+      };
+
+      RazorpayCheckout.open(
+        options: options,
+        onSuccess: (orderId, paymentId, signature) {
+          _saveBookingToSupabase(context, address, problemDesc, selectedSlotName, paymentVerified: true, paymentId: paymentId);
+        },
+        onError: (code, message) {
+          setState(() => _isProcessingPayment = false);
+          // If customer dismissed, create booking in pending payment state or show snackbar
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Payment cancelled or failed: $message')),
+          );
+        },
+      );
+    } else {
+      // Razorpay test fallback
+      _saveBookingToSupabase(context, address, problemDesc, selectedSlotName, paymentVerified: true);
+    }
+  }
+
+  void _saveBookingToSupabase(
+    BuildContext context,
+    String address,
+    String problemDesc,
+    String slotName, {
+    required bool paymentVerified,
+    String? paymentId,
+  }) {
     final newBooking = TestBookingItem(
       id: '',
       serviceName: '${widget.categoryName} Inspection Visit',
       categoryName: widget.categoryName,
-      imageUrl:
-          'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=400&auto=format&fit=crop&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=400&auto=format&fit=crop&q=80',
       bookingDate: DateTime.now(),
-      timeSlot: _timeSlots[_selectedSlotIndex],
+      timeSlot: slotName,
       address: address,
       price: widget.inspectionFee,
-      status: 'Booking Confirmed',
+      status: 'awaiting_approval',
       isInspectionBooking: true,
-      assignedProfessional: null,
-      quotation: TestQuotation(
-        quotationId: 'QT-${(5000 + (DateTime.now().millisecondsSinceEpoch % 4000))}',
-        bookingId: '',
-        serviceName: '${widget.categoryName} Diagnostic & Repair',
-        problemIdentified: problemDesc,
-        items: [
-          const TestQuotationItem(
-              title: 'Copper Wiring & Switch Terminal Replacement',
-              cost: 350.0,
-              isMaterial: true),
-          const TestQuotationItem(
-              title: 'Heavy Duty 16A Breaker Module',
-              cost: 250.0,
-              isMaterial: true),
-          const TestQuotationItem(
-              title: 'Technician Labor & Safety Testing',
-              cost: 299.0,
-              isMaterial: false),
-        ],
-        materialCost: 600.0,
-        labourCharges: 299.0,
-        additionalCharges: 49.0,
-        totalAmount: 948.0,
-        expectedCompletionTime: '45 mins',
-        status: 'Pending Approval',
-      ),
+      customerPhotos: _selectedImages.map((f) => f.path).toList(),
+      paymentStatus: paymentVerified ? 'verified' : 'pending',
+      inspectionFee: widget.inspectionFee,
     );
 
     final rawDetails = {
-      'service_id': '00000000-0000-0000-0000-000000000000', // Mock service ID for inspection
+      'service_id': '00000000-0000-0000-0000-000000000000',
       'preferred_date': DateTime.now().toIso8601String().split('T')[0],
       'description': problemDesc,
     };
 
     TestHomeStore.instance.addBooking(newBooking, rawDetails);
+
+    setState(() => _isProcessingPayment = false);
 
     showDialog(
       context: context,
@@ -131,10 +213,10 @@ class _TestInspectionBookingScreenState
             ),
           ],
         ),
-        content: Text(
-          'Our technician ${newBooking.assignedProfessional?.name ?? "Ramesh Kumar"} has been assigned. You will receive an itemized quotation after inspection.',
+        content: const Text(
+          'Your inspection request has been submitted. OneDistrict admin will review and assign an electrician shortly.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: TestColors.textMuted),
+          style: TextStyle(fontSize: 13, color: TestColors.textMuted),
         ),
         actions: [
           SizedBox(
@@ -142,7 +224,7 @@ class _TestInspectionBookingScreenState
             child: ElevatedButton(
               onPressed: () {
                 Navigator.pop(dialogCtx);
-                Navigator.pop(context); // Return to category screen
+                Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: TestColors.navy,
@@ -151,7 +233,7 @@ class _TestInspectionBookingScreenState
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text('View Booking Status'),
+              child: const Text('View Booking Tracker'),
             ),
           ),
         ],
@@ -165,6 +247,8 @@ class _TestInspectionBookingScreenState
     final address = locationProvider.hasLocation
         ? locationProvider.label
         : 'Civil Lines, Central District, Block A';
+
+    final timeSlots = TestHomeStore.instance.timeSlots;
 
     return Scaffold(
       backgroundColor: TestColors.background,
@@ -221,7 +305,7 @@ class _TestInspectionBookingScreenState
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Inspection Fee: ₹${widget.inspectionFee.toStringAsFixed(0)} (Deductible from bill)',
+                          'Inspection Fee: ₹${widget.inspectionFee.toStringAsFixed(0)}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: TestColors.navy,
@@ -236,14 +320,22 @@ class _TestInspectionBookingScreenState
             ),
             const SizedBox(height: 20),
 
-            // Describe the Problem
-            const Text(
-              'Describe the Problem',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: TestColors.black,
-              ),
+            // Describe the Problem (REQUIRED)
+            Row(
+              children: const [
+                Text(
+                  'Describe the Problem',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: TestColors.black,
+                  ),
+                ),
+                Text(
+                  ' *',
+                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
 
@@ -307,7 +399,7 @@ class _TestInspectionBookingScreenState
             ),
             const SizedBox(height: 20),
 
-            // Optional Photo Upload
+            // Upload Photo Section
             const Text(
               'Upload Photo of Issue (Optional)',
               style: TextStyle(
@@ -317,21 +409,56 @@ class _TestInspectionBookingScreenState
               ),
             ),
             const SizedBox(height: 8),
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _hasPhotoUploaded = !_hasPhotoUploaded;
-                });
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(_hasPhotoUploaded
-                        ? 'Sample photo attached successfully!'
-                        : 'Photo attachment removed.'),
-                    backgroundColor: TestColors.navy,
-                    duration: const Duration(seconds: 2),
+
+            // Selected Images Preview Row
+            if (_selectedImages.isNotEmpty) ...[
+              SizedBox(
+                height: 80,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _selectedImages.length,
+                  itemBuilder: (ctx, i) => Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    child: Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: 80,
+                            height: 80,
+                            color: TestColors.navy.withValues(alpha: 0.1),
+                            child: const Icon(Icons.image, color: TestColors.navy),
+                          ),
+                        ),
+                        Positioned(
+                          top: 2,
+                          right: 2,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedImages.removeAt(i);
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close, color: Colors.white, size: 14),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              },
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+
+            GestureDetector(
+              onTap: () => _showImageSourceSheet(context),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -339,10 +466,10 @@ class _TestInspectionBookingScreenState
                   color: TestColors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _hasPhotoUploaded
+                    color: _selectedImages.isNotEmpty
                         ? TestColors.navy
                         : TestColors.cardBorder,
-                    width: _hasPhotoUploaded ? 1.5 : 1.0,
+                    width: _selectedImages.isNotEmpty ? 1.5 : 1.0,
                   ),
                 ),
                 child: Row(
@@ -354,7 +481,7 @@ class _TestInspectionBookingScreenState
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
-                        _hasPhotoUploaded
+                        _selectedImages.isNotEmpty
                             ? Icons.check_circle_rounded
                             : Icons.add_a_photo_rounded,
                         color: TestColors.navy,
@@ -367,9 +494,9 @@ class _TestInspectionBookingScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _hasPhotoUploaded
-                                ? 'Fault_Photo_01.jpg Attached'
-                                : 'Take a Photo or Upload Image',
+                            _selectedImages.isNotEmpty
+                                ? '${_selectedImages.length} Photo(s) Attached'
+                                : 'Take a Photo or Upload from Gallery',
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -378,7 +505,7 @@ class _TestInspectionBookingScreenState
                           ),
                           const SizedBox(height: 2),
                           const Text(
-                            'Helps technician prepare exact spare tools before arrival',
+                            'Helps electrician understand layout before arrival',
                             style: TextStyle(
                               fontSize: 11,
                               color: TestColors.textMuted,
@@ -393,28 +520,16 @@ class _TestInspectionBookingScreenState
             ),
             const SizedBox(height: 20),
 
-            // Service Location Selector
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Service Location',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: TestColors.black,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => showLocationSelector(context),
-                  style: TextButton.styleFrom(foregroundColor: TestColors.navy),
-                  child: const Text(
-                    'Change Address',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-                  ),
-                ),
-              ],
+            // Service Location Confirmation
+            const Text(
+              'Confirmed Service Address',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: TestColors.black,
+              ),
             ),
+            const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -439,6 +554,11 @@ class _TestInspectionBookingScreenState
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  TextButton(
+                    onPressed: () => showLocationSelector(context),
+                    style: TextButton.styleFrom(foregroundColor: TestColors.navy),
+                    child: const Text('Change', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+                  ),
                 ],
               ),
             ),
@@ -446,7 +566,7 @@ class _TestInspectionBookingScreenState
 
             // Select Inspection Time Slot
             const Text(
-              'Select Inspection Time Slot',
+              'Select Preferred Time Slot',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
@@ -457,10 +577,10 @@ class _TestInspectionBookingScreenState
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: List.generate(_timeSlots.length, (index) {
+              children: List.generate(timeSlots.length, (index) {
                 final isSelected = _selectedSlotIndex == index;
                 return ChoiceChip(
-                  label: Text(_timeSlots[index]),
+                  label: Text(timeSlots[index].slotName),
                   selected: isSelected,
                   onSelected: (selected) {
                     if (selected) {
@@ -487,13 +607,14 @@ class _TestInspectionBookingScreenState
             ),
             const SizedBox(height: 24),
 
-            // Fee Summary & Book Button
+            // Fee Summary & Razorpay Pay Button
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: TestColors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: TestColors.cardBorder),
+                boxShadow: TestDecorations.cardShadow,
               ),
               child: Row(
                 children: [
@@ -519,8 +640,9 @@ class _TestInspectionBookingScreenState
                   ),
                   const Spacer(),
                   ElevatedButton(
-                    onPressed: () =>
-                        _confirmInspectionBooking(context, address),
+                    onPressed: _isProcessingPayment
+                        ? null
+                        : () => _proceedWithBooking(context, address),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TestColors.navy,
                       foregroundColor: Colors.white,
@@ -530,13 +652,19 @@ class _TestInspectionBookingScreenState
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
-                      'Book Visit',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    child: _isProcessingPayment
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          )
+                        : const Text(
+                            'Pay & Book Visit',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                   ),
                 ],
               ),
