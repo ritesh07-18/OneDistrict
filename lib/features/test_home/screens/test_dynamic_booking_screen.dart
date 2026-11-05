@@ -22,7 +22,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
   final Map<String, dynamic> _answers = {};
   int _quantity = 1;
   int _selectedSlotIndex = 0;
-  String _procurementChoice = 'electrician_provided'; // 'customer_provided' | 'electrician_provided'
+  String _procurementChoice = 'electrician_provided';
 
   @override
   void initState() {
@@ -143,7 +143,10 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
     final grandTotal = subtotal + taxes;
 
     final timeSlots = TestHomeStore.instance.timeSlots;
-    final isCctv = widget.subService.categoryName.toLowerCase().contains('cctv');
+    final catLower = widget.subService.categoryName.toLowerCase();
+    final isCctv = catLower.contains('cctv');
+    final isPainting = catLower.contains('painting');
+    final isGrooming = catLower.contains('grooming') || catLower.contains('massage') || catLower.contains('beauty') || catLower.contains('salon');
 
     return Scaffold(
       backgroundColor: TestColors.background,
@@ -222,7 +225,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
             ),
             const SizedBox(height: 16),
 
-            // CCTV Vendor Material Responsibility Disclaimer Notice
+            // Material / Service Notices
             if (isCctv) ...[
               Container(
                 padding: const EdgeInsets.all(14),
@@ -242,6 +245,62 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                         style: TextStyle(
                           fontSize: 11.5,
                           color: TestColors.navy,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ] else if (isPainting) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Icon(Icons.format_paint_rounded, color: TestColors.navy, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'OneDistrict painting vendor brings all required paint, primer, putty, rollers & masking materials. You do not need to buy materials. Site inspection & quote provided before work starts.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: TestColors.navy,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ] else if (isGrooming) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Icon(Icons.verified_user_rounded, color: Color(0xFF15803D), size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '100% At-Home Service by background-verified professionals with single-use hygienic tools and disinfected equipment.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF166534),
                           height: 1.35,
                           fontWeight: FontWeight.w600,
                         ),
@@ -349,8 +408,8 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   )),
             ],
 
-            // Material Procurement Options (for non-CCTV services)
-            if (!isCctv) ...[
+            // Material Procurement Options (for repair categories)
+            if (!isCctv && !isPainting && !isGrooming) ...[
               const Text(
                 'Material Procurement Preference',
                 style: TextStyle(
