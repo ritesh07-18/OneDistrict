@@ -6,8 +6,10 @@ import 'package:onedistrict/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/my_listings/screens/my_listings_screen.dart';
 import 'package:onedistrict/features/profile/screens/about_screen.dart';
+import 'package:onedistrict/features/profile/screens/booking_guidelines_screen.dart';
 import 'package:onedistrict/features/profile/screens/cancellation_refund_policy_screen.dart';
 import 'package:onedistrict/features/profile/screens/contact_us_screen.dart';
+import 'package:onedistrict/features/profile/screens/customer_chat_screen.dart';
 import 'package:onedistrict/features/profile/screens/delete_account_screen.dart';
 import 'package:onedistrict/features/profile/screens/help_support_screen.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
@@ -190,6 +192,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   _menuTile(
+                    Icons.chat_bubble_rounded,
+                    const Color(0xFF16A34A),
+                    'Chat with Live Support',
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CustomerChatScreen()),
+                    ),
+                  ),
+                  _menuTile(
                     Icons.list_alt,
                     const Color(0xFF2563EB),
                     lang.tr('my_listings'),
@@ -232,6 +243,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _infoTile(Icons.help_outline_rounded, Colors.purple, 'Help & Support FAQs', () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
+                        )),
+                        _infoTile(Icons.assignment_turned_in_outlined, Colors.teal, 'Service Booking Guidelines', () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const BookingGuidelinesScreen()),
                         )),
                         _infoTile(Icons.receipt_long_rounded, Colors.orange, 'Cancellation & Refund Policy', () => Navigator.push(
                           context,

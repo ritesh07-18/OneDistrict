@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/features/profile/screens/booking_guidelines_screen.dart';
 import 'package:onedistrict/features/profile/screens/cancellation_refund_policy_screen.dart';
 import 'package:onedistrict/features/profile/screens/contact_us_screen.dart';
+import 'package:onedistrict/features/profile/screens/customer_chat_screen.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
 
 class HelpSupportScreen extends StatelessWidget {
@@ -35,7 +37,64 @@ class HelpSupportScreen extends StatelessWidget {
                 const Text('How can we help you?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: TestColors.black)),
                 const SizedBox(height: 4),
                 const Text('Frequently Asked Questions & Service Booking Guidelines', style: TextStyle(fontSize: 12, color: TestColors.textMuted)),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerChatScreen()));
+                    },
+                    icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                    label: const Text('Chat with Live Support', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TestColors.navy,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Guidelines Quick Tile
+          GestureDetector(
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingGuidelinesScreen()));
+            },
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: TestColors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: TestColors.cardBorder),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: TestColors.navy.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.assignment_turned_in_rounded, color: TestColors.navy, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Service Booking Guidelines', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: TestColors.black)),
+                        Text('Learn how bookings, materials, inspections & payments work', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: TestColors.navy),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),

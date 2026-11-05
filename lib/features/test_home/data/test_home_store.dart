@@ -21,6 +21,7 @@ class TestHomeStore extends ChangeNotifier {
   final List<TestActivityLogEntry> _activityLogs = [];
   final List<TestCoupon> _coupons = [];
   final List<TestPriceHistoryEntry> _priceHistory = [];
+  final List<TestSupportChat> _supportChats = [];
   bool _isLoading = true;
 
   final List<CombinedServiceGroup> _combinedServiceGroups = const [
@@ -43,7 +44,7 @@ class TestHomeStore extends ChangeNotifier {
         CombinedServiceCardItem(
           id: 'card_carp',
           name: 'Carpenter',
-          imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&auto=format&fit=crop&q=80',
+          imageUrl: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=500&auto=format&fit=crop&q=80',
           targetCategory: 'Carpentry',
         ),
       ],
@@ -98,8 +99,14 @@ class TestHomeStore extends ChangeNotifier {
   List<TestActivityLogEntry> get activityLogs => List.unmodifiable(_activityLogs);
   List<TestCoupon> get coupons => List.unmodifiable(_coupons);
   List<TestPriceHistoryEntry> get priceHistory => List.unmodifiable(_priceHistory);
+  List<TestSupportChat> get supportChats => List.unmodifiable(_supportChats);
   List<CombinedServiceGroup> get combinedServiceGroups => List.unmodifiable(_combinedServiceGroups);
   bool get isLoading => _isLoading;
+
+  List<TestSupportMessage> get customerSupportMessages {
+    if (_supportChats.isEmpty) return const [];
+    return _supportChats.first.messages;
+  }
 
   int get cartItemCount => _cartItems.fold(0, (sum, item) => sum + item.quantity);
 
@@ -530,6 +537,100 @@ class TestHomeStore extends ChangeNotifier {
     final b = getBookingById(bookingId);
     if (b != null) {
       b.materials.add(item);
+      notifyListeners();
+    }
+  }
+
+  // --- Live Support Chat Operations ---
+
+  void sendCustomerSupportMessage({required String messageText, String? bookingId}) {
+    final user = _supabase.auth.currentUser;
+    final userName = user?.userMetadata?['name']?.toString() ?? 'Customer User';
+    final userPhone = user?.email ?? '+91 7398500509';
+
+    if (_supportChats.isEmpty) {
+      _supportChats.add(TestSupportChat(
+        id: 'CHAT-${DateTime.now().millisecondsSinceEpoch}',
+        userId: user?.id ?? 'usr_1',
+        userName: userName,
+        userPhone: userPhone,
+        bookingId: bookingId,
+        status: 'open',
+        lastMessage: messageText,
+        lastMessageTime: DateTime.now(),
+        unreadAdminCount: 1,
+        unreadUserCount: 0,
+        messages: [],
+      ));
+    }
+
+    final chat = _supportChats.first;
+    chat.lastMessage = messageText;
+    chat.lastMessageTime = DateTime.now();
+    chat.unreadAdminCount += 1;
+    if (bookingId != null) chat.bookingId = bookingId;
+
+    chat.messages.add(TestSupportMessage(
+      id: 'MSG-${DateTime.now().microsecondsSinceEpoch}',
+      chatId: chat.id,
+      senderType: 'customer',
+      senderId: user?.id ?? 'usr_1',
+      senderName: userName,
+      messageText: messageText,
+      isRead: false,
+      timestamp: DateTime.now(),
+    ));
+
+    notifyListeners();
+  }
+
+  void sendAdminSupportReply({
+    required String chatId,
+    required String replyText,
+    required String adminUser,
+  }) {
+    final idx = _supportChats.indexWhere((c) => c.id == chatId);
+    if (idx >= 0) {
+      final chat = _supportChats[idx];
+      chat.lastMessage = replyText;
+      chat.lastMessageTime = DateTime.now();
+      chat.unreadAdminCount = 0;
+      chat.unreadUserCount += 1;
+
+      chat.messages.add(TestSupportMessage(
+        id: 'MSG-${DateTime.now().microsecondsSinceEpoch}',
+        chatId: chatId,
+        senderType: 'admin',
+        senderId: 'admin_1',
+        senderName: adminUser,
+        messageText: replyText,
+        isRead: true,
+        timestamp: DateTime.now(),
+      ));
+
+      logActivity(
+        adminUser: adminUser,
+        action: 'Replied to Support Chat',
+        details: 'Sent reply to customer ${chat.userName}',
+        recordId: chatId,
+      );
+
+      notifyListeners();
+    }
+  }
+
+  void markChatReadByAdmin(String chatId) {
+    final idx = _supportChats.indexWhere((c) => c.id == chatId);
+    if (idx >= 0) {
+      _supportChats[idx].unreadAdminCount = 0;
+      notifyListeners();
+    }
+  }
+
+  void toggleChatStatus(String chatId, String newStatus) {
+    final idx = _supportChats.indexWhere((c) => c.id == chatId);
+    if (idx >= 0) {
+      _supportChats[idx].status = newStatus;
       notifyListeners();
     }
   }

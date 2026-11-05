@@ -6,6 +6,7 @@ import 'package:onedistrict/core/constants/app_constants.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_account_deletions_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_operations_queue_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_support_inbox_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_bookings_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_category_management_view.dart';
@@ -33,7 +34,7 @@ class AdminWebPortal extends StatefulWidget {
 
 class _AdminWebPortalState extends State<AdminWebPortal> {
   int _selected = 0;
-  static const int _sectionCount = 13;
+  static const int _sectionCount = 14;
   final List<Widget?> _pages = List<Widget?>.filled(_sectionCount, null);
   StreamSubscription<AuthState>? _authSub;
 
@@ -60,6 +61,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
   List<_AdminSection> get _sections => const [
         _AdminSection(title: 'Overview Dashboard', icon: Icons.grid_view_rounded, builder: TestAdminOverviewView.new),
         _AdminSection(title: 'User Analytics & Heatmaps', icon: Icons.insights_rounded, builder: AdminUserAnalyticsView.new),
+        _AdminSection(title: 'Support Live Chat', icon: Icons.chat_rounded, builder: AdminSupportInboxView.new),
         _AdminSection(title: 'All Bookings', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
         _AdminSection(title: 'Operational Queues', icon: Icons.alt_route_rounded, builder: AdminOperationsQueueView.new),
         _AdminSection(title: 'Account Deletions', icon: Icons.delete_forever_rounded, builder: AdminAccountDeletionsView.new),
@@ -129,7 +131,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
                                 Icon(Icons.search, size: 18, color: TestColors.textMuted),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Search across 13 active categories, jobs, deletion requests...',
+                                  'Search across 13 active categories, jobs, deletion requests, live support chats...',
                                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                                 ),
                               ],

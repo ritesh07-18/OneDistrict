@@ -126,17 +126,17 @@ class _TestProfessionalDashboardState
                     final quotation = TestQuotation(
                       quotationId: 'QT-${(6000 + (DateTime.now().millisecondsSinceEpoch % 3000))}',
                       bookingId: booking.id,
-                      serviceName: booking.serviceName,
+                      technicianName: 'Ramesh Kumar',
                       problemIdentified: problemCtrl.text,
-                      items: [
-                        TestQuotationItem(title: matTitleCtrl.text, cost: matCost, isMaterial: true),
-                        TestQuotationItem(title: 'Labor & Technical Testing', cost: labourCost, isMaterial: false),
-                      ],
-                      materialCost: matCost,
-                      labourCharges: labourCost,
+                      laborFee: labourCost,
+                      materialsCost: matCost,
                       additionalCharges: 49.0,
                       totalAmount: total,
                       expectedCompletionTime: '45 mins',
+                      items: [
+                        TestQuotationItem(name: matTitleCtrl.text, cost: matCost, isMaterial: true),
+                        TestQuotationItem(name: 'Labor & Technical Testing', cost: labourCost, isMaterial: false),
+                      ],
                       status: 'Pending Approval',
                     );
 

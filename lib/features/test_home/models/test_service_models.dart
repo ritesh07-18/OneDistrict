@@ -1,17 +1,5 @@
 import 'package:flutter/material.dart';
 
-class ServiceProcessStep {
-  final int stepNumber;
-  final String title;
-  final String description;
-
-  const ServiceProcessStep({
-    required this.stepNumber,
-    required this.title,
-    required this.description,
-  });
-}
-
 class TestCategoryItem {
   final String id;
   final String name;
@@ -19,8 +7,6 @@ class TestCategoryItem {
   final String description;
   final List<String> keywords;
   bool isEnabled;
-  bool isFeatured;
-  int sortOrder;
 
   TestCategoryItem({
     required this.id,
@@ -29,8 +15,6 @@ class TestCategoryItem {
     required this.description,
     this.keywords = const [],
     this.isEnabled = true,
-    this.isFeatured = true,
-    this.sortOrder = 0,
   });
 }
 
@@ -38,15 +22,13 @@ class TestSubcategoryItem {
   final String id;
   final String name;
   final String categoryName;
-  final IconData icon;
-  bool isEnabled;
+  final IconData? icon;
 
-  TestSubcategoryItem({
+  const TestSubcategoryItem({
     required this.id,
     required this.name,
     required this.categoryName,
-    required this.icon,
-    this.isEnabled = true,
+    this.icon,
   });
 }
 
@@ -136,7 +118,7 @@ class TestSubService {
     required this.description,
     required this.startingPrice,
     this.previousPrice,
-    this.unitLabel = 'per service',
+    this.unitLabel = 'per visit',
     this.pricingType = 'starting',
     this.whatsIncluded = const [],
     this.whatsExcluded = const [],
@@ -148,15 +130,39 @@ class TestSubService {
   });
 }
 
-class CartItem {
-  final TestSubService service;
-  int quantity;
-  Map<String, dynamic> answers;
+class ServiceProcessStep {
+  final int stepNumber;
+  final String title;
+  final String description;
 
-  CartItem({
-    required this.service,
-    this.quantity = 1,
-    this.answers = const {},
+  const ServiceProcessStep({
+    required this.stepNumber,
+    required this.title,
+    required this.description,
+  });
+}
+
+class TestTrustItem {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const TestTrustItem({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+}
+
+class ServiceTimeSlot {
+  final String id;
+  final String slotName; // '10:00 AM - 12:00 PM'
+  final bool isEnabled;
+
+  const ServiceTimeSlot({
+    required this.id,
+    required this.slotName,
+    this.isEnabled = true,
   });
 }
 
@@ -164,17 +170,15 @@ class TestBookingQuestion {
   final String id;
   final String categoryName;
   final String questionText;
-  final String questionType; // 'single_choice', 'multi_choice', 'number', 'text', 'photo'
+  final String questionType; // 'single_choice', 'multi_choice', 'text'
   final List<String> options;
-  final bool isRequired;
 
   const TestBookingQuestion({
     required this.id,
     required this.categoryName,
     required this.questionText,
     required this.questionType,
-    this.options = const [],
-    this.isRequired = true,
+    required this.options,
   });
 }
 
@@ -186,7 +190,6 @@ class TestProfessional {
   final String specialization;
   final double rating;
   final int completedJobs;
-  final bool isVerified;
   bool isAvailable;
   final String coverageArea;
 
@@ -198,19 +201,20 @@ class TestProfessional {
     required this.specialization,
     required this.rating,
     required this.completedJobs,
-    this.isVerified = true,
     this.isAvailable = true,
-    this.coverageArea = 'Central District & Civil Lines',
+    this.coverageArea = 'Balrampur & Nearby 15km',
   });
 }
 
 class TestQuotationItem {
-  final String title;
+  final String name;
   final double cost;
   final bool isMaterial;
 
+  String get title => name;
+
   const TestQuotationItem({
-    required this.title,
+    required this.name,
     required this.cost,
     this.isMaterial = false,
   });
@@ -219,29 +223,66 @@ class TestQuotationItem {
 class TestQuotation {
   final String quotationId;
   final String bookingId;
-  final String serviceName;
+  final String technicianName;
   final String problemIdentified;
-  final List<TestQuotationItem> items;
-  final double materialCost;
-  final double labourCharges;
+  final double laborFee;
+  final double materialsCost;
   final double additionalCharges;
   final double totalAmount;
   final String expectedCompletionTime;
+  final List<TestQuotationItem> items;
   String status; // 'Pending Approval', 'Approved', 'Rejected'
+
+  double get materialCost => materialsCost;
+  double get labourCharges => laborFee;
 
   TestQuotation({
     required this.quotationId,
     required this.bookingId,
-    required this.serviceName,
+    required this.technicianName,
     required this.problemIdentified,
-    required this.items,
-    required this.materialCost,
-    required this.labourCharges,
+    required this.laborFee,
+    required this.materialsCost,
     required this.additionalCharges,
     required this.totalAmount,
     required this.expectedCompletionTime,
+    this.items = const [],
     this.status = 'Pending Approval',
   });
+}
+
+class TestBookingMaterialItem {
+  final String id;
+  final String bookingId;
+  final String itemName;
+  final double estimatedCost;
+  final int quantity;
+  String status; // 'pending' | 'approved' | 'rejected'
+
+  TestBookingMaterialItem({
+    required this.id,
+    required this.bookingId,
+    required this.itemName,
+    required this.estimatedCost,
+    this.quantity = 1,
+    this.status = 'pending',
+  });
+}
+
+class TestServiceReview {
+  final String id;
+  final String bookingId;
+  final int rating;
+  final String? reviewText;
+  final DateTime createdAt;
+
+  TestServiceReview({
+    required this.id,
+    required this.bookingId,
+    required this.rating,
+    this.reviewText,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
 }
 
 class TestBookingItem {
@@ -290,130 +331,20 @@ class TestBookingItem {
     this.customerPhotos = const [],
     this.procurementChoice = 'electrician_provided',
     this.inspectionFee = 99.0,
-    this.paymentStatus = 'pending',
+    this.paymentStatus = 'verified',
     this.confirmedSlot,
-    this.materials = const [],
+    List<TestBookingMaterialItem>? materials,
     this.review,
-  });
+  }) : materials = materials ?? [];
 }
 
-class TestPriceHistoryEntry {
-  final String serviceId;
-  final String serviceName;
-  final double previousPrice;
-  final double newPrice;
-  final String changedBy;
-  final DateTime timestamp;
-  final String reason;
+class CartItem {
+  final TestSubService service;
+  int quantity;
 
-  const TestPriceHistoryEntry({
-    required this.serviceId,
-    required this.serviceName,
-    required this.previousPrice,
-    required this.newPrice,
-    required this.changedBy,
-    required this.timestamp,
-    required this.reason,
-  });
-}
-
-class TestActivityLogEntry {
-  final String id;
-  final String adminUser;
-  final String action;
-  final String details;
-  final DateTime timestamp;
-  final String? relatedRecordId;
-
-  const TestActivityLogEntry({
-    required this.id,
-    required this.adminUser,
-    required this.action,
-    required this.details,
-    required this.timestamp,
-    this.relatedRecordId,
-  });
-}
-
-class TestCoupon {
-  final String code;
-  final String title;
-  final double discountAmount;
-  final bool isPercentage;
-  final double minOrderValue;
-  final DateTime expiryDate;
-  bool isActive;
-
-  TestCoupon({
-    required this.code,
-    required this.title,
-    required this.discountAmount,
-    this.isPercentage = false,
-    this.minOrderValue = 299.0,
-    required this.expiryDate,
-    this.isActive = true,
-  });
-}
-
-class TestTrustItem {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  const TestTrustItem({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-}
-
-class ServiceTimeSlot {
-  final String id;
-  final String slotName;
-  final bool isEnabled;
-
-  const ServiceTimeSlot({
-    required this.id,
-    required this.slotName,
-    this.isEnabled = true,
-  });
-}
-
-class TestBookingMaterialItem {
-  final String id;
-  final String bookingId;
-  final String itemName;
-  final double estimatedCost;
-  final int quantity;
-  final String providerType; // 'customer' | 'electrician'
-  String status; // 'pending' | 'approved' | 'rejected'
-  final String? notes;
-
-  TestBookingMaterialItem({
-    required this.id,
-    required this.bookingId,
-    required this.itemName,
-    required this.estimatedCost,
+  CartItem({
+    required this.service,
     this.quantity = 1,
-    this.providerType = 'electrician',
-    this.status = 'pending',
-    this.notes,
-  });
-}
-
-class TestServiceReview {
-  final String id;
-  final String bookingId;
-  final int rating;
-  final String? reviewText;
-  final DateTime? createdAt;
-
-  const TestServiceReview({
-    required this.id,
-    required this.bookingId,
-    required this.rating,
-    this.reviewText,
-    this.createdAt,
   });
 }
 
@@ -442,5 +373,109 @@ class CombinedServiceGroup {
     required this.id,
     required this.title,
     required this.items,
+  });
+}
+
+class TestActivityLogEntry {
+  final String id;
+  final String adminUser;
+  final String action;
+  final String details;
+  final DateTime timestamp;
+  final String? relatedRecordId;
+
+  TestActivityLogEntry({
+    required this.id,
+    required this.adminUser,
+    required this.action,
+    required this.details,
+    required this.timestamp,
+    this.relatedRecordId,
+  });
+}
+
+class TestCoupon {
+  final String code;
+  final String title;
+  final double minOrderValue;
+  final double discountAmount;
+  final bool isActive;
+
+  const TestCoupon({
+    required this.code,
+    required this.title,
+    required this.minOrderValue,
+    required this.discountAmount,
+    this.isActive = true,
+  });
+}
+
+class TestPriceHistoryEntry {
+  final String serviceId;
+  final String serviceName;
+  final double previousPrice;
+  final double newPrice;
+  final String changedBy;
+  final DateTime timestamp;
+  final String reason;
+
+  TestPriceHistoryEntry({
+    required this.serviceId,
+    required this.serviceName,
+    required this.previousPrice,
+    required this.newPrice,
+    required this.changedBy,
+    required this.timestamp,
+    required this.reason,
+  });
+}
+
+class TestSupportMessage {
+  final String id;
+  final String chatId;
+  final String senderType; // 'customer' | 'admin'
+  final String senderId;
+  final String senderName;
+  final String messageText;
+  bool isRead;
+  final DateTime timestamp;
+
+  TestSupportMessage({
+    required this.id,
+    required this.chatId,
+    required this.senderType,
+    required this.senderId,
+    required this.senderName,
+    required this.messageText,
+    this.isRead = false,
+    DateTime? timestamp,
+  }) : timestamp = timestamp ?? DateTime.now();
+}
+
+class TestSupportChat {
+  final String id;
+  final String userId;
+  final String userName;
+  final String userPhone;
+  String? bookingId;
+  String status; // 'open' | 'resolved'
+  String lastMessage;
+  DateTime lastMessageTime;
+  int unreadAdminCount;
+  int unreadUserCount;
+  List<TestSupportMessage> messages;
+
+  TestSupportChat({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.userPhone,
+    this.bookingId,
+    this.status = 'open',
+    required this.lastMessage,
+    required this.lastMessageTime,
+    this.unreadAdminCount = 0,
+    this.unreadUserCount = 0,
+    required this.messages,
   });
 }
