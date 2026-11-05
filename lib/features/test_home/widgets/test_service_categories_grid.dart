@@ -17,6 +17,13 @@ class TestServiceCategoriesGrid extends StatelessWidget {
     this.showFullList = true,
   });
 
+  static final TestCategoryItem combinedTileItem = TestCategoryItem(
+    id: 'cat_combined_epc',
+    name: 'Electrician, Plumber & Carpenter',
+    illustrationUrl: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=500&auto=format&fit=crop&q=80',
+    description: 'Home repairs & installations in one place',
+  );
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -26,15 +33,42 @@ class TestServiceCategoriesGrid extends StatelessWidget {
         final enabledCategories = store.categories.where((c) => c.isEnabled).toList();
 
         // Filter out individual Electrician, Plumbing, & Carpentry from main grid
-        // to avoid duplicate display, as they are accessed via the Combined Tile above.
-        final gridCategories = enabledCategories.where((c) {
+        final otherCategories = enabledCategories.where((c) {
           final name = c.name.toLowerCase();
           return name != 'electrician' && name != 'plumbing' && name != 'carpentry';
         }).toList();
 
+        // Place Combined Tile alongside Women's Salon, Makeup, CCTV as requested
+        // Order: Women's Salon, Makeup, CCTV, Combined Tile, then remaining categories
+        final List<TestCategoryItem> gridItems = [];
+
+        final salonIdx = otherCategories.indexWhere((c) => c.name.toLowerCase().contains('salon'));
+        final makeupIdx = otherCategories.indexWhere((c) => c.name.toLowerCase().contains('makeup'));
+        final cctvIdx = otherCategories.indexWhere((c) => c.name.toLowerCase().contains('cctv'));
+
+        // Insert first batch
+        final topThree = <TestCategoryItem>[];
+        if (salonIdx >= 0) topThree.add(otherCategories[salonIdx]);
+        if (makeupIdx >= 0) topThree.add(otherCategories[makeupIdx]);
+        if (cctvIdx >= 0) topThree.add(otherCategories[cctvIdx]);
+
+        for (final item in topThree) {
+          gridItems.add(item);
+        }
+
+        // Insert Combined Tile
+        gridItems.add(combinedTileItem);
+
+        // Append remaining categories
+        for (final item in otherCategories) {
+          if (!gridItems.contains(item)) {
+            gridItems.add(item);
+          }
+        }
+
         final displayCategories = showFullList
-            ? gridCategories
-            : gridCategories.take(8).toList();
+            ? gridItems
+            : gridItems.take(8).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,86 +105,9 @@ class TestServiceCategoriesGrid extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
-            // Combined Tile: Electrician, Plumber & Carpenter
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GestureDetector(
-                onTap: () => CombinedServicesBottomSheet.show(context),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: TestColors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: TestColors.navy.withValues(alpha: 0.25), width: 1.5),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0C0B2463),
-                        blurRadius: 10,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: TestColors.navy,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.home_repair_service_rounded,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Electrician, Plumber & Carpenter',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w900,
-                                color: TestColors.black,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Home repairs & installations in one place',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: TestColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: TestColors.navy.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: TestColors.navy,
-                          size: 18,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 4-Column Grid for remaining categories
+            // 4-Column Grid for all service category tiles
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GridView.builder(
@@ -165,9 +122,13 @@ class TestServiceCategoriesGrid extends StatelessWidget {
                 ),
                 itemBuilder: (context, index) {
                   final cat = displayCategories[index];
+                  final isCombinedTile = cat.id == 'cat_combined_epc';
+
                   return GestureDetector(
                     onTap: () {
-                      if (onCategoryTap != null) {
+                      if (isCombinedTile) {
+                        CombinedServicesBottomSheet.show(context);
+                      } else if (onCategoryTap != null) {
                         onCategoryTap!(cat);
                       } else {
                         Navigator.push(
@@ -190,8 +151,10 @@ class TestServiceCategoriesGrid extends StatelessWidget {
                             color: TestColors.white,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: TestColors.cardBorder,
-                              width: 1,
+                              color: isCombinedTile
+                                  ? TestColors.navy.withValues(alpha: 0.3)
+                                  : TestColors.cardBorder,
+                              width: isCombinedTile ? 1.5 : 1.0,
                             ),
                             boxShadow: const [
                               BoxShadow(
@@ -203,15 +166,31 @@ class TestServiceCategoriesGrid extends StatelessWidget {
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(13),
-                            child: Image.network(
-                              cat.illustrationUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                color: TestColors.navy.withValues(alpha: 0.1),
-                                child: const Icon(Icons.home_repair_service_rounded,
-                                    color: TestColors.navy),
-                              ),
-                            ),
+                            child: isCombinedTile
+                                ? Container(
+                                    color: TestColors.navy,
+                                    child: const Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.home_repair_service_rounded,
+                                          color: Colors.white,
+                                          size: 26,
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : Image.network(
+                                    cat.illustrationUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      color: TestColors.navy.withValues(alpha: 0.1),
+                                      child: const Icon(
+                                        Icons.home_repair_service_rounded,
+                                        color: TestColors.navy,
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 8),
