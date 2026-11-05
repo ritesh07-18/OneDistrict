@@ -22,6 +22,73 @@ class TestHomeStore extends ChangeNotifier {
   final List<TestPriceHistoryEntry> _priceHistory = [];
   bool _isLoading = true;
 
+  final List<CombinedServiceGroup> _combinedServiceGroups = const [
+    CombinedServiceGroup(
+      id: 'grp_repairs',
+      title: 'Home repairs',
+      items: [
+        CombinedServiceCardItem(
+          id: 'card_elec',
+          name: 'Electrician',
+          imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Electrician',
+        ),
+        CombinedServiceCardItem(
+          id: 'card_plumb',
+          name: 'Plumber',
+          imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Plumbing',
+        ),
+        CombinedServiceCardItem(
+          id: 'card_carp',
+          name: 'Carpenter',
+          imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Carpentry',
+        ),
+      ],
+    ),
+    CombinedServiceGroup(
+      id: 'grp_installation',
+      title: 'Home installation',
+      items: [
+        CombinedServiceCardItem(
+          id: 'card_furn_ass',
+          name: 'Furniture Assembly',
+          imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Carpentry',
+          targetServiceId: 'carp_4',
+        ),
+        CombinedServiceCardItem(
+          id: 'card_inv_inst',
+          name: 'Inverter Installation',
+          imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Electrician',
+          targetServiceId: 'elec_6',
+        ),
+        CombinedServiceCardItem(
+          id: 'card_geyser',
+          name: 'Geyser Service & Repair',
+          imageUrl: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Plumbing',
+        ),
+        CombinedServiceCardItem(
+          id: 'card_ikea',
+          name: 'IKEA Furniture Assembly',
+          imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Carpentry',
+          targetServiceId: 'carp_4',
+        ),
+        CombinedServiceCardItem(
+          id: 'card_fan_inst',
+          name: 'Fan Installation',
+          imageUrl: 'https://images.unsplash.com/photo-1541123437800-1bb1317badc2?w=500&auto=format&fit=crop&q=80',
+          targetCategory: 'Electrician',
+          targetServiceId: 'elec_2',
+        ),
+      ],
+    ),
+  ];
+
   List<TestCategoryItem> get categories => List.unmodifiable(_categories);
   List<TestBookingItem> get bookings => List.unmodifiable(_bookings);
   List<TestProfessional> get professionals => List.unmodifiable(_professionals);
@@ -30,6 +97,7 @@ class TestHomeStore extends ChangeNotifier {
   List<TestActivityLogEntry> get activityLogs => List.unmodifiable(_activityLogs);
   List<TestCoupon> get coupons => List.unmodifiable(_coupons);
   List<TestPriceHistoryEntry> get priceHistory => List.unmodifiable(_priceHistory);
+  List<CombinedServiceGroup> get combinedServiceGroups => List.unmodifiable(_combinedServiceGroups);
   bool get isLoading => _isLoading;
 
   int get cartItemCount => _cartItems.fold(0, (sum, item) => sum + item.quantity);

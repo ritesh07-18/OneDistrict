@@ -416,3 +416,31 @@ class TestServiceReview {
     this.createdAt,
   });
 }
+
+class CombinedServiceCardItem {
+  final String id;
+  final String name;
+  final String imageUrl;
+  final String targetCategory;
+  final String? targetServiceId;
+
+  const CombinedServiceCardItem({
+    required this.id,
+    required this.name,
+    required this.imageUrl,
+    required this.targetCategory,
+    this.targetServiceId,
+  });
+}
+
+class CombinedServiceGroup {
+  final String id;
+  final String title;
+  final List<CombinedServiceCardItem> items;
+
+  const CombinedServiceGroup({
+    required this.id,
+    required this.title,
+    required this.items,
+  });
+}

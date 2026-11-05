@@ -3,6 +3,7 @@ import 'package:onedistrict/features/test_home/data/test_home_store.dart';
 import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/screens/test_category_detail_screen.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
+import 'package:onedistrict/features/test_home/widgets/combined_services_bottom_sheet.dart';
 
 class TestServiceCategoriesGrid extends StatelessWidget {
   final ValueChanged<TestCategoryItem>? onCategoryTap;
@@ -62,7 +63,84 @@ class TestServiceCategoriesGrid extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+
+            // Featured Combined Shortcut: Electrician, Plumber & Carpenter
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: GestureDetector(
+                onTap: () => CombinedServicesBottomSheet.show(context),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: TestColors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: TestColors.navy.withValues(alpha: 0.25), width: 1.5),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0C0B2463),
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: TestColors.navy,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.home_repair_service_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Electrician, Plumber & Carpenter',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w900,
+                                color: TestColors.black,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Home repairs & installations in one place',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: TestColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: TestColors.navy.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: TestColors.navy,
+                          size: 18,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
 
             // 4-Column Grid
             Padding(
