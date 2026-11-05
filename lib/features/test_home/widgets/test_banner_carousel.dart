@@ -54,7 +54,7 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 180,
+          height: 195,
           child: PageView.builder(
             controller: _pageController,
             onPageChanged: (index) {
@@ -102,14 +102,15 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
 
                       // Banner Content
                       Padding(
-                        padding: const EdgeInsets.all(20.0),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                                  horizontal: 10, vertical: 3),
                               decoration: BoxDecoration(
                                 color: TestColors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(20),
@@ -118,18 +119,18 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
                                 'OFFER OF THE DAY',
                                 style: TextStyle(
                                   color: TestColors.white,
-                                  fontSize: 10,
+                                  fontSize: 9.5,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.8,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text(
                               banner.title,
                               style: const TextStyle(
                                 color: TestColors.white,
-                                fontSize: 17,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w900,
                                 height: 1.2,
                               ),
@@ -141,13 +142,13 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
                               banner.subtitle,
                               style: const TextStyle(
                                 color: Color(0xFFE2E8F0),
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w400,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 10),
                             ElevatedButton(
                               onPressed: () {
                                 if (widget.onBannerTap != null) {
@@ -166,7 +167,8 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
                                 foregroundColor: TestColors.navy,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 8),
+                                    horizontal: 16, vertical: 6),
+                                minimumSize: const Size(0, 32),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
@@ -178,7 +180,7 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
                                     banner.ctaText,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 12,
+                                      fontSize: 11.5,
                                     ),
                                   ),
                                   const SizedBox(width: 4),

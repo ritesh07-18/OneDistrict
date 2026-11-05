@@ -121,7 +121,7 @@ class TestSubService {
   final String pricingType; // 'fixed', 'starting', 'per_unit', 'per_bhk', 'per_sqft'
   final List<String> whatsIncluded;
   final List<String> whatsExcluded;
-  final String duration;
+  String duration;
   final List<ServiceProcessStep> processSteps;
   final List<String> pleaseNote;
   final String? discountLabel;

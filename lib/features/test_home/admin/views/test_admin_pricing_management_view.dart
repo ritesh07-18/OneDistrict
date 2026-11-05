@@ -16,6 +16,7 @@ class _TestAdminPricingManagementViewState
     extends State<TestAdminPricingManagementView> {
   final _store = TestHomeStore.instance;
   String _selectedCategory = 'Electrician';
+  String _searchQuery = '';
 
   void _showEditPriceModal(BuildContext context, TestSubService sub) {
     final priceCtrl = TextEditingController(text: sub.startingPrice.toStringAsFixed(0));
@@ -75,12 +76,16 @@ class _TestAdminPricingManagementViewState
               final newPrice = double.tryParse(priceCtrl.text) ?? sub.startingPrice;
               final reason = reasonCtrl.text.trim();
 
+              setState(() {
+                sub.duration = durationCtrl.text.trim();
+              });
+
               _store.updateServicePrice(_selectedCategory, sub.id, newPrice, reason, adminUser: 'Founder Admin');
 
               Navigator.pop(dialogCtx);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Updated "${sub.name}" price to ₹${newPrice.toStringAsFixed(0)}!'),
+                  content: Text('Updated "${sub.name}" rate to ₹${newPrice.toStringAsFixed(0)}!'),
                   backgroundColor: TestColors.navy,
                 ),
               );
@@ -98,8 +103,14 @@ class _TestAdminPricingManagementViewState
     return AnimatedBuilder(
       animation: _store,
       builder: (context, _) {
-        final categories = _store.categories;
+        final categories = _store.categories.where((c) => c.isEnabled).toList();
         final subServices = TestServiceCatalog.getSubServices(_selectedCategory);
+        final filteredSubServices = subServices.where((sub) {
+          return _searchQuery.isEmpty ||
+              sub.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+              sub.pricingType.toLowerCase().contains(_searchQuery.toLowerCase());
+        }).toList();
+
         final history = _store.priceHistory;
 
         return ListView(
@@ -110,17 +121,37 @@ class _TestAdminPricingManagementViewState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Centralized Service Pricing & Price History Management',
+                  'Centralized Sub-Service Pricing Management',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Manage rates, durations, inspection fees, and audit logs across all 13 active service categories',
+                  'Manage rates, unit models, durations, inspection fees, and audit history across all individual sub-services',
                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                 ),
               ],
             ),
             const SizedBox(height: 20),
+
+            // Search & Category Bar
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: (val) => setState(() => _searchQuery = val),
+                    decoration: InputDecoration(
+                      hintText: 'Search individual sub-service or pricing type...',
+                      prefixIcon: const Icon(Icons.search, color: TestColors.navy),
+                      filled: true,
+                      fillColor: TestColors.white,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: TestColors.cardBorder)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
 
             // Category Filter Chips
             SizedBox(
@@ -173,15 +204,15 @@ class _TestAdminPricingManagementViewState
                   child: DataTable(
                     headingRowColor: WidgetStateProperty.all(TestColors.background),
                     columns: const [
-                      DataColumn(label: Text('Service Name', style: TextStyle(fontWeight: FontWeight.w800))),
+                      DataColumn(label: Text('Sub-Service Name', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Pricing Model', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Current Rate', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Previous Rate', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Duration', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Unit Label', style: TextStyle(fontWeight: FontWeight.w800))),
-                      DataColumn(label: Text('Edit Price', style: TextStyle(fontWeight: FontWeight.w800))),
+                      DataColumn(label: Text('Edit Rate', style: TextStyle(fontWeight: FontWeight.w800))),
                     ],
-                    rows: subServices.map((sub) {
+                    rows: filteredSubServices.map((sub) {
                       return DataRow(
                         cells: [
                           DataCell(Text(sub.name, style: const TextStyle(fontWeight: FontWeight.w800, color: TestColors.black))),

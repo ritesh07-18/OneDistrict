@@ -69,18 +69,23 @@ class TestHomeMockData {
   static final List<TestTrustItem> trustItems = [
     const TestTrustItem(
       title: 'Verified Professionals',
-      subtitle: 'Background checked & skilled experts',
+      subtitle: 'Professionals are checked before joining OneDistrict.',
       icon: Icons.verified_user_rounded,
     ),
     const TestTrustItem(
-      title: 'Transparent Pricing',
-      subtitle: 'No hidden charges or unapproved costs',
-      icon: Icons.receipt_long_rounded,
+      title: 'Quality Service',
+      subtitle: 'We focus on providing a good service experience.',
+      icon: Icons.thumb_up_rounded,
     ),
     const TestTrustItem(
-      title: 'Service Warranty',
-      subtitle: 'Covered by OneDistrict quality promise',
-      icon: Icons.shield_rounded,
+      title: 'Trusted Support',
+      subtitle: 'We are here to help if you face any issues.',
+      icon: Icons.support_agent_rounded,
+    ),
+    const TestTrustItem(
+      title: 'Transparent Rates',
+      subtitle: 'Clear rates with no hidden charges.',
+      icon: Icons.receipt_long_rounded,
     ),
   ];
 

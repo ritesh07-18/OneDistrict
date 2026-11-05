@@ -82,46 +82,46 @@ class _TestHomeHeaderState extends State<TestHomeHeader>
         top: MediaQuery.of(context).padding.top + 12,
         left: 20,
         right: 20,
-        bottom: 24,
+        bottom: 20,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top row: Brand & Actions
+          // Top Row: Location Selector & Profile Icon
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                child: GestureDetector(
+                  onTap: () => _openLocationSelector(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.home_repair_service_rounded,
-                            color: Colors.white,
-                            size: 18,
+                        const Icon(Icons.location_on_rounded, color: Colors.white, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            locationLabel,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        const Text('OneDistrict', style: TestTypography.headerLogo),
+                        const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 20),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Har Samasya Ka Ek Samadhan',
-                      style: TestTypography.headerTagline,
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              const Spacer(),
-              // Profile Icon
+              const SizedBox(width: 12),
               GestureDetector(
                 onTap: widget.onProfileTap,
                 child: Container(
@@ -144,48 +144,14 @@ class _TestHomeHeaderState extends State<TestHomeHeader>
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Location Selector Bar
-          GestureDetector(
-            onTap: () => _openLocationSelector(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on_rounded,
-                      color: Colors.white, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      locationLabel,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white, size: 20),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // White Search Bar with dynamic rotating placeholder
+          // White Search Bar
           GestureDetector(
             onTap: () => _openSearchModal(context),
             child: Container(
               width: double.infinity,
-              height: 48,
+              height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 color: TestColors.white,
@@ -200,14 +166,12 @@ class _TestHomeHeaderState extends State<TestHomeHeader>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search_rounded,
-                      color: TestColors.navy, size: 22),
+                  const Icon(Icons.search_rounded, color: TestColors.navy, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 400),
-                      transitionBuilder:
-                          (Widget child, Animation<double> animation) {
+                      transitionBuilder: (Widget child, Animation<double> animation) {
                         return FadeTransition(
                           opacity: animation,
                           child: SlideTransition(
@@ -224,7 +188,7 @@ class _TestHomeHeaderState extends State<TestHomeHeader>
                         key: ValueKey<int>(_placeholderIndex),
                         style: const TextStyle(
                           color: TestColors.textMuted,
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,

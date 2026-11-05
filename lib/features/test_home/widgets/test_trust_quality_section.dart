@@ -33,84 +33,77 @@ class TestTrustQualitySection extends StatelessWidget {
                     color: TestColors.navy, size: 20),
               ),
               const SizedBox(width: 12),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'OneDistrict Trust & Quality',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: TestColors.black,
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'OneDistrict Trust & Quality',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: TestColors.black,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Safe, guaranteed & professional doorstep home services',
-                    style: TextStyle(fontSize: 11, color: TestColors.textMuted),
-                  ),
-                ],
+                    Text(
+                      'Safe, guaranteed & professional doorstep home services',
+                      style: TextStyle(fontSize: 11, color: TestColors.textMuted),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           const Divider(height: 1, color: TestColors.divider),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: trustItems.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 12,
-              childAspectRatio: 2.3,
-            ),
-            itemBuilder: (context, index) {
-              final item = trustItems[index];
-              return Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: TestColors.navy,
-                      borderRadius: BorderRadius.circular(10),
+
+          // Flexible Column Layout to prevent height overflow
+          Column(
+            children: trustItems.map((item) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: TestColors.navy,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(item.icon, color: Colors.white, size: 18),
                     ),
-                    child: Icon(item.icon, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          item.title,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: TestColors.black,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: TestColors.black,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.subtitle,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: TestColors.textMuted,
-                            height: 1.15,
+                          const SizedBox(height: 2),
+                          Text(
+                            item.subtitle,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: TestColors.textMuted,
+                              height: 1.25,
+                            ),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               );
-            },
+            }).toList(),
           ),
         ],
       ),
