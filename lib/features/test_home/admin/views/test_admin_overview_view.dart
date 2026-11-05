@@ -16,9 +16,19 @@ class TestAdminOverviewView extends StatelessWidget {
         final activePartners = store.professionals.where((p) => p.isAvailable).length;
 
         double totalRevenue = 0.0;
+        final Map<String, double> categoryRevenueMap = {};
+
         for (final b in bookings) {
           totalRevenue += b.price;
+          categoryRevenueMap[b.categoryName] =
+              (categoryRevenueMap[b.categoryName] ?? 0.0) + b.price;
         }
+
+        final categoryEntries = categoryRevenueMap.entries.toList();
+
+        final totalRequests = bookings.length;
+        final quotesCount = bookings.where((b) => b.quotation != null || b.status == 'quotation_submitted').length;
+        final completedCount = bookings.where((b) => b.status == 'completed' || b.status == 'Closed').length;
 
         return ListView(
           padding: const EdgeInsets.all(24),
@@ -35,7 +45,7 @@ class TestAdminOverviewView extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Live metrics for OneDistrict test home services business in Balrampur / Central District',
+                      'Live metrics for OneDistrict home services platform',
                       style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                     ),
                   ],
@@ -52,7 +62,7 @@ class TestAdminOverviewView extends StatelessWidget {
                       CircleAvatar(radius: 4, backgroundColor: Colors.green),
                       SizedBox(width: 8),
                       Text(
-                        'Live Test Environment',
+                        'Live Production Database',
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: TestColors.navy),
                       ),
                     ],
@@ -73,12 +83,12 @@ class TestAdminOverviewView extends StatelessWidget {
                 childAspectRatio: 1.6,
               ),
               children: [
-                _kpiCard('Total Bookings', '${bookings.length}', Icons.receipt_long_rounded),
+                _kpiCard('Total Paid Bookings', '$totalRequests', Icons.receipt_long_rounded),
                 _kpiCard('Total Revenue', '₹${totalRevenue.toStringAsFixed(0)}', Icons.payments_rounded),
-                _kpiCard('Active Categories', '$activeCategories / 16', Icons.category_rounded),
-                _kpiCard('Active Partners', '$activePartners / 3', Icons.badge_rounded),
-                _kpiCard('In-Progress Jobs', '${bookings.where((b) => b.status == 'Service In Progress').length}', Icons.sync_rounded),
-                _kpiCard('Pending Quotations', '${bookings.where((b) => b.status == 'Quotation Pending').length}', Icons.request_quote_rounded),
+                _kpiCard('Active Categories', '$activeCategories / 13', Icons.category_rounded),
+                _kpiCard('Verified Partners', '$activePartners / ${store.professionals.length}', Icons.badge_rounded),
+                _kpiCard('In-Progress Jobs', '${bookings.where((b) => b.status == 'in_progress' || b.status == 'Service In Progress').length}', Icons.sync_rounded),
+                _kpiCard('Technician Quotes', '$quotesCount', Icons.request_quote_rounded),
               ],
             ),
             const SizedBox(height: 28),
@@ -106,10 +116,21 @@ class TestAdminOverviewView extends StatelessWidget {
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black),
                         ),
                         const SizedBox(height: 16),
-                        _progressRow('AC & Appliance Repair', 0.45, '₹4,800'),
-                        _progressRow('Electrician Services', 0.28, '₹2,950'),
-                        _progressRow('Home Cleaning & Pest', 0.18, '₹1,999'),
-                        _progressRow('Salon & Beauty at Home', 0.09, '₹998'),
+                        if (categoryEntries.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24),
+                            child: Center(
+                              child: Text(
+                                'No paid booking revenue recorded yet in database.',
+                                style: TextStyle(fontSize: 12, color: TestColors.textMuted),
+                              ),
+                            ),
+                          )
+                        else
+                          ...categoryEntries.map((e) {
+                            final pct = totalRevenue > 0 ? (e.value / totalRevenue) : 0.0;
+                            return _progressRow(e.key, pct, '₹${e.value.toStringAsFixed(0)}');
+                          }),
                       ],
                     ),
                   ),
@@ -135,10 +156,10 @@ class TestAdminOverviewView extends StatelessWidget {
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black),
                         ),
                         const SizedBox(height: 16),
-                        _funnelStep('1. Category Browse', '100% (240 views)'),
-                        _funnelStep('2. Diagnostic / Service Select', '62% (148 requests)'),
-                        _funnelStep('3. Inspection & Quotation', '41% (98 quotes)'),
-                        _funnelStep('4. Work Completed & Paid', '35% (84 completed)'),
+                        _funnelStep('1. Customer Booking Requests', '$totalRequests Bookings'),
+                        _funnelStep('2. Technician Inspections/Quotes', '$quotesCount Submitted'),
+                        _funnelStep('3. Work In Progress', '${bookings.where((b) => b.status == "in_progress").length} Active'),
+                        _funnelStep('4. Work Completed & Closed', '$completedCount Jobs'),
                       ],
                     ),
                   ),
@@ -164,36 +185,47 @@ class TestAdminOverviewView extends StatelessWidget {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black),
                   ),
                   const SizedBox(height: 14),
-                  Table(
-                    border: TableBorder.all(color: TestColors.divider, width: 1),
-                    columnWidths: const {
-                      0: FixedColumnWidth(100),
-                      1: FixedColumnWidth(140),
-                      2: FixedColumnWidth(180),
-                      3: FlexColumnWidth(),
-                    },
-                    children: [
-                      TableRow(
-                        decoration: const BoxDecoration(color: TestColors.background),
-                        children: [
-                          _tableHeader('Log ID'),
-                          _tableHeader('Admin User'),
-                          _tableHeader('Action'),
-                          _tableHeader('Details'),
-                        ],
+                  if (store.activityLogs.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: Text(
+                          'No audit log entries recorded yet.',
+                          style: TextStyle(fontSize: 12, color: TestColors.textMuted),
+                        ),
                       ),
-                      ...store.activityLogs.take(5).map(
-                            (log) => TableRow(
-                              children: [
-                                _tableCell(log.id),
-                                _tableCell(log.adminUser),
-                                _tableCell(log.action),
-                                _tableCell(log.details),
-                              ],
+                    )
+                  else
+                    Table(
+                      border: TableBorder.all(color: TestColors.divider, width: 1),
+                      columnWidths: const {
+                        0: FixedColumnWidth(100),
+                        1: FixedColumnWidth(140),
+                        2: FixedColumnWidth(180),
+                        3: FlexColumnWidth(),
+                      },
+                      children: [
+                        TableRow(
+                          decoration: const BoxDecoration(color: TestColors.background),
+                          children: [
+                            _tableHeader('Log ID'),
+                            _tableHeader('Admin User'),
+                            _tableHeader('Action'),
+                            _tableHeader('Details'),
+                          ],
+                        ),
+                        ...store.activityLogs.take(5).map(
+                              (log) => TableRow(
+                                children: [
+                                  _tableCell(log.id),
+                                  _tableCell(log.adminUser),
+                                  _tableCell(log.action),
+                                  _tableCell(log.details),
+                                ],
+                              ),
                             ),
-                          ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -219,7 +251,7 @@ class TestAdminOverviewView extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: TestColors.textMuted)),
+              Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TestColors.textMuted)),
               Icon(icon, color: TestColors.navy, size: 20),
             ],
           ),
@@ -245,7 +277,7 @@ class TestAdminOverviewView extends StatelessWidget {
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: pct, backgroundColor: TestColors.divider, color: TestColors.navy, minHeight: 6),
+            child: LinearProgressIndicator(value: pct.clamp(0.0, 1.0), backgroundColor: TestColors.divider, color: TestColors.navy, minHeight: 6),
           ),
         ],
       ),

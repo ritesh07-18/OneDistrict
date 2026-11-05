@@ -18,28 +18,31 @@ class TestAdminProfessionalsView extends StatelessWidget {
           children: [
             const Text('Verified Partner Database & Skill Approvals', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
             const SizedBox(height: 16),
-            ...partners.map((pro) => Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder), boxShadow: TestDecorations.cardShadow),
-                  child: Row(
-                    children: [
-                      CircleAvatar(radius: 28, backgroundImage: NetworkImage(pro.avatarUrl)),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(pro.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                            Text('${pro.specialization} • ${pro.coverageArea}', style: const TextStyle(fontSize: 12, color: TestColors.textMuted)),
-                            Text('★ ${pro.rating} Rating • ${pro.completedJobs} Jobs Completed', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: TestColors.navy)),
-                          ],
+            if (partners.isEmpty)
+              const Text('No professionals registered in database.', style: TextStyle(fontSize: 13, color: TestColors.textMuted))
+            else
+              ...partners.map((pro) => Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder), boxShadow: TestDecorations.cardShadow),
+                    child: Row(
+                      children: [
+                        CircleAvatar(radius: 28, backgroundImage: NetworkImage(pro.avatarUrl.isNotEmpty ? pro.avatarUrl : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200')),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(pro.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                              Text('${pro.specialization} • ${pro.coverageArea}', style: const TextStyle(fontSize: 12, color: TestColors.textMuted)),
+                              Text('★ ${pro.rating} Rating • ${pro.completedJobs} Jobs Completed', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: TestColors.navy)),
+                            ],
+                          ),
                         ),
-                      ),
-                      Switch(value: pro.isAvailable, activeThumbColor: TestColors.navy, onChanged: (_) {}),
-                    ],
-                  ),
-                )),
+                        Switch(value: pro.isAvailable, activeThumbColor: TestColors.navy, onChanged: (_) {}),
+                      ],
+                    ),
+                  )),
           ],
         );
       },
@@ -82,10 +85,12 @@ class TestAdminAssignmentsView extends StatelessWidget {
                         ),
                         ElevatedButton(
                           onPressed: () {
-                            TestHomeStore.instance.assignProfessional(b.id, TestHomeStore.instance.professionals.first);
+                            if (TestHomeStore.instance.professionals.isNotEmpty) {
+                              TestHomeStore.instance.assignProfessional(b.id, TestHomeStore.instance.professionals.first);
+                            }
                           },
                           style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy, foregroundColor: Colors.white),
-                          child: const Text('Auto-Assign Ramesh Kumar'),
+                          child: const Text('Assign Partner'),
                         ),
                       ],
                     ),
@@ -112,26 +117,34 @@ class TestAdminQuotationsView extends StatelessWidget {
           children: [
             const Text('Technician Quotations & Customer Approval Review', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
             const SizedBox(height: 16),
-            ...quotations.map((q) => Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Quotation #${q.quotationId} (Booking: ${q.bookingId})', style: const TextStyle(fontWeight: FontWeight.w900, color: TestColors.navy)),
-                          Text(q.status, style: const TextStyle(fontWeight: FontWeight.w800, color: TestColors.black)),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Problem: ${q.problemIdentified}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                      Text('Total Amount: ₹${q.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: TestColors.navy)),
-                    ],
-                  ),
-                )),
+            if (quotations.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: Text('No technician quotations submitted yet.', style: TextStyle(fontSize: 13, color: TestColors.textMuted)),
+                ),
+              )
+            else
+              ...quotations.map((q) => Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Quotation #${q.quotationId} (Booking: ${q.bookingId})', style: const TextStyle(fontWeight: FontWeight.w900, color: TestColors.navy)),
+                            Text(q.status, style: const TextStyle(fontWeight: FontWeight.w800, color: TestColors.black)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text('Problem: ${q.problemIdentified}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        Text('Total Amount: ₹${q.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: TestColors.navy)),
+                      ],
+                    ),
+                  )),
           ],
         );
       },
@@ -145,22 +158,28 @@ class TestAdminCustomersView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text('Registered Customers Database', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
-          child: const ListTile(
-            leading: CircleAvatar(backgroundColor: TestColors.navy, child: Text('U', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-            title: Text('OneDistrict Customer', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('+91 98765 43210 • Civil Lines, Balrampur'),
-            trailing: Text('3 Bookings', style: TextStyle(fontWeight: FontWeight.w800, color: TestColors.navy)),
-          ),
-        ),
-      ],
+    return AnimatedBuilder(
+      animation: TestHomeStore.instance,
+      builder: (context, _) {
+        final bookingsCount = TestHomeStore.instance.bookings.length;
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Text('Registered Customers Database', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
+              child: ListTile(
+                leading: const CircleAvatar(backgroundColor: TestColors.navy, child: Text('U', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                title: const Text('OneDistrict Customer', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('+91 98765 43210 • Civil Lines, Balrampur'),
+                trailing: Text('$bookingsCount Bookings', style: const TextStyle(fontWeight: FontWeight.w800, color: TestColors.navy)),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -235,17 +254,20 @@ class TestAdminCouponsView extends StatelessWidget {
           children: [
             const Text('Promotional Offers & Discount Coupons', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
             const SizedBox(height: 16),
-            ...coupons.map((c) => Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
-                  child: ListTile(
-                    leading: const Icon(Icons.confirmation_number_rounded, color: TestColors.navy, size: 28),
-                    title: Text('${c.code} • ${c.title}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                    subtitle: Text('Min Order: ₹${c.minOrderValue.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: TestColors.textMuted)),
-                    trailing: Switch(value: c.isActive, activeThumbColor: TestColors.navy, onChanged: (_) {}),
-                  ),
-                )),
+            if (coupons.isEmpty)
+              const Text('No active discount coupons configured.', style: TextStyle(fontSize: 13, color: TestColors.textMuted))
+            else
+              ...coupons.map((c) => Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
+                    child: ListTile(
+                      leading: const Icon(Icons.confirmation_number_rounded, color: TestColors.navy, size: 28),
+                      title: Text('${c.code} • ${c.title}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                      subtitle: Text('Min Order: ₹${c.minOrderValue.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                      trailing: Switch(value: c.isActive, activeThumbColor: TestColors.navy, onChanged: (_) {}),
+                    ),
+                  )),
           ],
         );
       },
@@ -259,21 +281,36 @@ class TestAdminPaymentsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text('Payments Ledger & Server Verification', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
-          child: const ListTile(
-            leading: Icon(Icons.payment_rounded, color: TestColors.navy),
-            title: Text('TXN-90812 • ₹1,249 Confirmed Advance', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('Payment Gateway: Razorpay Test Mode • Verified Server-Side'),
-          ),
-        ),
-      ],
+    return AnimatedBuilder(
+      animation: TestHomeStore.instance,
+      builder: (context, _) {
+        final verifiedBookings = TestHomeStore.instance.bookings.where((b) => b.paymentStatus == 'verified').toList();
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Text('Payments Ledger & Server Verification', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
+            const SizedBox(height: 16),
+            if (verifiedBookings.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: Text('No verified payment transactions found in ledger.', style: TextStyle(fontSize: 13, color: TestColors.textMuted)),
+                ),
+              )
+            else
+              ...verifiedBookings.map((b) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
+                    child: ListTile(
+                      leading: const Icon(Icons.payment_rounded, color: TestColors.navy),
+                      title: Text('Booking #${b.id} • ₹${b.price.toStringAsFixed(0)} Confirmed', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${b.serviceName} • Payment Gateway: Razorpay / Verified Server-Side'),
+                    ),
+                  )),
+          ],
+        );
+      },
     );
   }
 }
@@ -284,20 +321,36 @@ class TestAdminReviewsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text('Customer Feedback & Review Moderation', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
-          child: const ListTile(
-            title: Text('★ 5.0 - "Excellent AC Foam Jet Servicing! On time and clean."', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            subtitle: Text('By Verified Customer on AC & Appliance Repair'),
-          ),
-        ),
-      ],
+    return AnimatedBuilder(
+      animation: TestHomeStore.instance,
+      builder: (context, _) {
+        final reviewedBookings = TestHomeStore.instance.bookings.where((b) => b.review != null).toList();
+
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Text('Customer Feedback & Review Moderation', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
+            const SizedBox(height: 16),
+            if (reviewedBookings.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: Text('No customer reviews or ratings submitted yet.', style: TextStyle(fontSize: 13, color: TestColors.textMuted)),
+                ),
+              )
+            else
+              ...reviewedBookings.map((b) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: TestColors.cardBorder)),
+                    child: ListTile(
+                      title: Text('★ ${b.review!.rating}.0 - "${b.review!.reviewText ?? "Great service!"}"', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      subtitle: Text('By Verified Customer on ${b.serviceName} (${b.categoryName})'),
+                    ),
+                  )),
+          ],
+        );
+      },
     );
   }
 }
@@ -403,15 +456,23 @@ class TestAdminActivityLogsView extends StatelessWidget {
           children: [
             const Text('System Activity Logs & Audit Trail', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black)),
             const SizedBox(height: 16),
-            ...logs.map((log) => Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: TestColors.cardBorder)),
-                  child: ListTile(
-                    title: Text('${log.id} • ${log.action}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                    subtitle: Text('${log.details}\nBy: ${log.adminUser}', style: const TextStyle(fontSize: 11, color: TestColors.textMuted)),
-                  ),
-                )),
+            if (logs.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: Text('No system activity logs recorded yet.', style: TextStyle(fontSize: 13, color: TestColors.textMuted)),
+                ),
+              )
+            else
+              ...logs.map((log) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: TestColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: TestColors.cardBorder)),
+                    child: ListTile(
+                      title: Text('${log.id} • ${log.action}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                      subtitle: Text('${log.details}\nBy: ${log.adminUser}', style: const TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                    ),
+                  )),
           ],
         );
       },

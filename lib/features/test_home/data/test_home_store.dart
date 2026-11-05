@@ -242,15 +242,8 @@ class TestHomeStore extends ChangeNotifier {
           ) : null,
         );
       }).toList();
-
-      if (_bookings.isEmpty) {
-        _bookings.addAll(TestHomeMockData.initialBookings);
-      }
     } catch (e) {
       debugPrint('Error fetching bookings: $e');
-      if (_bookings.isEmpty) {
-        _bookings.addAll(TestHomeMockData.initialBookings);
-      }
     }
   }
 
