@@ -24,9 +24,17 @@ class TestServiceCategoriesGrid extends StatelessWidget {
       builder: (context, _) {
         final store = TestHomeStore.instance;
         final enabledCategories = store.categories.where((c) => c.isEnabled).toList();
+
+        // Filter out individual Electrician, Plumbing, & Carpentry from main grid
+        // to avoid duplicate display, as they are accessed via the Combined Tile above.
+        final gridCategories = enabledCategories.where((c) {
+          final name = c.name.toLowerCase();
+          return name != 'electrician' && name != 'plumbing' && name != 'carpentry';
+        }).toList();
+
         final displayCategories = showFullList
-            ? enabledCategories
-            : enabledCategories.take(8).toList();
+            ? gridCategories
+            : gridCategories.take(8).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +73,7 @@ class TestServiceCategoriesGrid extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Featured Combined Shortcut: Electrician, Plumber & Carpenter
+            // Combined Tile: Electrician, Plumber & Carpenter
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GestureDetector(
@@ -142,7 +150,7 @@ class TestServiceCategoriesGrid extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // 4-Column Grid
+            // 4-Column Grid for remaining categories
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GridView.builder(
