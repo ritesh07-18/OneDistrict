@@ -1,0 +1,123 @@
+{
+  "app": "OneDistrict Super App",
+  "version": "1.0.8",
+  "auditDate": "2026-11-05",
+  "branding": {
+    "primaryColor": "#0B2463",
+    "secondaryColor": "#FFFFFF",
+    "visualStyle": "Professional Commercial Photography / Clean Material Design Icons",
+    "backgroundLighting": "Light Neutral / Studio Natural"
+  },
+  "assetCategories": [
+    {
+      "categoryName": "Electrician",
+      "categoryAsset": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Switch & Socket Replacement", "asset": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80", "status": "Verified"},
+        {"serviceName": "Ceiling Fan Installation", "asset": "https://images.unsplash.com/photo-1541123437800-1bb1317badc2?w=500&auto=format&fit=crop&q=80", "status": "Verified"},
+        {"serviceName": "LED Light & Chandelier Fitting", "asset": "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Plumbing",
+      "categoryAsset": "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Tap Repair & Replacement", "asset": "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=500&auto=format&fit=crop&q=80", "status": "Verified"},
+        {"serviceName": "Pipe Leakage Repair", "asset": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Carpentry",
+      "categoryAsset": "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Door Repair & Installation", "asset": "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=500&auto=format&fit=crop&q=80", "status": "Verified"},
+        {"serviceName": "Furniture Repair", "asset": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "RO / Water Purifier Service",
+      "categoryAsset": "https://images.unsplash.com/photo-1548839140-29a749e1cf4e?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "RO Servicing", "asset": "https://images.unsplash.com/photo-1548839140-29a749e1cf4e?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Women's Salon & Beauty",
+      "categoryAsset": "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Fruit / Gold Glow Facial", "asset": "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Makeup Services",
+      "categoryAsset": "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Bridal Makeup", "asset": "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "CCTV / Security Installation",
+      "categoryAsset": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "New CCTV Installation", "asset": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "AC & Appliance Repair",
+      "categoryAsset": "https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "AC Servicing", "asset": "https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=500&auto=format&fit=crop&q=80", "status": "Verified"},
+        {"serviceName": "Washing Machine Repair", "asset": "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=500&auto=format&fit=crop&q=80", "status": "Verified"},
+        {"serviceName": "Refrigerator Repair", "asset": "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Home Cleaning",
+      "categoryAsset": "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Full Home Deep Cleaning", "asset": "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Home Painting",
+      "categoryAsset": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Full Home Painting", "asset": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Home Improvement",
+      "categoryAsset": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "TV Installation & Wall Mounting", "asset": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Men's Grooming",
+      "categoryAsset": "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Precision Haircut", "asset": "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    },
+    {
+      "categoryName": "Massage & Spa",
+      "categoryAsset": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=500&auto=format&fit=crop&q=80",
+      "licenseStatus": "Verified Commercial (Unsplash)",
+      "services": [
+        {"serviceName": "Full Body Relaxation Massage", "asset": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=500&auto=format&fit=crop&q=80", "status": "Verified"}
+      ]
+    }
+  ]
+}
