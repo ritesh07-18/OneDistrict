@@ -6,6 +6,7 @@ import 'package:onedistrict/features/test_home/data/test_home_store.dart';
 import 'package:onedistrict/features/test_home/data/test_service_catalog.dart';
 import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
+import 'package:onedistrict/features/test_home/widgets/bridal_booking_sheet.dart';
 
 class TestDynamicBookingScreen extends StatefulWidget {
   final TestSubService subService;
@@ -26,11 +27,20 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
   @override
   void initState() {
     super.initState();
+
     final questions = TestServiceCatalog.getQuestions(widget.subService.categoryName);
     for (final q in questions) {
       if (q.options.isNotEmpty) {
         _answers[q.id] = q.options.first;
       }
+    }
+
+    if (widget.subService.id == 'mu_1' || widget.subService.name.toLowerCase().contains('bridal')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          BridalBookingSheet.show(context, widget.subService);
+        }
+      });
     }
   }
 
@@ -133,6 +143,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
     final grandTotal = subtotal + taxes;
 
     final timeSlots = TestHomeStore.instance.timeSlots;
+    final isCctv = widget.subService.categoryName.toLowerCase().contains('cctv');
 
     return Scaffold(
       backgroundColor: TestColors.background,
@@ -211,34 +222,65 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Mandatory Labour vs Material Charges Notice
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFFCD34D)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Icon(Icons.info_outline_rounded, color: Color(0xFFD97706), size: 20),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Labour charges and material charges are separate. The final material cost depends on the components required. Any additional materials or charges will be communicated to you and require your approval before purchase or installation.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF92400E),
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
+            // CCTV Vendor Material Responsibility Disclaimer Notice
+            if (isCctv) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Icon(Icons.verified_user_rounded, color: TestColors.navy, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'OneDistrict CCTV vendor brings all required equipment & materials (Cameras, DVR/NVR, Cables, Connectors, Power Supply). You do not need to buy or source materials.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: TestColors.navy,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 16),
+            ] else ...[
+              // Mandatory Labour vs Material Charges Notice
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFCD34D)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Icon(Icons.info_outline_rounded, color: Color(0xFFD97706), size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Labour charges and material charges are separate. The final material cost depends on the components required. Any additional materials or charges will be communicated to you and require your approval before purchase or installation.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF92400E),
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
 
             // Dynamic Questions
             if (questions.isNotEmpty) ...[
@@ -307,52 +349,54 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   )),
             ],
 
-            // Material Procurement Options
-            const Text(
-              'Material Procurement Preference',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: TestColors.black,
+            // Material Procurement Options (for non-CCTV services)
+            if (!isCctv) ...[
+              const Text(
+                'Material Procurement Preference',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: TestColors.black,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: TestColors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: TestColors.cardBorder),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: TestColors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: TestColors.cardBorder),
+                ),
+                child: Column(
+                  children: [
+                    RadioListTile<String>(
+                      title: const Text('Partner / OneDistrict should arrange materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      subtitle: const Text('The partner will inspect and submit an itemized estimate for your approval before buying.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                      value: 'electrician_provided',
+                      groupValue: _procurementChoice,
+                      activeColor: TestColors.navy,
+                      contentPadding: EdgeInsets.zero,
+                      onChanged: (val) {
+                        if (val != null) setState(() => _procurementChoice = val);
+                      },
+                    ),
+                    const Divider(height: 1),
+                    RadioListTile<String>(
+                      title: const Text('I will provide the required materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      subtitle: const Text('You will supply spare parts or fittings. Partner will only charge for labour.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                      value: 'customer_provided',
+                      groupValue: _procurementChoice,
+                      activeColor: TestColors.navy,
+                      contentPadding: EdgeInsets.zero,
+                      onChanged: (val) {
+                        if (val != null) setState(() => _procurementChoice = val);
+                      },
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  RadioListTile<String>(
-                    title: const Text('Partner / OneDistrict should arrange materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('The partner will inspect and submit an itemized estimate for your approval before buying.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
-                    value: 'electrician_provided',
-                    groupValue: _procurementChoice,
-                    activeColor: TestColors.navy,
-                    contentPadding: EdgeInsets.zero,
-                    onChanged: (val) {
-                      if (val != null) setState(() => _procurementChoice = val);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  RadioListTile<String>(
-                    title: const Text('I will provide the required materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('You will supply spare parts or fittings. Partner will only charge for labour.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
-                    value: 'customer_provided',
-                    groupValue: _procurementChoice,
-                    activeColor: TestColors.navy,
-                    contentPadding: EdgeInsets.zero,
-                    onChanged: (val) {
-                      if (val != null) setState(() => _procurementChoice = val);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
+            ],
 
             // Quantity Counter
             Container(
