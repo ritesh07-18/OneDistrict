@@ -56,8 +56,6 @@ class _TestHomeHeaderState extends State<TestHomeHeader>
     showLocationSelector(context);
   }
 
-
-
   void _openSearchModal(BuildContext context) {
     showSearch(
       context: context,
@@ -316,6 +314,7 @@ class _TestServiceSearchDelegate extends SearchDelegate<String> {
   Widget _buildFilteredResults(BuildContext context) {
     final cleanQuery = query.toLowerCase().trim();
     final matchingCategories = TestHomeMockData.categories.where((cat) {
+      if (!cat.isEnabled) return false;
       if (cleanQuery.isEmpty) return true;
       return cat.name.toLowerCase().contains(cleanQuery) ||
           cat.description.toLowerCase().contains(cleanQuery) ||

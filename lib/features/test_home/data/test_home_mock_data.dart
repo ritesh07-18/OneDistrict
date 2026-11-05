@@ -12,7 +12,82 @@ class TestHomeMockData {
     'Search for Salon Services',
   ];
 
-  /// Exactly 16 main categories as required
+  /// Banners list
+  static final List<TestBannerItem> banners = [
+    const TestBannerItem(
+      id: 'b_1',
+      title: 'AC Jet Servicing @ ₹599',
+      subtitle: 'High-pressure foam cleaning for max cooling',
+      imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=800&auto=format&fit=crop&q=80',
+      ctaText: 'Book Now',
+      targetCategory: 'AC & Appliance Repair',
+    ),
+    const TestBannerItem(
+      id: 'b_2',
+      title: 'Full Home Deep Cleaning',
+      subtitle: 'Single-disc floor scrubbing & sanitization',
+      imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&auto=format&fit=crop&q=80',
+      ctaText: 'Explore Packages',
+      targetCategory: 'Home Cleaning',
+    ),
+    const TestBannerItem(
+      id: 'b_3',
+      title: 'Bridal Makeover Reservation',
+      subtitle: 'Reserve wedding dates up to 12 months in advance',
+      imageUrl: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=800&auto=format&fit=crop&q=80',
+      ctaText: 'Reserve Date',
+      targetCategory: 'Makeup Services',
+    ),
+  ];
+
+  /// Spotlight items
+  static final List<TestSpotlightItem> spotlightItems = [
+    const TestSpotlightItem(
+      id: 'sp_1',
+      title: 'Certified Electrician Visit',
+      description: 'Quick fault diagnostics & switchboard repair within 60 mins',
+      imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80',
+      categoryName: 'Electrician',
+    ),
+    const TestSpotlightItem(
+      id: 'sp_2',
+      title: 'RO Water Purifier Servicing',
+      description: 'Filter check, TDS calibration & leak repair in one visit',
+      imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4e?w=500&auto=format&fit=crop&q=80',
+      categoryName: 'RO / Water Purifier Service',
+    ),
+    const TestSpotlightItem(
+      id: 'sp_3',
+      title: 'CCTV Security Setup',
+      description: 'Vendor brings all cameras, DVR, wiring & mobile live view',
+      imageUrl: 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=500&auto=format&fit=crop&q=80',
+      categoryName: 'CCTV / Security Installation',
+    ),
+  ];
+
+  /// Trust items
+  static final List<TestTrustItem> trustItems = [
+    const TestTrustItem(
+      title: 'Verified Professionals',
+      subtitle: 'Background checked & skilled experts',
+      icon: Icons.verified_user_rounded,
+    ),
+    const TestTrustItem(
+      title: 'Transparent Pricing',
+      subtitle: 'No hidden charges or unapproved costs',
+      icon: Icons.receipt_long_rounded,
+    ),
+    const TestTrustItem(
+      title: 'Service Warranty',
+      subtitle: 'Covered by OneDistrict quality promise',
+      icon: Icons.shield_rounded,
+    ),
+  ];
+
+  /// Initial bookings mock array for fallback
+  static final List<TestBookingItem> initialBookings = [];
+
+  /// Main categories list
   static final List<TestCategoryItem> categories = [
     TestCategoryItem(
       id: 'cat_1',
@@ -69,6 +144,7 @@ class TestHomeMockData {
       illustrationUrl: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=400&auto=format&fit=crop&q=80',
       description: 'Experienced cooks for home meals, party catering & meal prep.',
       keywords: ['cook', 'cooking', 'chef', 'meal', 'food', 'kitchen', 'party'],
+      isEnabled: false,
     ),
     TestCategoryItem(
       id: 'cat_9',
@@ -90,6 +166,7 @@ class TestHomeMockData {
       illustrationUrl: 'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?w=400&auto=format&fit=crop&q=80',
       description: 'Cockroach gel treatment, termite protection, bed bug & mosquito control.',
       keywords: ['pest', 'pest control', 'cockroach', 'termite', 'bedbug', 'mosquito'],
+      isEnabled: false,
     ),
     TestCategoryItem(
       id: 'cat_12',
@@ -123,191 +200,66 @@ class TestHomeMockData {
       id: 'cat_16',
       name: 'Household Help',
       illustrationUrl: 'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?w=400&auto=format&fit=crop&q=80',
-      description: 'Maids, babysitters, elder care assistants & daily domestic helpers.',
-      keywords: ['help', 'household', 'maid', 'babysitter', 'elder care', 'domestic'],
+      description: 'Daily domestic maid, cleaning assistant, utensil washing & domestic chores.',
+      keywords: ['maid', 'cleaning assistant', 'help', 'domestic', 'utensils'],
     ),
   ];
 
-  static const List<TestBannerItem> banners = [
-    TestBannerItem(
-      id: 'b1',
-      title: 'Trusted Home Services in Your City',
-      subtitle: 'Verified & Background Checked Professionals at Your Doorstep',
-      imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&auto=format&fit=crop&q=80',
-      ctaText: 'Book Now',
-      targetCategory: 'Home Cleaning',
-    ),
-    TestBannerItem(
-      id: 'b2',
-      title: 'Book Electricians & Plumbers',
-      subtitle: 'Fast 30-Min Arrival • Transparent Upfront Pricing',
-      imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=800&auto=format&fit=crop&q=80',
-      ctaText: 'Get Expert Help',
-      targetCategory: 'Electrician',
-    ),
-    TestBannerItem(
-      id: 'b3',
-      title: 'Professional Home Cleaning Services',
-      subtitle: 'Deep Cleaning & Sanitization For Your Entire Home',
-      imageUrl: 'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?w=800&auto=format&fit=crop&q=80',
-      ctaText: 'Explore Cleaning',
-      targetCategory: 'Home Cleaning',
-    ),
-    TestBannerItem(
-      id: 'b4',
-      title: 'Expert AC & Appliance Repair',
-      subtitle: 'Seasonal Servicing, Gas Refill & General Repair',
-      imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=800&auto=format&fit=crop&q=80',
-      ctaText: 'Service AC',
-      targetCategory: 'AC & Appliance Repair',
-    ),
-  ];
-
-  static const List<TestSpotlightItem> spotlightItems = [
-    TestSpotlightItem(
-      id: 'sp_1',
-      title: 'AC & Appliance Service',
-      description: 'Complete AC foam jet cleaning & multi-point safety inspection.',
-      imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=600&auto=format&fit=crop&q=80',
-      categoryName: 'AC & Appliance Repair',
-    ),
-    TestSpotlightItem(
-      id: 'sp_2',
-      title: 'Deep Home Cleaning',
-      description: 'Complete 360° sanitization of rooms, kitchen, balcony & bathrooms.',
-      imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600&auto=format&fit=crop&q=80',
-      categoryName: 'Home Cleaning',
-    ),
-    TestSpotlightItem(
-      id: 'sp_3',
-      title: 'Salon at Home',
-      description: 'Hygienic single-use kits & experienced female beauty specialists.',
-      imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600&auto=format&fit=crop&q=80',
-      categoryName: "Women's Salon & Beauty",
-    ),
-    TestSpotlightItem(
-      id: 'sp_4',
-      title: 'Pest Control',
-      description: 'Odorless, pet-safe gel treatments with 6-month warranty.',
-      imageUrl: 'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?w=600&auto=format&fit=crop&q=80',
-      categoryName: 'Pest Control',
-    ),
-  ];
-
-  static const List<TestPopularService> popularServices = [
-    TestPopularService(
-      id: 'ps_1',
+  static final List<TestPopularService> popularServices = [
+    const TestPopularService(
+      id: 'pop_1',
       name: 'AC Foam Jet Servicing',
       categoryName: 'AC & Appliance Repair',
-      imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=500&auto=format&fit=crop&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=400&auto=format&fit=crop&q=80',
       startingPrice: 599.0,
       rating: 4.8,
-      ratingCount: 1420,
+      ratingCount: 1240,
       duration: '45 mins',
-      description: 'Deep high-pressure foam jet cleaning for indoor & outdoor units.',
+      description: 'High-pressure foam jet cleaning for indoor & outdoor AC units.',
     ),
-    TestPopularService(
-      id: 'ps_2',
-      name: 'Switch & Socket Replacement',
+    const TestPopularService(
+      id: 'pop_2',
+      name: 'Switchboard Repair & Fitting',
       categoryName: 'Electrician',
-      imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=400&auto=format&fit=crop&q=80',
       startingPrice: 149.0,
       rating: 4.9,
-      ratingCount: 890,
+      ratingCount: 980,
       duration: '30 mins',
-      description: 'Safe replacement of burned or faulty electrical switches and sockets.',
+      description: 'Fixing loose wiring, damaged switches & burnt sockets.',
     ),
-    TestPopularService(
-      id: 'ps_3',
-      name: 'Bathroom Deep Cleaning',
-      categoryName: 'Home Cleaning',
-      imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=500&auto=format&fit=crop&q=80',
-      startingPrice: 399.0,
-      rating: 4.7,
-      ratingCount: 2150,
-      duration: '60 mins',
-      description: 'Hard water stain removal, tile scrub & mirror sanitization.',
-    ),
-    TestPopularService(
-      id: 'ps_4',
-      name: 'Tap & Leak Repair',
+    const TestPopularService(
+      id: 'pop_3',
+      name: 'Tap Leakage & Washer Repair',
       categoryName: 'Plumbing',
-      imageUrl: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=500&auto=format&fit=crop&q=80',
-      startingPrice: 199.0,
-      rating: 4.8,
-      ratingCount: 640,
+      imageUrl: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=400&auto=format&fit=crop&q=80',
+      startingPrice: 149.0,
+      rating: 4.7,
+      ratingCount: 850,
       duration: '30 mins',
-      description: 'Fixing water leaks, washer change & tap replacement.',
+      description: 'Fixing dripping taps, replacing broken washers & internal spindles.',
     ),
-    TestPopularService(
-      id: 'ps_5',
-      name: 'Glow & Hydrate Facial',
-      categoryName: "Women's Salon & Beauty",
-      imageUrl: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=500&auto=format&fit=crop&q=80',
-      startingPrice: 799.0,
-      rating: 4.9,
-      ratingCount: 3100,
-      duration: '60 mins',
-      description: 'Herbal exfoliation, face massage, mask & deep hydration.',
-    ),
-    TestPopularService(
-      id: 'ps_6',
-      name: 'RO Service & Filter Change',
+    const TestPopularService(
+      id: 'pop_4',
+      name: 'RO Purifier Filter Replacement',
       categoryName: 'RO / Water Purifier Service',
-      imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4e?w=500&auto=format&fit=crop&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4e?w=400&auto=format&fit=crop&q=80',
       startingPrice: 499.0,
       rating: 4.8,
-      ratingCount: 980,
+      ratingCount: 620,
       duration: '45 mins',
-      description: 'Sediment filter replacement, TDS check & membrane wash.',
+      description: 'Complete RO servicing, filter change & TDS level check.',
     ),
-  ];
-
-  static const List<TestTrustItem> trustItems = [
-    TestTrustItem(
-      title: 'Verified Professionals',
-      subtitle: 'Rigorous background check & ID verification',
-      icon: Icons.verified_user_rounded,
-    ),
-    TestTrustItem(
-      title: 'Trained Service Providers',
-      subtitle: 'Skill-certified specialists with top tools',
-      icon: Icons.workspace_premium_rounded,
-    ),
-    TestTrustItem(
-      title: 'Reliable Service',
-      subtitle: 'On-time arrival or re-service guarantee',
-      icon: Icons.schedule_rounded,
-    ),
-    TestTrustItem(
-      title: 'Transparent Pricing',
-      subtitle: 'Upfront rates with no hidden costs',
-      icon: Icons.payments_rounded,
-    ),
-  ];
-
-  static final List<TestBookingItem> initialBookings = [
-    TestBookingItem(
-      id: 'BK-1092',
-      serviceName: 'AC Foam Jet Servicing',
-      categoryName: 'AC & Appliance Repair',
-      imageUrl: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=400&auto=format&fit=crop&q=80',
-      bookingDate: DateTime.now().add(const Duration(days: 1)),
-      timeSlot: '10:00 AM - 11:30 AM',
-      address: 'Civil Lines, Main Road, Block A',
-      price: 599.0,
-      status: 'Upcoming',
-    ),
-    TestBookingItem(
-      id: 'BK-1088',
-      serviceName: 'Bathroom Deep Cleaning',
+    const TestPopularService(
+      id: 'pop_5',
+      name: 'Full House Deep Cleaning',
       categoryName: 'Home Cleaning',
-      imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&auto=format&fit=crop&q=80',
-      bookingDate: DateTime.now().subtract(const Duration(days: 3)),
-      timeSlot: '02:00 PM - 03:00 PM',
-      address: 'Civil Lines, Main Road, Block A',
-      price: 399.0,
-      status: 'Completed',
+      imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&auto=format&fit=crop&q=80',
+      startingPrice: 1999.0,
+      rating: 4.9,
+      ratingCount: 1150,
+      duration: '4 hrs',
+      description: '360° deep cleaning of bedrooms, living area, kitchen & bathrooms.',
     ),
   ];
 }
