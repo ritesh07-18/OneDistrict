@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/data/test_home_mock_data.dart';
+import 'package:onedistrict/features/test_home/data/test_service_catalog.dart';
+import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 
 class TestHomeStore extends ChangeNotifier {
   static final TestHomeStore instance = TestHomeStore._();
@@ -149,54 +150,42 @@ class TestHomeStore extends ChangeNotifier {
     try {
       await Future.wait([
         _fetchCategories(),
+        _fetchTimeSlots(),
         _fetchBookings(),
         _fetchProfessionals(),
-        _fetchTimeSlots(),
       ]);
-
-      if (_categories.isEmpty) {
-        _categories.addAll(TestHomeMockData.categories);
-      }
     } catch (e) {
-      debugPrint('Error initializing TestHomeStore: $e');
-      if (_categories.isEmpty) _categories.addAll(TestHomeMockData.categories);
+      debugPrint('Error initializing test store: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<void> refresh() async {
-    await _initializeStore();
-  }
-
   Future<void> _fetchCategories() async {
     try {
-      final res = await _supabase
-          .from('service_categories')
-          .select()
-          .order('display_order', ascending: true);
-      
+      final res = await _supabase.from('service_categories').select().order('sort_order');
       _categories = (res as List).map((c) => TestCategoryItem(
         id: c['id'],
         name: c['name'],
         illustrationUrl: c['illustration_url'] ?? '',
         description: c['description'] ?? '',
+        keywords: List<String>.from(c['keywords'] ?? []),
         isEnabled: c['is_enabled'] ?? true,
       )).toList();
+
+      if (_categories.isEmpty) {
+        _categories = TestHomeMockData.categories;
+      }
     } catch (e) {
       debugPrint('Error fetching categories: $e');
+      _categories = TestHomeMockData.categories;
     }
   }
 
   Future<void> _fetchTimeSlots() async {
     try {
-      final res = await _supabase
-          .from('service_time_slots')
-          .select()
-          .eq('is_enabled', true)
-          .order('display_order', ascending: true);
-
+      final res = await _supabase.from('service_time_slots').select().eq('is_enabled', true);
       _timeSlots = (res as List).map((s) => ServiceTimeSlot(
         id: s['id'].toString(),
         slotName: s['slot_name'],
@@ -339,13 +328,32 @@ class TestHomeStore extends ChangeNotifier {
 
   Future<void> updateServicePrice(String categoryName, String serviceId, double newPrice, String reason, {String adminUser = 'Founder Admin'}) async {
     try {
+      final catalogList = TestServiceCatalog.getSubServices(categoryName);
+      if (catalogList.isNotEmpty) {
+        final sub = catalogList.firstWhere((s) => s.id == serviceId, orElse: () => catalogList.first);
+        final prevPrice = sub.startingPrice;
+        sub.previousPrice = prevPrice;
+        sub.startingPrice = newPrice;
+
+        _priceHistory.insert(0, TestPriceHistoryEntry(
+          serviceId: serviceId,
+          serviceName: sub.name,
+          previousPrice: prevPrice,
+          newPrice: newPrice,
+          changedBy: adminUser,
+          timestamp: DateTime.now(),
+          reason: reason,
+        ));
+
+        logActivity(
+          adminUser: adminUser,
+          action: 'Updated Price',
+          details: 'Changed "${sub.name}" price from ₹${prevPrice.toStringAsFixed(0)} to ₹${newPrice.toStringAsFixed(0)}. Reason: $reason',
+          recordId: serviceId,
+        );
+      }
+
       await _supabase.from('services').update({'starting_price': newPrice}).eq('id', serviceId);
-      logActivity(
-        adminUser: adminUser,
-        action: 'Updated Price',
-        details: 'Changed service $serviceId price to ₹${newPrice.toStringAsFixed(0)}. Reason: $reason',
-        recordId: serviceId,
-      );
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating price: $e');
@@ -385,136 +393,105 @@ class TestHomeStore extends ChangeNotifier {
         timeSlot: booking.timeSlot,
         address: booking.address,
         price: booking.price,
-        status: 'awaiting_approval',
-        answers: booking.answers,
+        status: newBooking['status'],
         isInspectionBooking: booking.isInspectionBooking,
         customerPhotos: booking.customerPhotos,
         procurementChoice: booking.procurementChoice,
-        paymentStatus: booking.paymentStatus,
         inspectionFee: booking.inspectionFee,
+        paymentStatus: booking.paymentStatus,
       );
 
       _bookings.insert(0, updatedBooking);
+      
       logActivity(
-        adminUser: 'Customer App',
-        action: 'New Booking Created',
-        details: 'Booking ${updatedBooking.id} created for ${updatedBooking.serviceName} (₹${updatedBooking.price.toStringAsFixed(0)}).',
-        recordId: updatedBooking.id,
+        adminUser: 'System Customer',
+        action: 'Created Booking',
+        details: 'Created new booking for ${booking.serviceName} at ${booking.address}',
+        recordId: newBooking['id'],
       );
+
       notifyListeners();
     } catch (e) {
-      debugPrint('Error creating booking: $e');
-      // Append locally for smooth user demo/offline fallback
-      _bookings.insert(0, booking);
+      debugPrint('Error adding booking to Supabase: $e');
+      final fallbackBooking = TestBookingItem(
+        id: 'BK-${(1000 + (DateTime.now().millisecondsSinceEpoch % 8999))}',
+        serviceName: booking.serviceName,
+        categoryName: booking.categoryName,
+        imageUrl: booking.imageUrl,
+        bookingDate: booking.bookingDate,
+        timeSlot: booking.timeSlot,
+        address: booking.address,
+        price: booking.price,
+        status: 'awaiting_approval',
+        isInspectionBooking: booking.isInspectionBooking,
+        customerPhotos: booking.customerPhotos,
+        procurementChoice: booking.procurementChoice,
+        inspectionFee: booking.inspectionFee,
+        paymentStatus: booking.paymentStatus,
+      );
+      _bookings.insert(0, fallbackBooking);
       notifyListeners();
     }
   }
 
-  Future<void> updateBookingStatus(String bookingId, String newStatus, {String adminUser = 'System'}) async {
+  Future<void> updateBookingStatus(String bookingId, String newStatus, {String adminUser = 'Founder Admin', String? notes}) async {
     try {
-      await _supabase.from('service_bookings').update({'status': newStatus}).eq('id', bookingId);
-    } catch (e) {
-      debugPrint('Error updating booking status in DB: $e');
-    }
-
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0) {
-      _bookings[idx].status = newStatus;
-    }
-
-    logActivity(
-      adminUser: adminUser,
-      action: 'Updated Booking Status',
-      details: 'Booking $bookingId status changed to "$newStatus".',
-      recordId: bookingId,
-    );
-    notifyListeners();
-  }
-
-  Future<void> assignProfessional(String bookingId, TestProfessional professional, {String adminUser = 'Admin'}) async {
-    try {
-      await _supabase.from('service_bookings').update({
-        'assigned_professional_id': professional.id,
-        'status': 'electrician_assigned'
-      }).eq('id', bookingId);
-    } catch (e) {
-      debugPrint('Error assigning professional in DB: $e');
-    }
-
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0) {
-      _bookings[idx].assignedProfessional = professional;
-      _bookings[idx].status = 'electrician_assigned';
-    }
-
-    logActivity(
-      adminUser: adminUser,
-      action: 'Assigned Partner',
-      details: 'Assigned ${professional.name} to booking $bookingId.',
-      recordId: bookingId,
-    );
-    notifyListeners();
-  }
-
-  // --- Material Estimates ---
-
-  Future<void> submitMaterialEstimate(String bookingId, List<TestBookingMaterialItem> items) async {
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0) {
-      _bookings[idx].materials = items;
-      notifyListeners();
-    }
-  }
-
-  Future<void> respondToMaterialEstimate(String bookingId, String materialId, String status) async {
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0) {
-      final matIdx = _bookings[idx].materials.indexWhere((m) => m.id == materialId);
-      if (matIdx >= 0) {
-        _bookings[idx].materials[matIdx].status = status;
-        notifyListeners();
+      final b = getBookingById(bookingId);
+      if (b != null) {
+        b.status = newStatus;
+        if (notes != null) b.inspectionNotes = notes;
       }
-    }
-  }
+      
+      await _supabase.from('service_bookings').update({
+        'status': newStatus,
+        if (notes != null) 'admin_notes': notes,
+      }).eq('id', bookingId);
 
-  // --- Quotations ---
+      logActivity(
+        adminUser: adminUser,
+        action: 'Updated Status',
+        details: 'Changed status of booking $bookingId to "$newStatus"',
+        recordId: bookingId,
+      );
 
-  Future<void> submitQuotation(String bookingId, TestQuotation quotation) async {
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0) {
-      _bookings[idx].quotation = quotation;
-      _bookings[idx].status = 'quotation_submitted';
       notifyListeners();
-    }
-  }
-
-  Future<void> respondToQuotation(String bookingId, String quotationId, String status) async {
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0 && _bookings[idx].quotation != null) {
-      _bookings[idx].quotation!.status = status == 'approved' ? 'Approved' : 'Rejected';
-      _bookings[idx].status = status == 'approved' ? 'work_confirmed' : 'rejected';
-      notifyListeners();
-    }
-  }
-
-  // --- Reviews & Ratings ---
-
-  Future<void> submitReview(String bookingId, int rating, String reviewText) async {
-    final user = _supabase.auth.currentUser;
-    try {
-      await _supabase.from('service_reviews').insert({
-        'booking_id': bookingId,
-        'customer_id': user?.id,
-        'rating': rating,
-        'review_text': reviewText,
-      });
     } catch (e) {
-      debugPrint('Error saving review to DB: $e');
+      debugPrint('Error updating booking status: $e');
     }
+  }
 
-    final idx = _bookings.indexWhere((b) => b.id == bookingId);
-    if (idx >= 0) {
-      _bookings[idx].review = TestServiceReview(
+  Future<void> assignProfessional(String bookingId, TestProfessional pro, {String adminUser = 'Founder Admin'}) async {
+    try {
+      final b = getBookingById(bookingId);
+      if (b != null) {
+        b.assignedProfessional = pro;
+        b.status = 'professional_assigned';
+      }
+
+      await _supabase.from('service_bookings').update({
+        'professional_id': pro.id,
+        'status': 'professional_assigned',
+      }).eq('id', bookingId);
+
+      logActivity(
+        adminUser: adminUser,
+        action: 'Assigned Partner',
+        details: 'Assigned ${pro.name} to booking $bookingId',
+        recordId: bookingId,
+      );
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error assigning professional: $e');
+    }
+  }
+
+  // --- Quotation & Review Workflows ---
+
+  void submitReview(String bookingId, int rating, String reviewText) {
+    final b = getBookingById(bookingId);
+    if (b != null) {
+      b.review = TestServiceReview(
         id: 'REV-${DateTime.now().millisecondsSinceEpoch}',
         bookingId: bookingId,
         rating: rating,
@@ -525,7 +502,51 @@ class TestHomeStore extends ChangeNotifier {
     }
   }
 
-  void logActivity({required String adminUser, required String action, required String details, String? recordId}) {
+  void respondToQuotation(String bookingId, bool isApproved) {
+    final b = getBookingById(bookingId);
+    if (b != null && b.quotation != null) {
+      b.quotation!.status = isApproved ? 'Approved' : 'Rejected';
+      if (isApproved) {
+        b.status = 'in_progress';
+      }
+      notifyListeners();
+    }
+  }
+
+  void respondToMaterialEstimate(String bookingId, String materialId, bool isApproved) {
+    final b = getBookingById(bookingId);
+    if (b != null) {
+      final idx = b.materials.indexWhere((m) => m.id == materialId);
+      if (idx >= 0) {
+        b.materials[idx].status = isApproved ? 'approved' : 'rejected';
+        notifyListeners();
+      }
+    }
+  }
+
+  void submitQuotation(String bookingId, TestQuotation quotation) {
+    final b = getBookingById(bookingId);
+    if (b != null) {
+      b.quotation = quotation;
+      b.status = 'quotation_submitted';
+      notifyListeners();
+    }
+  }
+
+  void submitMaterialEstimate(String bookingId, TestBookingMaterialItem item) {
+    final b = getBookingById(bookingId);
+    if (b != null) {
+      b.materials.add(item);
+      notifyListeners();
+    }
+  }
+
+  void logActivity({
+    required String adminUser,
+    required String action,
+    required String details,
+    String? recordId,
+  }) {
     final entry = TestActivityLogEntry(
       id: 'LOG-${DateTime.now().millisecondsSinceEpoch}',
       adminUser: adminUser,
@@ -535,5 +556,6 @@ class TestHomeStore extends ChangeNotifier {
       relatedRecordId: recordId,
     );
     _activityLogs.insert(0, entry);
+    notifyListeners();
   }
 }

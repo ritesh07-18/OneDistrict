@@ -90,8 +90,8 @@ class _TestBookingDetailsScreenState extends State<TestBookingDetailsScreen> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () async {
-                await _store.submitReview(booking.id, rating, textController.text.trim());
+              onPressed: () {
+                _store.submitReview(booking.id, rating, textController.text.trim());
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -355,7 +355,7 @@ class _TestBookingDetailsScreenState extends State<TestBookingDetailsScreen> {
                             children: [
                               Expanded(
                                 child: OutlinedButton(
-                                  onPressed: () => _store.respondToQuotation(booking.id, booking.quotation!.quotationId, 'rejected'),
+                                  onPressed: () => _store.respondToQuotation(booking.id, false),
                                   style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
                                   child: const Text('Reject'),
                                 ),
@@ -363,7 +363,7 @@ class _TestBookingDetailsScreenState extends State<TestBookingDetailsScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: ElevatedButton(
-                                  onPressed: () => _store.respondToQuotation(booking.id, booking.quotation!.quotationId, 'approved'),
+                                  onPressed: () => _store.respondToQuotation(booking.id, true),
                                   style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
                                   child: const Text('Approve Work'),
                                 ),
@@ -407,11 +407,11 @@ class _TestBookingDetailsScreenState extends State<TestBookingDetailsScreen> {
                                 children: [
                                   IconButton(
                                     icon: const Icon(Icons.close, color: Colors.red, size: 20),
-                                    onPressed: () => _store.respondToMaterialEstimate(booking.id, m.id, 'rejected'),
+                                    onPressed: () => _store.respondToMaterialEstimate(booking.id, m.id, false),
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.check, color: Colors.green, size: 20),
-                                    onPressed: () => _store.respondToMaterialEstimate(booking.id, m.id, 'approved'),
+                                    onPressed: () => _store.respondToMaterialEstimate(booking.id, m.id, true),
                                   ),
                                 ],
                               )

@@ -210,7 +210,7 @@ class _TestProfessionalDashboardState
                       itemName: itemCtrl.text,
                       estimatedCost: double.tryParse(costCtrl.text) ?? 350.0,
                     );
-                    _store.submitMaterialEstimate(booking.id, [item]);
+                    _store.submitMaterialEstimate(booking.id, item);
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Material estimate submitted for customer approval!')),

@@ -19,7 +19,8 @@ class _TestAdminPricingManagementViewState
 
   void _showEditPriceModal(BuildContext context, TestSubService sub) {
     final priceCtrl = TextEditingController(text: sub.startingPrice.toStringAsFixed(0));
-    final reasonCtrl = TextEditingController(text: 'Local market rate adjustment for Balrampur district');
+    final durationCtrl = TextEditingController(text: sub.duration);
+    final reasonCtrl = TextEditingController(text: 'Local market rate adjustment for district coverage');
 
     showDialog(
       context: context,
@@ -30,13 +31,24 @@ class _TestAdminPricingManagementViewState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Current Price: ₹${sub.startingPrice.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700, color: TestColors.navy)),
+            Text('Current Rate: ₹${sub.startingPrice.toStringAsFixed(0)} (${sub.unitLabel})', style: const TextStyle(fontWeight: FontWeight.w700, color: TestColors.navy)),
             const SizedBox(height: 12),
-            const Text('New Price (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const Text('New Rate (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             TextField(
               controller: priceCtrl,
               keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: TestColors.background,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Estimated Service Duration:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: durationCtrl,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: TestColors.background,
@@ -86,6 +98,7 @@ class _TestAdminPricingManagementViewState
     return AnimatedBuilder(
       animation: _store,
       builder: (context, _) {
+        final categories = _store.categories;
         final subServices = TestServiceCatalog.getSubServices(_selectedCategory);
         final history = _store.priceHistory;
 
@@ -97,12 +110,12 @@ class _TestAdminPricingManagementViewState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Service Pricing & Price History Management',
+                  'Centralized Service Pricing & Price History Management',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Manage starting rates, per-unit models, inspection fees, and pricing audit history',
+                  'Manage rates, durations, inspection fees, and audit logs across all 13 active service categories',
                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                 ),
               ],
@@ -114,9 +127,9 @@ class _TestAdminPricingManagementViewState
               height: 44,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                itemCount: _store.categories.length,
+                itemCount: categories.length,
                 itemBuilder: (context, index) {
-                  final cat = _store.categories[index];
+                  final cat = categories[index];
                   final isSelected = _selectedCategory == cat.name;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -164,6 +177,7 @@ class _TestAdminPricingManagementViewState
                       DataColumn(label: Text('Pricing Model', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Current Rate', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Previous Rate', style: TextStyle(fontWeight: FontWeight.w800))),
+                      DataColumn(label: Text('Duration', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Unit Label', style: TextStyle(fontWeight: FontWeight.w800))),
                       DataColumn(label: Text('Edit Price', style: TextStyle(fontWeight: FontWeight.w800))),
                     ],
@@ -180,6 +194,7 @@ class _TestAdminPricingManagementViewState
                           ),
                           DataCell(Text('₹${sub.startingPrice.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, color: TestColors.navy, fontSize: 15))),
                           DataCell(Text(sub.previousPrice != null ? '₹${sub.previousPrice!.toStringAsFixed(0)}' : '—', style: const TextStyle(color: TestColors.textMuted))),
+                          DataCell(Text(sub.duration, style: const TextStyle(fontSize: 12, color: TestColors.black))),
                           DataCell(Text(sub.unitLabel, style: const TextStyle(fontSize: 12, color: TestColors.black))),
                           DataCell(
                             IconButton(
