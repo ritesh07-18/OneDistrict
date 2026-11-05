@@ -16,6 +16,7 @@ class TestHomeStore extends ChangeNotifier {
   List<TestBookingItem> _bookings = [];
   List<TestProfessional> _professionals = [];
   List<ServiceTimeSlot> _timeSlots = [];
+  final List<CartItem> _cartItems = [];
   final List<TestActivityLogEntry> _activityLogs = [];
   final List<TestCoupon> _coupons = [];
   final List<TestPriceHistoryEntry> _priceHistory = [];
@@ -25,10 +26,53 @@ class TestHomeStore extends ChangeNotifier {
   List<TestBookingItem> get bookings => List.unmodifiable(_bookings);
   List<TestProfessional> get professionals => List.unmodifiable(_professionals);
   List<ServiceTimeSlot> get timeSlots => List.unmodifiable(_timeSlots);
+  List<CartItem> get cartItems => List.unmodifiable(_cartItems);
   List<TestActivityLogEntry> get activityLogs => List.unmodifiable(_activityLogs);
   List<TestCoupon> get coupons => List.unmodifiable(_coupons);
   List<TestPriceHistoryEntry> get priceHistory => List.unmodifiable(_priceHistory);
   bool get isLoading => _isLoading;
+
+  int get cartItemCount => _cartItems.fold(0, (sum, item) => sum + item.quantity);
+
+  double get cartSubtotal =>
+      _cartItems.fold(0.0, (sum, item) => sum + (item.service.startingPrice * item.quantity));
+
+  int getQuantityInCart(String serviceId) {
+    final idx = _cartItems.indexWhere((i) => i.service.id == serviceId);
+    return idx >= 0 ? _cartItems[idx].quantity : 0;
+  }
+
+  void addToCart(TestSubService service) {
+    final idx = _cartItems.indexWhere((i) => i.service.id == service.id);
+    if (idx >= 0) {
+      _cartItems[idx].quantity += 1;
+    } else {
+      _cartItems.add(CartItem(service: service, quantity: 1));
+    }
+    notifyListeners();
+  }
+
+  void removeFromCart(String serviceId) {
+    _cartItems.removeWhere((i) => i.service.id == serviceId);
+    notifyListeners();
+  }
+
+  void updateCartQuantity(String serviceId, int newQty) {
+    if (newQty <= 0) {
+      removeFromCart(serviceId);
+      return;
+    }
+    final idx = _cartItems.indexWhere((i) => i.service.id == serviceId);
+    if (idx >= 0) {
+      _cartItems[idx].quantity = newQty;
+      notifyListeners();
+    }
+  }
+
+  void clearCart() {
+    _cartItems.clear();
+    notifyListeners();
+  }
 
   Future<void> _initializeStore() async {
     _isLoading = true;

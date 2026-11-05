@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
 
+class ServiceProcessStep {
+  final int stepNumber;
+  final String title;
+  final String description;
+
+  const ServiceProcessStep({
+    required this.stepNumber,
+    required this.title,
+    required this.description,
+  });
+}
+
 class TestCategoryItem {
   final String id;
   final String name;
@@ -109,6 +121,10 @@ class TestSubService {
   final String pricingType; // 'fixed', 'starting', 'per_unit', 'per_bhk', 'per_sqft'
   final List<String> whatsIncluded;
   final List<String> whatsExcluded;
+  final String duration;
+  final List<ServiceProcessStep> processSteps;
+  final List<String> pleaseNote;
+  final String? discountLabel;
   bool isEnabled;
 
   TestSubService({
@@ -124,7 +140,23 @@ class TestSubService {
     this.pricingType = 'starting',
     this.whatsIncluded = const [],
     this.whatsExcluded = const [],
+    this.duration = '45 mins',
+    this.processSteps = const [],
+    this.pleaseNote = const [],
+    this.discountLabel,
     this.isEnabled = true,
+  });
+}
+
+class CartItem {
+  final TestSubService service;
+  int quantity;
+  Map<String, dynamic> answers;
+
+  CartItem({
+    required this.service,
+    this.quantity = 1,
+    this.answers = const {},
   });
 }
 
@@ -222,14 +254,7 @@ class TestBookingItem {
   final String timeSlot;
   final String address;
   double price;
-  String status; // 23 standard statuses:
-  // 'Draft', 'Awaiting Payment', 'Booking Requested', 'Payment Confirmed',
-  // 'Awaiting Assignment', 'Professional Assigned', 'Booking Confirmed',
-  // 'Professional On The Way', 'Professional Arrived', 'Inspection In Progress',
-  // 'Inspection Completed', 'Quotation Pending', 'Awaiting Customer Approval',
-  // 'Quotation Approved', 'Service In Progress', 'Service Completed',
-  // 'Completion Confirmation', 'Payment Pending', 'Closed', 'Cancelled',
-  // 'Refund Pending', 'Refunded', 'Disputed'
+  String status;
 
   final bool isInspectionBooking;
   Map<String, dynamic> answers;

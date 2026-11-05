@@ -1,377 +1,428 @@
 import 'package:flutter/material.dart';
 import 'package:onedistrict/features/test_home/data/test_home_mock_data.dart';
+import 'package:onedistrict/features/test_home/data/test_home_store.dart';
 import 'package:onedistrict/features/test_home/data/test_service_catalog.dart';
+import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/screens/test_dynamic_booking_screen.dart';
 import 'package:onedistrict/features/test_home/screens/test_inspection_booking_screen.dart';
-import 'package:onedistrict/features/test_home/screens/test_service_detail_screen.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
+import 'package:onedistrict/features/test_home/widgets/cart_bottom_bar.dart';
+import 'package:onedistrict/features/test_home/widgets/service_detail_bottom_sheet.dart';
 
-class TestCategoryDetailScreen extends StatelessWidget {
+class TestCategoryDetailScreen extends StatefulWidget {
   final String categoryName;
 
   const TestCategoryDetailScreen({super.key, required this.categoryName});
 
   @override
+  State<TestCategoryDetailScreen> createState() => _TestCategoryDetailScreenState();
+}
+
+class _TestCategoryDetailScreenState extends State<TestCategoryDetailScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final _store = TestHomeStore.instance;
+  String _selectedSubcategoryFilter = 'All';
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final catItem = TestHomeMockData.categories.firstWhere(
-      (c) => c.name.toLowerCase() == categoryName.toLowerCase(),
+      (c) => c.name.toLowerCase() == widget.categoryName.toLowerCase(),
       orElse: () => TestHomeMockData.categories.first,
     );
 
-    final subServices = TestServiceCatalog.getSubServices(catItem.name);
+    final allSubServices = TestServiceCatalog.getSubServices(catItem.name);
+    final subcategoryShortcuts = TestServiceCatalog.subcategories[catItem.name] ?? [];
     final inspectionFee = TestServiceCatalog.getInspectionFee(catItem.name);
 
-    return Scaffold(
-      backgroundColor: TestColors.background,
-      appBar: AppBar(
-        backgroundColor: TestColors.navy,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          catItem.name,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
+    final displaySubServices = _selectedSubcategoryFilter == 'All'
+        ? allSubServices
+        : allSubServices.where((s) => s.subcategoryName.toLowerCase() == _selectedSubcategoryFilter.toLowerCase()).toList();
+
+    return AnimatedBuilder(
+      animation: _store,
+      builder: (context, _) {
+        return Scaffold(
+          backgroundColor: TestColors.background,
+          appBar: AppBar(
+            backgroundColor: TestColors.navy,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            title: Text(
+              catItem.name,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.search_rounded, color: Colors.white),
+                onPressed: () {},
+              ),
+              IconButton(
+                icon: const Icon(Icons.share_outlined, color: Colors.white),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Sharing ${catItem.name} service link...')),
+                  );
+                },
+              ),
+            ],
           ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Category Hero Banner
-            SizedBox(
-              height: 160,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(
-                    catItem.illustrationUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, _) => Container(
+          body: Stack(
+            children: [
+              SingleChildScrollView(
+                controller: _scrollController,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 90),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // A. Category Header Banner with Stats & Earliest Slot
+                    Container(
                       color: TestColors.navy,
-                    ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          TestColors.navy.withValues(alpha: 0.6),
-                          TestColors.black.withValues(alpha: 0.85),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            catItem.description,
+                            style: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1), height: 1.3),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 14),
+                                    SizedBox(width: 4),
+                                    Text('4.8 (2.4k reviews)', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(Icons.schedule_rounded, color: Colors.white, size: 14),
+                                    SizedBox(width: 4),
+                                    Text('Earliest Slot: Today 2:00 PM', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          catItem.name,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          catItem.description,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFFE2E8F0),
-                            height: 1.25,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
 
-            // "Not Sure What the Problem Is?" Diagnostic Visit Section
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: TestColors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: TestColors.navy.withValues(alpha: 0.2),
-                  width: 1.5,
-                ),
-                boxShadow: TestDecorations.cardShadow,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: TestColors.navy,
-                          borderRadius: BorderRadius.circular(12),
+                    // B. Promotional Banner (Admin Controlled)
+                    Container(
+                      margin: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        child: const Icon(
-                          Icons.search_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: TestDecorations.cardShadow,
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
+                            child: const Icon(Icons.local_offer_rounded, color: Colors.white, size: 20),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Special Offer: ₹100 Off', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+                                Text('Get instant discount on orders above ₹499 with code WELCOME100', style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // C. Service Shortcuts Grid
+                    if (subcategoryShortcuts.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Not Sure What the Problem Is?',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: TestColors.black,
+                            const Text('Explore Sub-Services', style: TestTypography.sectionTitle),
+                            if (_selectedSubcategoryFilter != 'All')
+                              TextButton(
+                                onPressed: () => setState(() => _selectedSubcategoryFilter = 'All'),
+                                child: const Text('Show All', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: TestColors.navy)),
                               ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Technician visit & inspection before repair work',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: TestColors.textMuted,
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Book a professional visit. Our technician will inspect the issue and provide an itemized quotation before starting any repair.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: TestColors.black,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TestInspectionBookingScreen(
-                              categoryName: catItem.name,
-                              inspectionFee: inspectionFee,
-                            ),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TestColors.navy,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 90,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: subcategoryShortcuts.length,
+                          itemBuilder: (ctx, i) {
+                            final sc = subcategoryShortcuts[i];
+                            final isSelected = _selectedSubcategoryFilter.toLowerCase() == sc.name.toLowerCase();
+
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedSubcategoryFilter = isSelected ? 'All' : sc.name;
+                                });
+                              },
+                              child: Container(
+                                width: 84,
+                                margin: const EdgeInsets.only(right: 10),
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? TestColors.navy : TestColors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: isSelected ? TestColors.navy : TestColors.cardBorder),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(sc.icon, color: isSelected ? Colors.white : TestColors.navy, size: 24),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      sc.name,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: isSelected ? Colors.white : TestColors.black,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      const SizedBox(height: 20),
+                    ],
+
+                    // D. Inspection / Consultation Hero Card
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: TestColors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: TestColors.navy.withValues(alpha: 0.3), width: 1.5),
+                        boxShadow: TestDecorations.cardShadow,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.build_rounded, size: 16),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Book Inspection Visit • ₹${inspectionFee.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(color: TestColors.navy, borderRadius: BorderRadius.circular(10)),
+                                child: const Icon(Icons.search_rounded, color: Colors.white, size: 20),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Book ${catItem.name} Inspection Visit', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: TestColors.black)),
+                                    const Text('Technician visits, diagnoses issue & provides quote', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => TestInspectionBookingScreen(
+                                      categoryName: catItem.name,
+                                      inspectionFee: inspectionFee,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy, foregroundColor: Colors.white),
+                              child: Text('Book Inspection Visit • ₹${inspectionFee.toStringAsFixed(0)}'),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-            // Select Specific Service Section Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Select Service',
-                    style: TestTypography.sectionTitle,
-                  ),
-                  Text(
-                    '${subServices.length} Options',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: TestColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Sub Services List
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: subServices.length,
-              itemBuilder: (context, index) {
-                final sub = subServices[index];
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: TestColors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: TestColors.cardBorder,
-                      width: 1,
-                    ),
-                    boxShadow: TestDecorations.cardShadow,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Sub-service Image
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          sub.imageUrl,
-                          width: 80,
-                          height: 80,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, _) => Container(
-                            width: 80,
-                            height: 80,
-                            color: TestColors.navy.withValues(alpha: 0.1),
-                            child: const Icon(
-                              Icons.home_repair_service_rounded,
-                              color: TestColors.navy,
-                            ),
-                          ),
-                        ),
+                    // E. Grouped Service Cards
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(_selectedSubcategoryFilter == 'All' ? 'All Services' : _selectedSubcategoryFilter, style: TestTypography.sectionTitle),
+                          Text('${displaySubServices.length} Options', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: TestColors.textMuted)),
+                        ],
                       ),
-                      const SizedBox(width: 12),
+                    ),
+                    const SizedBox(height: 12),
 
-                      // Text Content
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              sub.name,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: TestColors.black,
-                              ),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: displaySubServices.length,
+                      itemBuilder: (context, index) {
+                        final sub = displaySubServices[index];
+                        final qtyInCart = _store.getQuantityInCart(sub.id);
+
+                        return GestureDetector(
+                          onTap: () => ServiceDetailBottomSheet.show(context, sub),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: TestColors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: TestColors.cardBorder),
+                              boxShadow: TestDecorations.cardShadow,
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              sub.description,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: TestColors.textMuted,
-                                height: 1.25,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Starts at',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        color: TestColors.textMuted,
-                                      ),
-                                    ),
-                                    Text(
-                                      '₹${sub.startingPrice.toStringAsFixed(0)}',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w900,
-                                        color: TestColors.navy,
-                                      ),
-                                    ),
-                                  ],
+                                // Thumbnail
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.network(
+                                    sub.imageUrl,
+                                    width: 80,
+                                    height: 80,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, _) => Container(width: 80, height: 80, color: TestColors.navy.withValues(alpha: 0.1), child: const Icon(Icons.home_repair_service_rounded, color: TestColors.navy)),
+                                  ),
                                 ),
-                                SizedBox(
-                                  height: 32,
-                                  child: ElevatedButton(
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => TestDynamicBookingScreen(
-                                            subService: sub,
+                                const SizedBox(width: 12),
+
+                                // Main Content
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(sub.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: TestColors.black)),
+                                      const SizedBox(height: 2),
+                                      Text(sub.description, style: const TextStyle(fontSize: 11, color: TestColors.textMuted), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text('₹${sub.startingPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: TestColors.navy)),
+                                              Text('${sub.duration} • ${sub.unitLabel}', style: const TextStyle(fontSize: 9.5, color: TestColors.textMuted)),
+                                            ],
                                           ),
-                                        ),
-                                      );
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: TestColors.navy,
-                                      foregroundColor: Colors.white,
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
+
+                                          // ADD / Quantity Controller Button
+                                          if (qtyInCart == 0)
+                                            SizedBox(
+                                              height: 32,
+                                              child: ElevatedButton(
+                                                onPressed: () {
+                                                  _store.addToCart(sub);
+                                                },
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: TestColors.navy,
+                                                  foregroundColor: Colors.white,
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                ),
+                                                child: const Text('ADD', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                                              ),
+                                            )
+                                          else
+                                            Container(
+                                              height: 32,
+                                              decoration: BoxDecoration(color: TestColors.navy, borderRadius: BorderRadius.circular(8)),
+                                              child: Row(
+                                                children: [
+                                                  IconButton(
+                                                    icon: const Icon(Icons.remove, color: Colors.white, size: 14),
+                                                    onPressed: () => _store.updateCartQuantity(sub.id, qtyInCart - 1),
+                                                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                                    padding: EdgeInsets.zero,
+                                                  ),
+                                                  Text('$qtyInCart', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                                                  IconButton(
+                                                    icon: const Icon(Icons.add, color: Colors.white, size: 14),
+                                                    onPressed: () => _store.addToCart(sub),
+                                                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                                    padding: EdgeInsets.zero,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
                                       ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Book Now',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+
+              // Fixed Cart Bottom Bar
+              const CartBottomBar(),
+            ],
+          ),
+        );
+      },
     );
   }
 }

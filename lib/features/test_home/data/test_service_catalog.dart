@@ -55,8 +55,18 @@ class TestServiceCatalog {
         startingPrice: 149.0,
         unitLabel: 'per switch',
         pricingType: 'starting',
+        duration: '30 mins',
         whatsIncluded: ['Safety inspection', 'Mounting & wiring check', 'Post-service cleanup'],
         whatsExcluded: ['Switch/socket spare parts', 'Wall masonry repair'],
+        processSteps: const [
+          ServiceProcessStep(stepNumber: 1, title: 'Power Shut-off & Inspection', description: 'Electrician switches off the main breaker and tests voltage for safety.'),
+          ServiceProcessStep(stepNumber: 2, title: 'Old Switch Removal', description: 'Carefully opens the modular faceplate and detaches old wiring terminals.'),
+          ServiceProcessStep(stepNumber: 3, title: 'New Fitting & Testing', description: 'Installs new 6A/16A switch module, secures wiring, and restores power to verify.'),
+        ],
+        pleaseNote: const [
+          'Please ensure main power supply DB box is accessible.',
+          'Replacement switches/plates are not included in labour price.',
+        ],
       ),
       TestSubService(
         id: 'elec_2',
@@ -67,8 +77,18 @@ class TestServiceCatalog {
         description: 'Assembly and ceiling mounting of ceiling fans, wall fans or exhaust fans.',
         startingPrice: 199.0,
         unitLabel: 'per fan',
+        duration: '45 mins',
         whatsIncluded: ['Rod connection', 'Blade assembly & balancing', 'Regulator test'],
         whatsExcluded: ['Fan hook installation', 'Extra wiring above 2 meters'],
+        processSteps: const [
+          ServiceProcessStep(stepNumber: 1, title: 'Assembly & Hook Inspection', description: 'Assembles fan blades, motor downrod, and inspects ceiling hook strength.'),
+          ServiceProcessStep(stepNumber: 2, title: 'Ceiling Mounting & Wiring', description: 'Mounts fan, connects safety wire, and connects live & neutral leads to regulator.'),
+          ServiceProcessStep(stepNumber: 3, title: 'Balancing & Speed Test', description: 'Runs fan at high speed to verify zero wobbling and tests regulator control.'),
+        ],
+        pleaseNote: const [
+          'Customer must provide a sturdy ladder if ceiling is above 10 feet.',
+          'Ceiling hook must be pre-installed on the slab/false ceiling.',
+        ],
       ),
       TestSubService(
         id: 'elec_3',
