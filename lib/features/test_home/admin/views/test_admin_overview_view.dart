@@ -13,7 +13,8 @@ class TestAdminOverviewView extends StatelessWidget {
         final store = TestHomeStore.instance;
         final bookings = store.bookings;
         final activeCategories = store.categories.where((c) => c.isEnabled).length;
-        final activePartners = store.professionals.where((p) => p.isAvailable).length;
+        final totalCategories = store.categories.where((c) => c.name != 'Cooking Assistance' && c.name != 'Pest Control' && c.name != 'Household Help').length;
+        final totalPartners = store.professionals.length;
 
         double totalRevenue = 0.0;
         final Map<String, double> categoryRevenueMap = {};
@@ -27,8 +28,15 @@ class TestAdminOverviewView extends StatelessWidget {
         final categoryEntries = categoryRevenueMap.entries.toList();
 
         final totalRequests = bookings.length;
+        final pendingActions = bookings.where((b) => b.status == 'awaiting_approval').length;
+        final inProgressJobs = bookings.where((b) => b.status == 'in_progress').length;
         final quotesCount = bookings.where((b) => b.quotation != null || b.status == 'quotation_submitted').length;
         final completedCount = bookings.where((b) => b.status == 'completed' || b.status == 'Closed').length;
+        final cancelledCount = bookings.where((b) => b.status == 'cancelled' || b.status == 'rejected').length;
+
+        final cancellationRate = totalRequests > 0
+            ? ((cancelledCount / totalRequests) * 100).toStringAsFixed(1)
+            : '0.0';
 
         return ListView(
           padding: const EdgeInsets.all(24),
@@ -40,12 +48,12 @@ class TestAdminOverviewView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'System Overview & Real-Time Operations',
+                      'Operations & Business Intelligence Dashboard',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Live metrics for OneDistrict home services platform',
+                      'Live operational metrics, booking performance, and financial analytics for OneDistrict',
                       style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                     ),
                   ],
@@ -72,23 +80,25 @@ class TestAdminOverviewView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // KPI Cards Grid
+            // 8 Core Business Overview KPI Cards Grid
             GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 220,
+                maxCrossAxisExtent: 240,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 14,
-                childAspectRatio: 1.6,
+                childAspectRatio: 1.5,
               ),
               children: [
-                _kpiCard('Total Paid Bookings', '$totalRequests', Icons.receipt_long_rounded),
-                _kpiCard('Total Revenue', '₹${totalRevenue.toStringAsFixed(0)}', Icons.payments_rounded),
-                _kpiCard('Active Categories', '$activeCategories / 13', Icons.category_rounded),
-                _kpiCard('Verified Partners', '$activePartners / ${store.professionals.length}', Icons.badge_rounded),
-                _kpiCard('In-Progress Jobs', '${bookings.where((b) => b.status == 'in_progress' || b.status == 'Service In Progress').length}', Icons.sync_rounded),
-                _kpiCard('Technician Quotes', '$quotesCount', Icons.request_quote_rounded),
+                _kpiCard('Total Paid Bookings', '$totalRequests', Icons.receipt_long_rounded, 'Verified customer bookings'),
+                _kpiCard('Total Revenue', '₹${totalRevenue.toStringAsFixed(0)}', Icons.payments_rounded, 'Total collected from bookings'),
+                _kpiCard('Active Categories', '$activeCategories / $totalCategories', Icons.category_rounded, 'Enabled customer categories'),
+                _kpiCard('Verified Professionals', '$totalPartners', Icons.badge_rounded, 'Registered service partners'),
+                _kpiCard('Jobs In Progress', '$inProgressJobs', Icons.sync_rounded, 'Active partner jobs'),
+                _kpiCard('Quotations Review', '$quotesCount', Icons.request_quote_rounded, 'Technician estimates'),
+                _kpiCard('Pending Admin Actions', '$pendingActions', Icons.hourglass_top_rounded, 'Awaiting admin approval'),
+                _kpiCard('Cancellation Rate', '$cancellationRate%', Icons.cancel_outlined, 'Cancelled or rejected %'),
               ],
             ),
             const SizedBox(height: 28),
@@ -114,6 +124,11 @@ class TestAdminOverviewView extends StatelessWidget {
                         const Text(
                           'Revenue & Service Demand Distribution',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Breakdown of revenue earned across individual service categories',
+                          style: TextStyle(fontSize: 11, color: TestColors.textMuted),
                         ),
                         const SizedBox(height: 16),
                         if (categoryEntries.isEmpty)
@@ -155,10 +170,15 @@ class TestAdminOverviewView extends StatelessWidget {
                           'Booking Conversion Funnel',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black),
                         ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Lifecycle progression from booking request to completion',
+                          style: TextStyle(fontSize: 11, color: TestColors.textMuted),
+                        ),
                         const SizedBox(height: 16),
                         _funnelStep('1. Customer Booking Requests', '$totalRequests Bookings'),
                         _funnelStep('2. Technician Inspections/Quotes', '$quotesCount Submitted'),
-                        _funnelStep('3. Work In Progress', '${bookings.where((b) => b.status == "in_progress").length} Active'),
+                        _funnelStep('3. Work In Progress', '$inProgressJobs Active'),
                         _funnelStep('4. Work Completed & Closed', '$completedCount Jobs'),
                       ],
                     ),
@@ -183,6 +203,11 @@ class TestAdminOverviewView extends StatelessWidget {
                   const Text(
                     'Recent Operations Audit Log',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TestColors.black),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Audit trail recording administrative actions, price edits, and partner assignments',
+                    style: TextStyle(fontSize: 11, color: TestColors.textMuted),
                   ),
                   const SizedBox(height: 14),
                   if (store.activityLogs.isEmpty)
@@ -235,28 +260,31 @@ class TestAdminOverviewView extends StatelessWidget {
     );
   }
 
-  Widget _kpiCard(String title, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: TestColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TestColors.cardBorder),
-        boxShadow: TestDecorations.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TestColors.textMuted)),
-              Icon(icon, color: TestColors.navy, size: 20),
-            ],
-          ),
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.navy)),
-        ],
+  Widget _kpiCard(String title, String value, IconData icon, String tooltip) {
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: TestColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: TestColors.cardBorder),
+          boxShadow: TestDecorations.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: TestColors.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Icon(icon, color: TestColors.navy, size: 20),
+              ],
+            ),
+            Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.navy)),
+          ],
+        ),
       ),
     );
   }

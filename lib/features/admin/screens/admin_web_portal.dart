@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:onedistrict/core/constants/app_constants.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_operations_queue_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_bookings_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_category_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_operations_views.dart';
@@ -31,7 +32,7 @@ class AdminWebPortal extends StatefulWidget {
 
 class _AdminWebPortalState extends State<AdminWebPortal> {
   int _selected = 0;
-  static const int _sectionCount = 11;
+  static const int _sectionCount = 12;
   final List<Widget?> _pages = List<Widget?>.filled(_sectionCount, null);
   StreamSubscription<AuthState>? _authSub;
 
@@ -57,6 +58,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
 
   List<_AdminSection> get _sections => const [
         _AdminSection(title: 'Overview Dashboard', icon: Icons.grid_view_rounded, builder: TestAdminOverviewView.new),
+        _AdminSection(title: 'User Analytics & Heatmaps', icon: Icons.insights_rounded, builder: AdminUserAnalyticsView.new),
         _AdminSection(title: 'All Bookings', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
         _AdminSection(title: 'Operational Queues', icon: Icons.alt_route_rounded, builder: AdminOperationsQueueView.new),
         _AdminSection(title: 'Professionals & Skills', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
@@ -126,7 +128,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
                                 Icon(Icons.search, size: 18, color: TestColors.textMuted),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Search across 16 categories, active jobs, partners, locality coverage...',
+                                  'Search across 13 active categories, jobs, partners, analytics...',
                                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                                 ),
                               ],

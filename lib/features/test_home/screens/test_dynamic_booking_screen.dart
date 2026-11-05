@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:onedistrict/core/services/analytics_tracker.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/widgets/location_selector.dart';
 import 'package:onedistrict/features/test_home/data/test_home_store.dart';
@@ -27,6 +28,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsTracker.instance.logBookingFormStart(widget.subService.categoryName, widget.subService.name);
 
     final questions = TestServiceCatalog.getQuestions(widget.subService.categoryName);
     for (final q in questions) {
@@ -45,6 +47,8 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
   }
 
   void _submitBooking(BuildContext context, String address, double totalAmount) {
+    AnalyticsTracker.instance.logBookingFormSubmit(widget.subService.categoryName, widget.subService.name, totalAmount);
+
     final timeSlots = TestHomeStore.instance.timeSlots;
     final slotName = timeSlots.isNotEmpty && _selectedSlotIndex < timeSlots.length
         ? timeSlots[_selectedSlotIndex].slotName
@@ -408,7 +412,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   )),
             ],
 
-            // Material Procurement Options (for repair categories)
+            // Material Procurement Options
             if (!isCctv && !isPainting && !isGrooming) ...[
               const Text(
                 'Material Procurement Preference',

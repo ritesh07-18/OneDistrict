@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:onedistrict/core/services/analytics_tracker.dart';
 import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 import 'package:onedistrict/features/test_home/screens/test_category_detail_screen.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
@@ -9,7 +10,7 @@ import 'package:onedistrict/features/test_home/widgets/test_service_categories_g
 import 'package:onedistrict/features/test_home/widgets/test_spotlight_section.dart';
 import 'package:onedistrict/features/test_home/widgets/test_trust_quality_section.dart';
 
-class TestHomeDashboard extends StatelessWidget {
+class TestHomeDashboard extends StatefulWidget {
   final VoidCallback? onSeeAllCategories;
   final ValueChanged<int>? onTabChangeRequested;
 
@@ -19,7 +20,19 @@ class TestHomeDashboard extends StatelessWidget {
     this.onTabChangeRequested,
   });
 
+  @override
+  State<TestHomeDashboard> createState() => _TestHomeDashboardState();
+}
+
+class _TestHomeDashboardState extends State<TestHomeDashboard> {
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsTracker.instance.logScreenView('Home Dashboard');
+  }
+
   void _openCategoryPage(BuildContext context, String categoryName) {
+    AnalyticsTracker.instance.logCategoryView(categoryName);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -42,8 +55,9 @@ class TestHomeDashboard extends StatelessWidget {
             TestHomeHeader(
               onCategorySelected: (cat) => _openCategoryPage(context, cat.name),
               onProfileTap: () {
-                if (onTabChangeRequested != null) {
-                  onTabChangeRequested!(3); // Switch to Account tab
+                AnalyticsTracker.instance.logButtonClick('Profile Header Icon', 'Home Dashboard');
+                if (widget.onTabChangeRequested != null) {
+                  widget.onTabChangeRequested!(3); // Switch to Account tab
                 }
               },
             ),
@@ -51,29 +65,38 @@ class TestHomeDashboard extends StatelessWidget {
 
             // Promotional Banners
             TestBannerCarousel(
-              onBannerTap: (banner) => _openCategoryPage(
-                context,
-                banner.targetCategory ?? 'Electrician',
-              ),
+              onBannerTap: (banner) {
+                AnalyticsTracker.instance.logButtonClick('Banner ${banner.title}', 'Home Dashboard');
+                _openCategoryPage(
+                  context,
+                  banner.targetCategory ?? 'Electrician',
+                );
+              },
             ),
             const SizedBox(height: 24),
 
-            // Main 16 Service Categories Grid
+            // Main Service Categories Grid
             TestServiceCategoriesGrid(
-              onSeeAllTap: onSeeAllCategories,
+              onSeeAllTap: widget.onSeeAllCategories,
               onCategoryTap: (cat) => _openCategoryPage(context, cat.name),
             ),
             const SizedBox(height: 24),
 
             // In the Spotlight Section
             TestSpotlightSection(
-              onSpotlightTap: (item) => _openCategoryPage(context, item.categoryName),
+              onSpotlightTap: (item) {
+                AnalyticsTracker.instance.logButtonClick('Spotlight ${item.title}', 'Home Dashboard');
+                _openCategoryPage(context, item.categoryName);
+              },
             ),
             const SizedBox(height: 24),
 
             // Popular Services Section
             TestPopularServicesSection(
-              onServiceTap: (service) => _openCategoryPage(context, service.categoryName),
+              onServiceTap: (service) {
+                AnalyticsTracker.instance.logButtonClick('Popular ${service.name}', 'Home Dashboard');
+                _openCategoryPage(context, service.categoryName);
+              },
             ),
             const SizedBox(height: 20),
 
