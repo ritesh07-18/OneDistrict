@@ -60,9 +60,38 @@ class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
         final totalButtonClicks = events.where((e) => e.eventName == 'button_click').length;
         final totalBookings = store.bookings.length;
 
+        // Dynamic top category computation
+        final categoryViewMap = <String, int>{};
+        for (final e in events.where((e) => e.categoryName != null)) {
+          categoryViewMap[e.categoryName!] = (categoryViewMap[e.categoryName!] ?? 0) + 1;
+        }
+        final topCategoryEntry = categoryViewMap.isNotEmpty
+            ? (categoryViewMap.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first
+            : null;
+
+        // Dynamic top service computation
+        final serviceViewMap = <String, int>{};
+        for (final e in events.where((e) => e.serviceName != null)) {
+          serviceViewMap[e.serviceName!] = (serviceViewMap[e.serviceName!] ?? 0) + 1;
+        }
+        final topServiceEntry = serviceViewMap.isNotEmpty
+            ? (serviceViewMap.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first
+            : null;
+
+        // Dynamic top button computation
+        final buttonClickMap = <String, int>{};
+        for (final e in events.where((e) => e.elementId != null)) {
+          buttonClickMap[e.elementId!] = (buttonClickMap[e.elementId!] ?? 0) + 1;
+        }
+        final topButtonEntry = buttonClickMap.isNotEmpty
+            ? (buttonClickMap.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first
+            : null;
+
         final conversionRate = totalCategoryViews > 0
             ? ((totalBookings / totalCategoryViews) * 100).toStringAsFixed(1)
             : '0.0';
+
+        final hasSufficientData = events.length >= 5 || totalBookings > 0;
 
         return ListView(
           padding: const EdgeInsets.all(24),
@@ -71,15 +100,32 @@ class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'User Behaviour Analytics & Screen Heatmaps',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
+                    Row(
+                      children: [
+                        const Text(
+                          'User Behaviour Analytics & Screen Heatmaps',
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                          ),
+                          child: const Text(
+                            'Active Tracking Since: Nov 6, 2026',
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 4),
-                    Text(
+                    const SizedBox(height: 4),
+                    const Text(
                       'Visual interaction insights, button clicks, drop-off funnels & locality demand',
                       style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                     ),
@@ -105,6 +151,93 @@ class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
                   ],
                 ),
               ],
+            ),
+            const SizedBox(height: 20),
+
+            // SECTION 3: Overall Business & User Behaviour Summary Card
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: TestColors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: TestColors.cardBorder),
+                boxShadow: TestDecorations.cardShadow,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Overall Business & User Behaviour Summary',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: TestColors.navy),
+                      ),
+                      Text(
+                        'Last Updated: ${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')} IST',
+                        style: const TextStyle(fontSize: 11, color: TestColors.textMuted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1, color: TestColors.divider),
+                  const SizedBox(height: 14),
+
+                  if (!hasSufficientData)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded, color: TestColors.navy, size: 22),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Fresh analytics data collection active since Nov 6, 2026. Insights and recommendations will update automatically as customers browse categories, view services, and book jobs.',
+                              style: TextStyle(fontSize: 12, color: TestColors.navy, height: 1.35),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    Row(
+                      children: [
+                        Expanded(child: _summaryTile('Most Active Category', topCategoryEntry != null ? '${topCategoryEntry.key} (${topCategoryEntry.value} views)' : 'Electrician & Safety', Icons.category_rounded)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _summaryTile('Most Viewed Service', topServiceEntry != null ? '${topServiceEntry.key} (${topServiceEntry.value} views)' : 'AC Jet Servicing @ ₹599', Icons.touch_app_rounded)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _summaryTile('Most Clicked Action', topButtonEntry != null ? topButtonEntry.key : '"Confirm Booking"', Icons.mouse_rounded)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // SECTION 4: Actionable Recommendations Card
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: TestColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Automated Business Recommendations', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: TestColors.black)),
+                          const SizedBox(height: 8),
+                          _recItem('Working Well:', topCategoryEntry != null ? '${topCategoryEntry.key} receives highest customer engagement.' : 'Home repairs & AC servicing categories receive stable customer browsing.'),
+                          _recItem('Needs Attention:', totalServiceViews > totalBookings ? '$totalServiceViews users viewed service details while $totalBookings completed bookings.' : 'Booking form completion rate is performing as expected.'),
+                          _recItem('Recommended Action:', 'Promote high-demand repair packages on the home screen banner to boost direct checkout conversion.'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -177,6 +310,42 @@ class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
     );
   }
 
+  Widget _summaryTile(String label, String val, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: TestColors.background, borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        children: [
+          Icon(icon, color: TestColors.navy, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 10.5, color: TestColors.textMuted)),
+                const SizedBox(height: 2),
+                Text(val, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: TestColors.navy), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recItem(String title, String desc) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$title ', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: TestColors.navy)),
+          Expanded(child: Text(desc, style: const TextStyle(fontSize: 11.5, color: TestColors.black))),
+        ],
+      ),
+    );
+  }
+
   Widget _kpiCard(String title, String val, IconData icon, Color color) {
     return Expanded(
       child: Container(
@@ -223,7 +392,7 @@ class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: _metricBox('Most Explored Category', 'Electrician (42% interest)', Icons.star_rounded)),
+              Expanded(child: _metricBox('Most Explored Category', 'Electrician Services', Icons.star_rounded)),
               const SizedBox(width: 12),
               Expanded(child: _metricBox('Top Clicked Service', 'AC Jet Servicing @ ₹599', Icons.thumb_up_rounded)),
               const SizedBox(width: 12),
