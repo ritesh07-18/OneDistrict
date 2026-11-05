@@ -37,7 +37,8 @@ class _TestInspectionBookingScreenState
   @override
   void initState() {
     super.initState();
-    if (widget.categoryName.toLowerCase() == 'plumbing') {
+    final cat = widget.categoryName.toLowerCase();
+    if (cat == 'plumbing') {
       _quickProblemTags = [
         'Water Leakage',
         'Drain Blockage',
@@ -45,6 +46,15 @@ class _TestInspectionBookingScreenState
         'Pipe Burst / Leak',
         'Flush Tank Problem',
         'General Plumbing Issue',
+      ];
+    } else if (cat == 'carpentry') {
+      _quickProblemTags = [
+        'Door Jammed / Misaligned',
+        'Broken Chair / Furniture Leg',
+        'Cabinet Hinge Loose',
+        'Lock Latch Faulty',
+        'Drawer Slide Jammed',
+        'Bed Frame Creaking',
       ];
     } else {
       _quickProblemTags = [
@@ -397,7 +407,7 @@ class _TestInspectionBookingScreenState
               maxLines: 3,
               decoration: InputDecoration(
                 hintText:
-                    'Explain what issues you are facing in detail (e.g., tap leakage, pipe burst, drain blockage)...',
+                    'Explain what issues you are facing in detail (e.g., door misaligned, cabinet hinge broken, bed frame creaking)...',
                 hintStyle:
                     const TextStyle(color: TestColors.textMuted, fontSize: 13),
                 filled: true,

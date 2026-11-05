@@ -93,7 +93,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
           ],
         ),
         content: Text(
-          'Your booking for ${widget.subService.name} has been submitted for admin approval. OneDistrict will assign an electrician shortly.',
+          'Your booking for ${widget.subService.name} has been submitted for admin approval. OneDistrict will assign a verified partner shortly.',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: TestColors.textMuted),
         ),
@@ -327,8 +327,8 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
               child: Column(
                 children: [
                   RadioListTile<String>(
-                    title: const Text('Electrician / OneDistrict should arrange materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('The electrician will inspect and submit an itemized estimate for your approval before buying.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                    title: const Text('Partner / OneDistrict should arrange materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    subtitle: const Text('The partner will inspect and submit an itemized estimate for your approval before buying.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
                     value: 'electrician_provided',
                     groupValue: _procurementChoice,
                     activeColor: TestColors.navy,
@@ -340,7 +340,7 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
                   const Divider(height: 1),
                   RadioListTile<String>(
                     title: const Text('I will provide the required materials', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('You will supply spare switches, wires, or parts. Electrician will only charge for labour.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
+                    subtitle: const Text('You will supply spare parts or fittings. Partner will only charge for labour.', style: TextStyle(fontSize: 11, color: TestColors.textMuted)),
                     value: 'customer_provided',
                     groupValue: _procurementChoice,
                     activeColor: TestColors.navy,
