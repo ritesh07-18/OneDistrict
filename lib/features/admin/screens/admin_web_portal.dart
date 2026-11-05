@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:onedistrict/core/constants/app_constants.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_account_deletions_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_operations_queue_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
@@ -32,7 +33,7 @@ class AdminWebPortal extends StatefulWidget {
 
 class _AdminWebPortalState extends State<AdminWebPortal> {
   int _selected = 0;
-  static const int _sectionCount = 12;
+  static const int _sectionCount = 13;
   final List<Widget?> _pages = List<Widget?>.filled(_sectionCount, null);
   StreamSubscription<AuthState>? _authSub;
 
@@ -61,13 +62,13 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
         _AdminSection(title: 'User Analytics & Heatmaps', icon: Icons.insights_rounded, builder: AdminUserAnalyticsView.new),
         _AdminSection(title: 'All Bookings', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
         _AdminSection(title: 'Operational Queues', icon: Icons.alt_route_rounded, builder: AdminOperationsQueueView.new),
+        _AdminSection(title: 'Account Deletions', icon: Icons.delete_forever_rounded, builder: AdminAccountDeletionsView.new),
         _AdminSection(title: 'Professionals & Skills', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
         _AdminSection(title: 'Categories & Services', icon: Icons.category_rounded, builder: TestAdminCategoryManagementView.new),
         _AdminSection(title: 'Availability & Slots', icon: Icons.schedule_rounded, builder: TestAdminAvailabilityView.new),
         _AdminSection(title: 'Quotations & Materials', icon: Icons.request_quote_rounded, builder: TestAdminQuotationsView.new),
         _AdminSection(title: 'Payments & Refunds', icon: Icons.payments_rounded, builder: TestAdminPaymentsView.new),
         _AdminSection(title: 'Reviews & Ratings', icon: Icons.star_rounded, builder: TestAdminReviewsView.new),
-        _AdminSection(title: 'Reports & Export', icon: Icons.analytics_rounded, builder: TestAdminAnalyticsView.new),
         _AdminSection(title: 'Settings & Audit Logs', icon: Icons.admin_panel_settings_rounded, builder: TestAdminSettingsView.new),
       ];
 
@@ -128,7 +129,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
                                 Icon(Icons.search, size: 18, color: TestColors.textMuted),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Search across 13 active categories, jobs, partners, analytics...',
+                                  'Search across 13 active categories, jobs, deletion requests...',
                                   style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                                 ),
                               ],

@@ -13,6 +13,7 @@ import 'package:onedistrict/features/categories/screens/other_categories_screen.
 import 'package:onedistrict/features/categories/screens/wedding_events_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/listings/screens/listing_details_screen.dart';
+import 'package:onedistrict/features/profile/screens/delete_account_screen.dart';
 import 'package:onedistrict/features/properties/screens/properties_screen.dart';
 import 'package:onedistrict/features/services/screens/services_screen.dart';
 import 'package:onedistrict/features/splash/screens/splash_screen.dart';
@@ -43,6 +44,7 @@ class OdRoutes {
   static const String vehicles = '/vehicles';
   static const String businesses = '/businesses';
   static const String services = '/services';
+  static const String deleteAccount = '/delete-account';
   static const String testHome = '/test-home';
   static const String legacyHome = '/legacy-home';
 
@@ -116,6 +118,8 @@ class OdRoutes {
         return const BusinessesScreen();
       case 'services':
         return const ServicesScreen();
+      case 'delete-account':
+        return const DeleteAccountScreen();
       case 'test-home':
         return const TestHomeScreen();
       case 'legacy-home':

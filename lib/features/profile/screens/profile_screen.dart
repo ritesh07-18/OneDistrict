@@ -5,12 +5,13 @@ import 'package:onedistrict/core/constants/app_constants.dart';
 import 'package:onedistrict/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/my_listings/screens/my_listings_screen.dart';
-// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
-// import 'package:onedistrict/features/events/screens/my_tickets_screen.dart';
 import 'package:onedistrict/features/profile/screens/about_screen.dart';
+import 'package:onedistrict/features/profile/screens/cancellation_refund_policy_screen.dart';
+import 'package:onedistrict/features/profile/screens/contact_us_screen.dart';
+import 'package:onedistrict/features/profile/screens/delete_account_screen.dart';
+import 'package:onedistrict/features/profile/screens/help_support_screen.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
 import 'package:onedistrict/features/profile/screens/terms_screen.dart';
-import 'package:onedistrict/features/profile/screens/delete_account_screen.dart';
 import 'package:onedistrict/features/test_home/screens/test_home_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
@@ -32,7 +33,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     loadUserName();
-    // Refresh the profile whenever the user signs in/out via the login gate.
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
       if (mounted) {
         loadUserName();
@@ -96,7 +96,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Supabase.instance.client.auth.signOut();
 
     if (context.mounted) {
-      // Logout lands the user back on the public Home screen.
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const HomeScreen()),
@@ -128,7 +127,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+                colors: [Color(0xFF0B2463), Color(0xFF1E3A8A)],
               ),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             ),
@@ -147,7 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: const TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF2563EB),
+                        color: Color(0xFF0B2463),
                       ),
                     ),
                   ),
@@ -182,6 +181,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _sectionHeader(lang.tr('account')),
                   const SizedBox(height: 8),
                   _menuTile(
+                    Icons.home_repair_service_rounded,
+                    const Color(0xFF0B2463),
+                    'OneDistrict Home Services',
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TestHomeScreen()),
+                    ),
+                  ),
+                  _menuTile(
                     Icons.list_alt,
                     const Color(0xFF2563EB),
                     lang.tr('my_listings'),
@@ -190,38 +198,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       MaterialPageRoute(builder: (_) => const MyListingsScreen()),
                     ),
                   ),
-                  _menuTile(
-                    Icons.home_repair_service_rounded,
-                    const Color(0xFF0B2463),
-                    'New Test Home Screen (Experimental)',
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const TestHomeScreen()),
-                    ),
-                  ),
-                  // TICKETS-DISABLED: "My Tickets" tile hidden while the
-                  // ticket feature is turned off.
-                  // _menuTile(
-                  //   Icons.confirmation_number,
-                  //   const Color(0xFF7C3AED),
-                  //   'My Tickets',
-                  //   () => Navigator.push(
-                  //     context,
-                  //     MaterialPageRoute(builder: (_) => const MyTicketsScreen()),
-                  //   ),
-                  // ),
                   if (isAdmin)
                     _menuTile(
                       Icons.admin_panel_settings,
-                      const Color(0xFF2563EB),
-                      lang.tr('admin_panel'),
+                      const Color(0xFF0B2463),
+                      'Central Operations Portal (Admin)',
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const AdminScreen()),
                       ),
                     ),
                   const SizedBox(height: 24),
-                  _sectionHeader(lang.tr('information')),
+                  _sectionHeader('LEGAL & HELP SUPPORT'),
                   const SizedBox(height: 8),
                   Card(
                     clipBehavior: Clip.antiAlias,
@@ -231,29 +219,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: ExpansionTile(
-                      leading: const Icon(Icons.more_horiz, color: Color(0xFF2563EB)),
-                      title: Text(
-                        lang.tr('more_information'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      initiallyExpanded: true,
+                      leading: const Icon(Icons.shield_rounded, color: Color(0xFF0B2463)),
+                      title: const Text(
+                        'Legal Documents & Support Center',
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       childrenPadding: const EdgeInsets.only(bottom: 8),
-                      iconColor: const Color(0xFF2563EB),
-                      collapsedIconColor: const Color(0xFF2563EB),
+                      iconColor: const Color(0xFF0B2463),
+                      collapsedIconColor: const Color(0xFF0B2463),
                       children: [
-                        _infoTile(Icons.language, const Color(0xFF7C3AED), lang.tr('language'), () => _showLanguagePicker(context)),
-                        _infoTile(Icons.info_outline, Colors.blue, lang.tr('about'), () => Navigator.push(
+                        _infoTile(Icons.help_outline_rounded, Colors.purple, 'Help & Support FAQs', () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const AboutScreen()),
+                          MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
                         )),
-                        _infoTile(Icons.privacy_tip_outlined, Color(0xFF16A34A), lang.tr('privacy'), () => Navigator.push(
+                        _infoTile(Icons.receipt_long_rounded, Colors.orange, 'Cancellation & Refund Policy', () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const CancellationRefundPolicyScreen()),
+                        )),
+                        _infoTile(Icons.contact_support_outlined, const Color(0xFF0EA5E9), 'Contact Us', () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ContactUsScreen()),
+                        )),
+                        _infoTile(Icons.privacy_tip_outlined, const Color(0xFF16A34A), lang.tr('privacy'), () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
                         )),
-                        _infoTile(Icons.description_outlined, Colors.orange, lang.tr('terms'), () => Navigator.push(
+                        _infoTile(Icons.description_outlined, Colors.blue, lang.tr('terms'), () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const TermsScreen()),
                         )),
-                        _infoTile(Icons.support_agent, const Color(0xFF0EA5E9), lang.tr('contact'), () => _showContactDialog(context)),
+                        _infoTile(Icons.info_outline, Colors.grey, lang.tr('about'), () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AboutScreen()),
+                        )),
+                        _infoTile(Icons.language, const Color(0xFF7C3AED), lang.tr('language'), () => _showLanguagePicker(context)),
                         const NotificationSettingsTile(),
                         ListTile(
                           leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF64748B)),
@@ -261,9 +261,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             lang.tr('version'),
                             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                           ),
-                          trailing: Text(
-                            lang.tr('version_val').replaceFirst('${lang.tr('version')} ', ''),
-                            style: const TextStyle(color: Colors.grey, fontSize: 13),
+                          trailing: const Text(
+                            '1.0.8 (Build 8)',
+                            style: TextStyle(color: Colors.grey, fontSize: 13),
                           ),
                           dense: true,
                         ),
@@ -330,7 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Row(
               children: [
                 if (lang.locale.languageCode == 'en')
-                  const Icon(Icons.check, color: Color(0xFF2563EB), size: 20),
+                  const Icon(Icons.check, color: Color(0xFF0B2463), size: 20),
                 const SizedBox(width: 8),
                 Text(lang.tr('english')),
               ],
@@ -341,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Row(
               children: [
                 if (lang.locale.languageCode == 'hi')
-                  const Icon(Icons.check, color: Color(0xFF2563EB), size: 20),
+                  const Icon(Icons.check, color: Color(0xFF0B2463), size: 20),
                 const SizedBox(width: 8),
                 Text(lang.tr('hindi')),
               ],
@@ -354,42 +354,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (currentLang.locale.languageCode != selected) {
       currentLang.toggleLanguage();
     }
-  }
-
-  Future<void> _showContactDialog(BuildContext context) async {
-    final lang = Provider.of<LanguageProvider>(context, listen: false);
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          lang.tr('contact'),
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.email, color: Color(0xFF2563EB)),
-              title: Text('ritesh@onedistrict.in'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.phone, color: Color(0xFF2563EB)),
-              title: Text('+91 7398500509'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(lang.tr('cancel')),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _sectionHeader(String title) {
