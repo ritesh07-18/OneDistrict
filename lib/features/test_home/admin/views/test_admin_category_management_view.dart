@@ -15,8 +15,10 @@ class TestAdminCategoryManagementView extends StatefulWidget {
 class _TestAdminCategoryManagementViewState
     extends State<TestAdminCategoryManagementView> {
   final _store = TestHomeStore.instance;
+  int _selectedTab = 0; // 0: All Categories, 1: Add New Category, 2: Pricing Management
   String? _expandedCategory;
-  int _selectedTab = 0; // 0: Manage Existing, 1: Add New Category
+  String _searchQuery = '';
+  String _pricingSearchQuery = '';
 
   // Controllers for Add New Category Form
   final _newCatNameCtrl = TextEditingController();
@@ -41,44 +43,8 @@ class _TestAdminCategoryManagementViewState
   }
 
   void _toggleCategory(TestCategoryItem cat, bool newValue) {
-    final activeBookingsCount = _store.bookings
-        .where((b) =>
-            b.categoryName.toLowerCase() == cat.name.toLowerCase() &&
-            b.status != 'completed' &&
-            b.status != 'Closed' &&
-            b.status != 'cancelled')
-        .length;
-
-    if (!newValue && activeBookingsCount > 0) {
-      showDialog(
-        context: context,
-        builder: (dialogCtx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Disable Category Confirmation', style: TextStyle(fontWeight: FontWeight.w800)),
-          content: Text(
-            'The category "${cat.name}" has $activeBookingsCount active customer booking(s). Disabling it will hide it from new customer bookings while leaving existing active bookings intact. Proceed?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel', style: TextStyle(color: TestColors.textMuted)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogCtx);
-                _store.toggleCategoryEnabled(cat.name, false);
-                setState(() {});
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
-              child: const Text('Disable Category'),
-            ),
-          ],
-        ),
-      );
-    } else {
-      _store.toggleCategoryEnabled(cat.name, newValue);
-      setState(() {});
-    }
+    _store.toggleCategoryEnabled(cat.name, newValue);
+    setState(() {});
   }
 
   void _showEditCategoryModal(BuildContext context, TestCategoryItem cat) {
@@ -461,7 +427,6 @@ class _TestAdminCategoryManagementViewState
       return;
     }
 
-    // Validate sub-services
     final subsToSave = <TestSubService>[];
     for (int i = 0; i < _newSubRows.length; i++) {
       final row = _newSubRows[i];
@@ -509,7 +474,7 @@ class _TestAdminCategoryManagementViewState
     _newSubRows.add(_NewSubServiceFormEntry());
 
     setState(() {
-      _selectedTab = 0; // Switch to Manage Existing Categories tab
+      _selectedTab = 0; // Switch to All Categories tab
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -545,37 +510,23 @@ class _TestAdminCategoryManagementViewState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Category & Pricing Management System',
+                      'Service & Pricing Management',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Manage existing categories & sub-service prices, or create brand new categories with dynamic sub-services',
+                      'Centralized category management, sub-service configuration, and global pricing controls',
                       style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                     ),
                   ],
                 ),
                 Row(
                   children: [
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _selectedTab == 0 ? TestColors.navy : TestColors.white,
-                        foregroundColor: _selectedTab == 0 ? Colors.white : TestColors.black,
-                      ),
-                      onPressed: () => setState(() => _selectedTab = 0),
-                      icon: const Icon(Icons.list_alt_rounded, size: 16),
-                      label: const Text('Manage Categories', style: TextStyle(fontWeight: FontWeight.w800)),
-                    ),
+                    _tabButton(0, 'All Categories', Icons.list_alt_rounded),
                     const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _selectedTab == 1 ? TestColors.navy : TestColors.white,
-                        foregroundColor: _selectedTab == 1 ? Colors.white : TestColors.black,
-                      ),
-                      onPressed: () => setState(() => _selectedTab = 1),
-                      icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-                      label: const Text('+ Add New Category', style: TextStyle(fontWeight: FontWeight.w800)),
-                    ),
+                    _tabButton(1, 'Add New Category', Icons.add_circle_outline_rounded),
+                    const SizedBox(width: 8),
+                    _tabButton(2, 'Pricing Management', Icons.payments_rounded),
                   ],
                 ),
               ],
@@ -583,8 +534,24 @@ class _TestAdminCategoryManagementViewState
             const SizedBox(height: 24),
 
             if (_selectedTab == 0) ...[
-              // TAB 1: MANAGE EXISTING CATEGORIES & SERVICES
-              ...categories.map((cat) {
+              // TAB 0: ALL CATEGORIES
+              TextField(
+                onChanged: (val) => setState(() => _searchQuery = val),
+                decoration: InputDecoration(
+                  hintText: 'Search categories...',
+                  prefixIcon: const Icon(Icons.search, color: TestColors.navy),
+                  filled: true,
+                  fillColor: TestColors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: TestColors.cardBorder)),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              ...categories.where((cat) {
+                if (_searchQuery.isEmpty) return true;
+                return cat.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                    cat.description.toLowerCase().contains(_searchQuery.toLowerCase());
+              }).map((cat) {
                 final subServices = TestServiceCatalog.getSubServices(cat.name);
                 final isExpanded = _expandedCategory == cat.name;
 
@@ -640,7 +607,7 @@ class _TestAdminCategoryManagementViewState
                           children: [
                             IconButton(
                               icon: const Icon(Icons.edit_outlined, color: TestColors.navy, size: 20),
-                              tooltip: 'Edit Category Details',
+                              tooltip: 'Edit Category',
                               onPressed: () => _showEditCategoryModal(context, cat),
                             ),
                             const SizedBox(width: 4),
@@ -796,8 +763,8 @@ class _TestAdminCategoryManagementViewState
                   ),
                 );
               }),
-            ] else ...[
-              // TAB 2: ADD NEW CATEGORY & SUB-SERVICES FORM
+            ] else if (_selectedTab == 1) ...[
+              // TAB 1: ADD NEW CATEGORY & SUB-SERVICES FORM
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -956,10 +923,112 @@ class _TestAdminCategoryManagementViewState
                   ],
                 ),
               ),
+            ] else ...[
+              // TAB 2: PRICING MANAGEMENT GLOBAL TABLE
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: TestColors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: TestColors.cardBorder),
+                  boxShadow: TestDecorations.cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Global Pricing Management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TestColors.black)),
+                    const SizedBox(height: 4),
+                    const Text('Manage and update individual sub-service prices across all categories instantly.', style: TextStyle(fontSize: 12, color: TestColors.textMuted)),
+                    const SizedBox(height: 16),
+                    TextField(
+                      onChanged: (val) => setState(() => _pricingSearchQuery = val),
+                      decoration: InputDecoration(
+                        hintText: 'Search sub-services or categories for pricing...',
+                        prefixIcon: const Icon(Icons.search, color: TestColors.navy),
+                        filled: true,
+                        fillColor: TestColors.background,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        headingRowColor: WidgetStateProperty.all(TestColors.background),
+                        columns: const [
+                          DataColumn(label: Text('Category', style: TextStyle(fontWeight: FontWeight.w800))),
+                          DataColumn(label: Text('Sub-Service Name', style: TextStyle(fontWeight: FontWeight.w800))),
+                          DataColumn(label: Text('Current Price', style: TextStyle(fontWeight: FontWeight.w800))),
+                          DataColumn(label: Text('Pricing Unit', style: TextStyle(fontWeight: FontWeight.w800))),
+                          DataColumn(label: Text('Status', style: TextStyle(fontWeight: FontWeight.w800))),
+                          DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.w800))),
+                        ],
+                        rows: [
+                          for (final cat in categories)
+                            for (final sub in TestServiceCatalog.getSubServices(cat.name))
+                              if (_pricingSearchQuery.isEmpty ||
+                                  cat.name.toLowerCase().contains(_pricingSearchQuery.toLowerCase()) ||
+                                  sub.name.toLowerCase().contains(_pricingSearchQuery.toLowerCase()))
+                                DataRow(
+                                  cells: [
+                                    DataCell(Text(cat.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                                    DataCell(Text(sub.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                                    DataCell(Text('₹${sub.startingPrice.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, color: TestColors.navy))),
+                                    DataCell(Text(sub.unitLabel)),
+                                    DataCell(
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: sub.isEnabled ? const Color(0xFFDCFCE7) : Colors.red[50],
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          sub.isEnabled ? 'ACTIVE' : 'ARCHIVED',
+                                          style: TextStyle(
+                                            color: sub.isEnabled ? const Color(0xFF15803D) : Colors.red,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      OutlinedButton(
+                                        onPressed: () => _showEditPriceModal(context, cat, sub),
+                                        style: OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          side: const BorderSide(color: TestColors.navy),
+                                        ),
+                                        child: const Text('Edit Price', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: TestColors.navy)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ],
         );
       },
+    );
+  }
+
+  Widget _tabButton(int tabIndex, String label, IconData icon) {
+    final active = _selectedTab == tabIndex;
+    return ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: active ? TestColors.navy : TestColors.white,
+        foregroundColor: active ? Colors.white : TestColors.black,
+        elevation: active ? 2 : 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      onPressed: () => setState(() => _selectedTab = tabIndex),
+      icon: Icon(icon, size: 16),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
     );
   }
 }
