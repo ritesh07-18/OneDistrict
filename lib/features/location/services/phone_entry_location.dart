@@ -5,7 +5,7 @@ import 'package:onedistrict/core/widgets/hover_toast.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/services/device_location_service.dart';
-import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
+import 'package:onedistrict/features/location/services/google_geocoding_service.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 
 /// Asks for location permission and pins the device's position the moment a
@@ -38,7 +38,7 @@ Future<void> requestLocationOnPhoneEntry(BuildContext context) async {
   String address = '';
   try {
     address =
-        await MapboxGeocodingService.reverse(point.latitude, point.longitude) ??
+        await GoogleGeocodingService.reverse(point.latitude, point.longitude) ??
             '';
   } catch (_) {
     address = '';

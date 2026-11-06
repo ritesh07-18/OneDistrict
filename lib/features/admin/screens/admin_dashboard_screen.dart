@@ -13,9 +13,8 @@ import 'package:onedistrict/features/admin/screens/suggestions_admin_screen.dart
 import 'package:onedistrict/features/admin/screens/reset_password_admin_screen.dart';
 import 'package:onedistrict/features/admin/screens/analytics_screen.dart';
 import 'package:onedistrict/features/admin/screens/home_sections_admin_screen.dart';
-// TICKETS-DISABLED: import kept out while the ticket feature is turned off.
-// import 'package:onedistrict/features/events/admin/admin_events_hub_screen.dart';
 import 'package:onedistrict/features/admin/screens/contact_analytics_screen.dart';
+import 'package:onedistrict/features/admin/screens/admin_service_partners_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -98,6 +97,14 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                   const SizedBox(height: 24),
                   _sectionCard(
+                    'Partner Applications & Verification',
+                    Icons.assignment_ind,
+                    const Color(0xFF2563EB),
+                    'Review and verify service partner registrations',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminServicePartnersScreen())),
+                  ),
+                  const SizedBox(height: 12),
+                  _sectionCard(
                     tr('listing_management'),
                     Icons.list_alt,
                     Colors.blue,
@@ -168,7 +175,6 @@ class _AdminScreenState extends State<AdminScreen> {
                     tr('home_sections_sub'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeSectionsAdminScreen())),
                   ),
-
                 ],
               ),
             ),

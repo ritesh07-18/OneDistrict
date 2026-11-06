@@ -100,10 +100,15 @@ class _CartReviewSheetState extends State<CartReviewSheet> {
         paymentStatus: paymentVerified ? 'verified' : 'pending',
       );
 
+      final loc = Provider.of<UserLocationProvider>(context, listen: false).location;
       final rawDetails = {
         'service_id': item.service.id,
         'preferred_date': DateTime.now().toIso8601String().split('T')[0],
         'description': 'Multi-item Cart Order (${item.quantity}x)',
+        if (loc != null) ...{
+          'latitude': loc.latitude,
+          'longitude': loc.longitude,
+        },
       };
 
       _store.addBooking(newBooking, rawDetails);

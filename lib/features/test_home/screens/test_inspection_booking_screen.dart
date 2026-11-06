@@ -202,10 +202,15 @@ class _TestInspectionBookingScreenState
       inspectionFee: widget.inspectionFee,
     );
 
+    final loc = Provider.of<UserLocationProvider>(context, listen: false).location;
     final rawDetails = {
       'service_id': '00000000-0000-0000-0000-000000000000',
       'preferred_date': DateTime.now().toIso8601String().split('T')[0],
       'description': problemDesc,
+      if (loc != null) ...{
+        'latitude': loc.latitude,
+        'longitude': loc.longitude,
+      },
     };
 
     TestHomeStore.instance.addBooking(newBooking, rawDetails);

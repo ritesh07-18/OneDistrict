@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:onedistrict/features/location/config/geo_settings.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';

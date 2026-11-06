@@ -4,6 +4,31 @@ import 'package:onedistrict/features/test_home/models/test_service_models.dart';
 class TestServiceCatalog {
   TestServiceCatalog._();
 
+  static void addSubService(String categoryName, TestSubService sub) {
+    catalog[categoryName] ??= [];
+    catalog[categoryName]!.insert(0, sub);
+  }
+
+  static void archiveSubService(String categoryName, String subId) {
+    final list = catalog[categoryName];
+    if (list != null) {
+      final idx = list.indexWhere((s) => s.id == subId);
+      if (idx >= 0) {
+        list[idx].isEnabled = false;
+      }
+    }
+  }
+
+  static void restoreSubService(String categoryName, String subId) {
+    final list = catalog[categoryName];
+    if (list != null) {
+      final idx = list.indexWhere((s) => s.id == subId);
+      if (idx >= 0) {
+        list[idx].isEnabled = true;
+      }
+    }
+  }
+
   /// Subcategories list per category
   static final Map<String, List<TestSubcategoryItem>> subcategories = {
     'Electrician': [

@@ -92,14 +92,14 @@ class TestPopularService {
 
 class TestSubService {
   final String id;
-  final String name;
+  String name;
   final String categoryName;
   final String subcategoryName;
-  final String imageUrl;
-  final String description;
+  String imageUrl;
+  String description;
   double startingPrice;
   double? previousPrice;
-  final String unitLabel;
+  String unitLabel;
   final String pricingType; // 'fixed', 'starting', 'per_unit', 'per_bhk', 'per_sqft'
   final List<String> whatsIncluded;
   final List<String> whatsExcluded;

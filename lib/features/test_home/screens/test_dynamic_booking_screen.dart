@@ -71,10 +71,15 @@ class _TestDynamicBookingScreenState extends State<TestDynamicBookingScreen> {
       assignedProfessional: null,
     );
 
+    final loc = Provider.of<UserLocationProvider>(context, listen: false).location;
     final rawDetails = {
       'service_id': widget.subService.id,
       'preferred_date': DateTime.now().toIso8601String().split('T')[0],
       'description': _answers.toString(),
+      if (loc != null) ...{
+        'latitude': loc.latitude,
+        'longitude': loc.longitude,
+      },
     };
 
     TestHomeStore.instance.addBooking(newBooking, rawDetails);

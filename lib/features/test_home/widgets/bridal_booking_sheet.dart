@@ -134,11 +134,16 @@ class _BridalBookingSheetState extends State<BridalBookingSheet> {
       paymentStatus: 'pending',
     );
 
+    final loc = Provider.of<UserLocationProvider>(context, listen: false).location;
     final rawDetails = {
       'service_id': widget.subService.id,
       'preferred_date': _selectedDate.toIso8601String().split('T')[0],
       'description':
           'Bridal 12-Month Request: $_selectedPackage, Event: $_eventType on $formattedDate ($formattedTime)',
+      if (loc != null) ...{
+        'latitude': loc.latitude,
+        'longitude': loc.longitude,
+      },
     };
 
     TestHomeStore.instance.addBooking(newBooking, rawDetails);

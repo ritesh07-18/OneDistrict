@@ -137,7 +137,7 @@ Future<T?> odPush<T>(
   Widget screen, {
   String? location,
 }) {
-  return Navigator.of(context).push<T>(
+  return Navigator.of(context, rootNavigator: true).push<T>(
     MaterialPageRoute<T>(
       settings: RouteSettings(name: location),
       builder: (_) => screen,

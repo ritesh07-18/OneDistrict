@@ -1,11 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:onedistrict/config/mapbox_config.dart';
-import 'package:onedistrict/features/location/constants/map_constants.dart';
-import 'package:onedistrict/features/location/widgets/location_marker.dart';
-import 'package:onedistrict/features/location/widgets/map_attribution.dart';
-import 'package:onedistrict/features/location/widgets/map_tile_layer.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 /// A small, non-interactive map centred on one coordinate.
 ///
@@ -33,54 +27,24 @@ class LocationMapPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final position = LatLng(latitude, longitude);
 
-    if (!hasMapboxToken) {
-      return Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.map_outlined, color: scheme.onSurfaceVariant),
-            const SizedBox(height: 6),
-            Text(
-              'Map unavailable',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final point = LatLng(latitude, longitude);
-    final map = FlutterMap(
-      options: MapOptions(
-        initialCenter: point,
-        initialZoom: zoom ?? MapConstants.previewZoom,
-        minZoom: MapConstants.minZoom,
-        maxZoom: MapConstants.maxZoom,
-        interactionOptions: const InteractionOptions(
-          flags: InteractiveFlag.none,
-        ),
+    final map = GoogleMap(
+      initialCameraPosition: CameraPosition(
+        target: position,
+        zoom: zoom ?? 15.0,
       ),
-      children: [
-        const MapTileLayer(),
-        MarkerLayer(
-          markers: [
-            Marker(
-              point: point,
-              width: 26,
-              height: 26,
-              child: LocationMarker(color: markerColor),
-            ),
-          ],
+      markers: {
+        Marker(
+          markerId: const MarkerId('preview_marker'),
+          position: position,
         ),
-      ],
+      },
+      zoomControlsEnabled: false,
+      scrollGesturesEnabled: false,
+      zoomGesturesEnabled: false,
+      rotateGesturesEnabled: false,
+      tiltGesturesEnabled: false,
     );
 
     return ClipRRect(
@@ -98,8 +62,6 @@ class LocationMapPreview extends StatelessWidget {
                       child: InkWell(onTap: onTap, child: map),
                     ),
             ),
-            if (showAttribution)
-              const Positioned(right: 6, bottom: 4, child: MapAttribution()),
           ],
         ),
       ),

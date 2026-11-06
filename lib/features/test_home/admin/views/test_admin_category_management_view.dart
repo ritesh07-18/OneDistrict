@@ -44,6 +44,7 @@ class _TestAdminCategoryManagementViewState
               onPressed: () {
                 Navigator.pop(dialogCtx);
                 _store.toggleCategoryEnabled(cat.name, false);
+                setState(() {});
               },
               style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
               child: const Text('Disable Category'),
@@ -53,69 +54,330 @@ class _TestAdminCategoryManagementViewState
       );
     } else {
       _store.toggleCategoryEnabled(cat.name, newValue);
+      setState(() {});
     }
   }
 
-  void _showEditCategoryModal(BuildContext context, TestCategoryItem cat) {
-    final nameCtrl = TextEditingController(text: cat.name);
-    final descCtrl = TextEditingController(text: cat.description);
+  void _showAddSubServiceModal(BuildContext context, TestCategoryItem cat) {
+    final nameCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final priceCtrl = TextEditingController();
+    final unitCtrl = TextEditingController(text: 'per visit');
+    final imageCtrl = TextEditingController(text: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80');
+    bool isActive = true;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setModalState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Add Sub-Service to "${cat.name}"', style: const TextStyle(fontWeight: FontWeight.w800)),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Sub-Service Name:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(controller: nameCtrl, decoration: _inputDec('e.g. Geyser Installation')),
+                  const SizedBox(height: 12),
+                  const Text('Description:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(controller: descCtrl, maxLines: 2, decoration: _inputDec('Brief description of service')),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Price (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: _inputDec('e.g. 299')),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Pricing Unit:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            TextField(controller: unitCtrl, decoration: _inputDec('e.g. per visit')),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Image URL:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(controller: imageCtrl, decoration: _inputDec('https://...')),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Text('Active Status:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      const Spacer(),
+                      Switch(
+                        value: isActive,
+                        activeThumbColor: TestColors.navy,
+                        onChanged: (val) => setModalState(() => isActive = val),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                final name = nameCtrl.text.trim();
+                final price = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
+                if (name.isEmpty || price <= 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please enter a valid name and positive price.'), backgroundColor: Colors.red),
+                  );
+                  return;
+                }
+                final newSub = TestSubService(
+                  id: 'sub_${DateTime.now().millisecondsSinceEpoch}',
+                  name: name,
+                  categoryName: cat.name,
+                  subcategoryName: 'General',
+                  imageUrl: imageCtrl.text.trim().isEmpty ? 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=80' : imageCtrl.text.trim(),
+                  description: descCtrl.text.trim(),
+                  startingPrice: price,
+                  unitLabel: unitCtrl.text.trim(),
+                  isEnabled: isActive,
+                );
+                TestServiceCatalog.addSubService(cat.name, newSub);
+                _store.logActivity(
+                  adminUser: 'Founder Admin',
+                  action: 'Added Sub-Service',
+                  details: 'Added sub-service "$name" to "${cat.name}" at ₹$price ${unitCtrl.text.trim()}',
+                  recordId: newSub.id,
+                );
+                Navigator.pop(dialogCtx);
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Sub-service "$name" added successfully!'), backgroundColor: TestColors.navy),
+                );
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
+              child: const Text('Add Sub-Service'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showEditPriceModal(BuildContext context, TestCategoryItem cat, TestSubService sub) {
+    final priceCtrl = TextEditingController(text: sub.startingPrice.toStringAsFixed(0));
+    final unitCtrl = TextEditingController(text: sub.unitLabel);
 
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Edit Category: ${cat.name}', style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text('Edit Price: ${sub.name}', style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Category Title:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const Text('New Price (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            TextField(
-              controller: nameCtrl,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: TestColors.background,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-              ),
-            ),
+            TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: _inputDec('e.g. 199')),
             const SizedBox(height: 12),
-            const Text('Description:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const Text('Pricing Unit:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            TextField(
-              controller: descCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: TestColors.background,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-              ),
-            ),
+            TextField(controller: unitCtrl, decoration: _inputDec('e.g. per switch')),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(dialogCtx);
+              final newPrice = double.tryParse(priceCtrl.text.trim()) ?? -1;
+              if (newPrice < 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please enter a valid positive price.'), backgroundColor: Colors.red),
+                );
+                return;
+              }
+              sub.startingPrice = newPrice;
+              sub.unitLabel = unitCtrl.text.trim();
               _store.logActivity(
                 adminUser: 'Founder Admin',
-                action: 'Edited Category Details',
-                details: 'Updated title/description for category "${cat.name}".',
-                recordId: cat.id,
+                action: 'Updated Sub-Service Price',
+                details: 'Updated price for "${sub.name}" to ₹$newPrice ${sub.unitLabel}',
+                recordId: sub.id,
               );
+              Navigator.pop(dialogCtx);
+              setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Category "${cat.name}" updated!'), backgroundColor: TestColors.navy),
+                SnackBar(content: Text('Price updated for "${sub.name}" to ₹$newPrice ${sub.unitLabel}!'), backgroundColor: TestColors.navy),
               );
             },
             style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
-            child: const Text('Save Changes'),
+            child: const Text('Save Price'),
           ),
         ],
       ),
+    );
+  }
+
+  void _showEditSubServiceModal(BuildContext context, TestCategoryItem cat, TestSubService sub) {
+    final nameCtrl = TextEditingController(text: sub.name);
+    final descCtrl = TextEditingController(text: sub.description);
+    final priceCtrl = TextEditingController(text: sub.startingPrice.toStringAsFixed(0));
+    final unitCtrl = TextEditingController(text: sub.unitLabel);
+    final imageCtrl = TextEditingController(text: sub.imageUrl);
+    bool isActive = sub.isEnabled;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setModalState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Edit Details: ${sub.name}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Sub-Service Name:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(controller: nameCtrl, decoration: _inputDec('Name')),
+                  const SizedBox(height: 12),
+                  const Text('Description:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(controller: descCtrl, maxLines: 2, decoration: _inputDec('Description')),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Price (₹):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: _inputDec('Price')),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Pricing Unit:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            TextField(controller: unitCtrl, decoration: _inputDec('Unit')),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Image URL:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  TextField(controller: imageCtrl, decoration: _inputDec('Image URL')),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Text('Active Status:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      const Spacer(),
+                      Switch(
+                        value: isActive,
+                        activeThumbColor: TestColors.navy,
+                        onChanged: (val) => setModalState(() => isActive = val),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                sub.name = nameCtrl.text.trim();
+                sub.description = descCtrl.text.trim();
+                sub.startingPrice = double.tryParse(priceCtrl.text.trim()) ?? sub.startingPrice;
+                sub.unitLabel = unitCtrl.text.trim();
+                sub.imageUrl = imageCtrl.text.trim();
+                sub.isEnabled = isActive;
+                _store.logActivity(
+                  adminUser: 'Founder Admin',
+                  action: 'Updated Sub-Service Details',
+                  details: 'Updated details for sub-service "${sub.name}".',
+                  recordId: sub.id,
+                );
+                Navigator.pop(dialogCtx);
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Sub-service "${sub.name}" updated successfully!'), backgroundColor: TestColors.navy),
+                );
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: TestColors.navy),
+              child: const Text('Save Changes'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showArchiveConfirmation(BuildContext context, TestCategoryItem cat, TestSubService sub) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Archive Sub-Service', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(
+          'Are you sure you want to archive "${sub.name}"? It will be hidden from new customer bookings while preserving all historical booking records, invoices, and past pricing.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('Cancel', style: TextStyle(color: TestColors.textMuted))),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              TestServiceCatalog.archiveSubService(cat.name, sub.id);
+              _store.logActivity(
+                adminUser: 'Founder Admin',
+                action: 'Archived Sub-Service',
+                details: 'Archived sub-service "${sub.name}" under "${cat.name}".',
+                recordId: sub.id,
+              );
+              setState(() {});
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Sub-service "${sub.name}" archived successfully!'), backgroundColor: TestColors.navy),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _inputDec(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: TestColors.background,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
     );
   }
 
@@ -136,13 +398,13 @@ class _TestAdminCategoryManagementViewState
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Category & Service ON/OFF Management (${categories.length})',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
+                    const Text(
+                      'Category & Dynamic Sub-Service Management',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: TestColors.black),
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Backend-driven visibility toggles for categories and individual sub-services across OneDistrict app',
+                      'Manage categories, edit individual sub-service prices & units, add new services, and archive/restore records',
                       style: TextStyle(fontSize: 12, color: TestColors.textMuted),
                     ),
                   ],
@@ -150,7 +412,7 @@ class _TestAdminCategoryManagementViewState
                 ElevatedButton.icon(
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('New category form initialized.'), backgroundColor: TestColors.navy),
+                      const SnackBar(content: Text('New category creator ready.'), backgroundColor: TestColors.navy),
                     );
                   },
                   icon: const Icon(Icons.add_rounded, size: 18),
@@ -233,7 +495,7 @@ class _TestAdminCategoryManagementViewState
                       ),
                     ),
 
-                    // Expandable Sub-Services List
+                    // Expandable Sub-Services List & Add Button
                     if (isExpanded) ...[
                       const Divider(height: 1),
                       Container(
@@ -242,7 +504,22 @@ class _TestAdminCategoryManagementViewState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Individual Sub-Services for "${cat.name}"', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: TestColors.navy)),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('Sub-Services for "${cat.name}"', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: TestColors.navy)),
+                                ElevatedButton.icon(
+                                  onPressed: () => _showAddSubServiceModal(context, cat),
+                                  icon: const Icon(Icons.add, size: 14),
+                                  label: const Text('Add Sub-Service', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TestColors.navy,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  ),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 10),
                             ...subServices.map((sub) => Container(
                               margin: const EdgeInsets.only(bottom: 8),
@@ -250,7 +527,7 @@ class _TestAdminCategoryManagementViewState
                               decoration: BoxDecoration(
                                 color: TestColors.white,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: TestColors.cardBorder),
+                                border: Border.all(color: sub.isEnabled ? TestColors.cardBorder : Colors.red.withValues(alpha: 0.3)),
                               ),
                               child: Row(
                                 children: [
@@ -258,22 +535,53 @@ class _TestAdminCategoryManagementViewState
                                     borderRadius: BorderRadius.circular(6),
                                     child: Image.network(
                                       sub.imageUrl,
-                                      width: 36,
-                                      height: 36,
+                                      width: 40,
+                                      height: 40,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, _) => Container(width: 36, height: 36, color: TestColors.navy),
+                                      errorBuilder: (_, __, _) => Container(width: 40, height: 40, color: TestColors.navy),
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(sub.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-                                        Text('₹${sub.startingPrice.toStringAsFixed(0)} ${sub.unitLabel}', style: const TextStyle(fontSize: 10.5, color: TestColors.navy, fontWeight: FontWeight.bold)),
+                                        Row(
+                                          children: [
+                                            Text(sub.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                            if (!sub.isEnabled) ...[
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(4)),
+                                                child: const Text('ARCHIVED', style: TextStyle(color: Colors.red, fontSize: 8.5, fontWeight: FontWeight.bold)),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text('₹${sub.startingPrice.toStringAsFixed(0)} ${sub.unitLabel} • ${sub.description}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: TestColors.textMuted)),
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
+                                  // Edit Price Button
+                                  OutlinedButton(
+                                    onPressed: () => _showEditPriceModal(context, cat, sub),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      side: const BorderSide(color: TestColors.navy),
+                                    ),
+                                    child: const Text('Edit Price', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: TestColors.navy)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  // Edit Details Button
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined, size: 18, color: TestColors.navy),
+                                    tooltip: 'Edit Details',
+                                    onPressed: () => _showEditSubServiceModal(context, cat, sub),
+                                  ),
+                                  // ON/OFF Switch
                                   Switch(
                                     value: sub.isEnabled,
                                     activeThumbColor: TestColors.navy,
@@ -289,6 +597,27 @@ class _TestAdminCategoryManagementViewState
                                         ),
                                       );
                                     },
+                                  ),
+                                  // More / Archive Menu
+                                  PopupMenuButton<String>(
+                                    icon: const Icon(Icons.more_vert, size: 18),
+                                    onSelected: (val) {
+                                      if (val == 'archive') {
+                                        _showArchiveConfirmation(context, cat, sub);
+                                      } else if (val == 'restore') {
+                                        TestServiceCatalog.restoreSubService(cat.name, sub.id);
+                                        setState(() {});
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text('Sub-service "${sub.name}" restored!'), backgroundColor: TestColors.navy),
+                                        );
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      if (sub.isEnabled)
+                                        const PopupMenuItem(value: 'archive', child: Text('Archive / Delete', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)))
+                                      else
+                                        const PopupMenuItem(value: 'restore', child: Text('Restore Service', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold))),
+                                    ],
                                   ),
                                 ],
                               ),

@@ -4,310 +4,226 @@ class LegalContent {
   static const String privacyEn = """
 # Privacy Policy
 
-Last Updated: June 2026
+Last Updated: November 2026
 
-This Privacy Policy explains how OneDistrict (\u201cwe\u201d, \u201cour\u201d, or \u201cus\u201d) collects, uses, and protects personal information when you use the OneDistrict website and mobile application (together, the \u201cPlatform\u201d).
+This Privacy Policy explains how OneDistrict (\u201cwe\u201d, \u201cour\u201d, or \u201cus\u201d) collects, uses, and protects personal information when you use the OneDistrict mobile application and platform (together, the \u201cPlatform\u201d).
 
-OneDistrict is a local marketplace platform that allows users to discover, publish, and connect around properties, businesses, vehicles, services, and other local opportunities in their district.
+OneDistrict is a managed local home-service booking platform that connects customers with verified local service professionals for electricians, plumbers, carpentry, salon, cleaning, and other district services.
 
-## Information We Collect
+## 1. Information We Collect
 
-We collect the information you provide and the data needed to operate the Platform, including:
+We collect information you provide directly to us as well as data automatically collected when you use our Platform:
 
-* Name and phone number
-* Email address, if you provide it
-* Property and listing details you publish
-* Images and media you upload
-* District, location, and address details
-* Basic device and usage information required for app functionality
+* **Account & Profile Details:** Name, mobile number, email address (if provided), and profile information during registration.
+* **Location & Address Data:** Precise device GPS location and saved service addresses used to verify service availability, calculate distance, and assign qualified local service partners.
+* **Booking & Service Data:** Service category, booking requirements, custom answers, preferred date and time slots, uploaded photos/media, and customer support chat conversations.
+* **Payment Information:** Payment transaction identifiers and status managed securely via certified payment gateway partners (such as Razorpay). We do not store sensitive credit card or banking credentials.
+* **Device & Usage Data:** Basic device information, IP address, and app usage analytics to ensure platform performance and security.
 
-## How We Use Your Information
+## 2. How We Use Your Information
 
-We use the information we collect to:
+We use the information collected to:
 
-* Create and manage your account
-* Display your listings to other users
-* Enable buyers and sellers to connect
-* Improve the Platform's performance and user experience
-* Detect and prevent spam, fraud, and policy violations
-* Provide customer support
+* Create, verify, and manage your user account.
+* Process, confirm, and manage your local service bookings.
+* Match and assign verified local service partners based on skill, category, and serviceable area.
+* Facilitate secure communications between you, customer support, and assigned service professionals.
+* Process payments, issue invoices, and manage refunds.
+* Detect, prevent, and address fraud, spam, safety issues, and policy violations.
+* Send timely push notifications and service updates regarding your bookings.
 
-## User Listings
+## 3. Sharing of Information with Service Partners
 
-Information you submit through listings, including titles, descriptions, images, phone numbers, and location details, may be visible to other users of the Platform. Please share only what you are comfortable making public.
+To successfully fulfill a service booking:
 
-You are responsible for ensuring that the listings you publish are accurate, lawful, and do not violate the rights of others.
+* Customer name, contact number, and service address are shared with the assigned and admin-approved service partner **only when required to fulfill an approved booking**.
+* Service partners are bound by strict confidentiality and privacy obligations and are prohibited from using customer personal data for any unrelated purpose.
 
-## Verification of Listings
+## 4. Data Storage and Security
 
-OneDistrict does not independently verify the ownership, legality, authenticity, pricing, condition, approvals, permissions, or documentation of any listing published by users.
+We implement robust administrative, technical, and physical security measures to safeguard your personal data against unauthorized access, loss, misuse, or alteration. All data transmissions are encrypted using industry-standard protocols.
 
-You are solely responsible for conducting your own due diligence before entering into any transaction.
+## 5. App Permissions & Communications
 
-## Transactions
+Our app requests necessary permissions (such as Location, Camera, and Notifications) strictly to deliver core service booking features. You may manage these permissions through your device settings. We send service-critical notifications regarding your active bookings.
 
-OneDistrict is not a buyer, seller, broker, agent, financial institution, legal advisor, or a party to any transaction. All negotiations, inspections, payments, agreements, registrations, and transfers take place directly between users.
+## 6. Data Retention & Account Deletion
 
-OneDistrict is not responsible for any loss, dispute, fraud, misrepresentation, or damages arising from user interactions or transactions.
+We retain your personal information for as long as your account is active or as needed to provide services, comply with legal obligations, resolve disputes, and enforce our agreements. You may request account and data deletion by contacting our support team. Deletion requests are processed in compliance with applicable data protection regulations.
 
-## Data Security
+## 7. Your Privacy Rights
 
-We take reasonable technical and organizational measures to protect your information. However, no method of transmission or storage can guarantee absolute security, and users provide information at their own discretion.
+You have the right to access, correct, or update your personal profile details at any time directly within the app settings. You may also request data correction or deletion by reaching out to our support team.
 
-## Third-Party Services
+## 8. Children's Privacy
 
-We may use trusted third-party services, including cloud hosting and authentication providers, to operate and maintain the Platform.
+Our Platform is not directed to individuals under the age of 18, and we do not knowingly collect personal information from minors.
 
-## Account Deletion
+## 9. Policy Updates
 
-You may request deletion of your account and associated information by contacting us at ritesh@onedistrict.in. Deletion requests are generally processed within 7 business days.
+We may update this Privacy Policy from time to time. Any revisions will be posted with an updated \u201cLast Updated\u201d date. Continued use of the Platform after changes indicate your acceptance of the updated policy.
 
-## Changes to This Policy
+## 10. Contact Information
 
-We may update this Privacy Policy from time to time. Any changes will be reflected with a revised \u201cLast Updated\u201d date. Your continued use of the Platform after changes take effect constitutes acceptance of the updated policy.
+If you have any questions, concerns, or requests regarding this Privacy Policy or your personal data, please contact us at:
 
-## Contact Us
-
-If you have questions about this Privacy Policy, you can reach us at:
-
-* Email: ritesh@onedistrict.in
-* Website: https://onedistrict.in
+* **Support Email:** ritesh@onedistrict.in
+* **Helpline:** +91 7398500509
+* **Office:** Civil Lines, Balrampur, Uttar Pradesh - 271201, India
 """;
 
   static const String privacyHi = """
 # गोपनीयता नीति
 
-अंतिम अद्यतन: जून 2026
+अंतिम अद्यतन: नवंबर 2026
 
-यह गोपनीयता नीति बताती है कि OneDistrict (\u201cहम\u201d या \u201cहमारा\u201d) आपकी व्यक्तिगत जानकारी कैसे एकत्र, उपयोग और सुरक्षित रखता है, जब आप OneDistrict वेबसाइट और मोबाइल एप्लिकेशन (साथ में \u201cप्लेटफ़ॉर्म\u201d) का उपयोग करते हैं।
+यह गोपनीयता नीति बताती है कि OneDistrict (\u201cहम\u201d, \u201cहमारा\u201d या \u201cहमें\u201d) OneDistrict मोबाइल एप्लिकेशन और प्लेटफ़ॉर्म (साथ में \u201cप्लेटफ़ॉर्म\u201d) का उपयोग करते समय आपकी व्यक्तिगत जानकारी कैसे एकत्र, उपयोग और सुरक्षित करता है।
 
-OneDistrict एक स्थानीय मार्केटप्लेस प्लेटफ़ॉर्म है जो उपयोगकर्ताओं को अपने जिले में प्रॉपर्टी, व्यवसाय, वाहन, सेवाओं और अन्य स्थानीय अवसरों को खोजने, प्रकाशित करने और संपर्क करने की सुविधा देता है।
+OneDistrict एक प्रबंधित स्थानीय होम-सर्विस बुकिंग प्लेटफ़ॉर्म है जो ग्राहकों को इलेक्ट्रीशियन, प्लंबर, बढ़ई, सैलून, सफाई और अन्य जिला सेवाओं के लिए सत्यापित स्थानीय सेवा पेशेवरों से जोड़ता है।
 
-## हम कौन सी जानकारी एकत्र करते हैं
+## 1. हम कौन सी जानकारी एकत्र करते हैं
 
-हम आपके द्वारा दी गई जानकारी और प्लेटफ़ॉर्म के संचालन के लिए आवश्यक डेटा एकत्र करते हैं, जिसमें शामिल हैं:
+हम सीधे आपके द्वारा प्रदान की गई जानकारी के साथ-साथ प्लेटफ़ॉर्म का उपयोग करते समय स्वचालित रूप से एकत्र किए गए डेटा को एकत्र करते हैं:
 
-* नाम और फोन नंबर
-* ईमेल पता, यदि आप प्रदान करते हैं
-* आपके द्वारा प्रकाशित प्रॉपर्टी और लिस्टिंग का विवरण
-* आपके द्वारा अपलोड की गई छवियां और मीडिया
-* जिला, स्थान और पता विवरण
-* ऐप की कार्यक्षमता के लिए आवश्यक बुनियादी डिवाइस और उपयोग जानकारी
+* **खाता और प्रोफ़ाइल विवरण:** पंजीकरण के दौरान नाम, मोबाइल नंबर, ईमेल पता (यदि प्रदान किया गया हो) और प्रोफ़ाइल जानकारी।
+* **स्थान और पता डेटा:** सेवा की उपलब्धता सत्यापित करने, दूरी की गणना करने और योग्य स्थानीय सेवा भागीदारों को नियुक्त करने के लिए सटीक डिवाइस जीपीएस स्थान और सहेजे गए सेवा पते।
+* **बुकिंग और सेवा डेटा:** सेवा श्रेणी, बुकिंग आवश्यकताएं, कस्टम उत्तर, पसंदीदा दिनांक और समय स्लॉट, अपलोड की गई तस्वीरें/मीडिया, और ग्राहक सहायता चैट बातचीत।
+* **भुगतान जानकारी:** प्रमाणित भुगतान गेटवे भागीदारों (जैसे Razorpay) के माध्यम से सुरक्षित रूप से प्रबंधित भुगतान लेनदेन पहचानकर्ता और स्थिति। हम संवेदनशील क्रेडिट कार्ड या बैंकिंग विवरण संग्रहीत नहीं करते हैं।
+* **डिवाइस और उपयोग डेटा:** प्लेटफ़ॉर्म के प्रदर्शन और सुरक्षा को सुनिश्चित करने के लिए बुनियादी डिवाइस जानकारी, आईपी पता और ऐप उपयोग एनालिटिक्स।
 
-## हम आपकी जानकारी का उपयोग कैसे करते हैं
+## 2. हम आपकी जानकारी का उपयोग कैसे करते हैं
 
 हम एकत्रित जानकारी का उपयोग इनके लिए करते हैं:
 
-* आपका खाता बनाना और प्रबंधित करना
-* आपकी लिस्टिंग अन्य उपयोगकर्ताओं को दिखाना
-* खरीदारों और विक्रेताओं के बीच संपर्क को सुविधाजनक बनाना
-* प्लेटफ़ॉर्म के प्रदर्शन और उपयोगकर्ता अनुभव में सुधार करना
-* स्पैम, धोखाधड़ी और नीति उल्लंघन का पता लगाना और रोकना
-* ग्राहक सहायता प्रदान करना
+* आपका उपयोगकर्ता खाता बनाना, सत्यापित करना और प्रबंधित करना।
+* आपकी स्थानीय सेवा बुकिंग की प्रक्रिया, पुष्टि और प्रबंधन करना।
+* कौशल, श्रेणी और सेवा योग्य क्षेत्र के आधार पर सत्यापित स्थानीय सेवा भागीदारों का मिलान और उन्हें नियुक्त करना।
+* आपके, ग्राहक सहायता और नियुक्त सेवा पेशेवरों के बीच सुरक्षित संचार की सुविधा प्रदान करना।
+* भुगतान संसाधित करना, चालान जारी करना और रिफंड प्रबंधित करना।
+* धोखाधड़ी, स्पैम, सुरक्षा मुद्दों और नीति उल्लंघनों का पता लगाना, रोकना और उनका समाधान करना।
+* आपकी बुकिंग से संबंधित समय पर पुश नोटिफिकेशन और सेवा अपडेट भेजना।
 
-## उपयोगकर्ता लिस्टिंग
+## 3. सेवा भागीदारों के साथ जानकारी साझा करना
 
-लिस्टिंग के माध्यम से आपके द्वारा जमा की गई जानकारी, जिसमें शीर्षक, विवरण, छवियां, फोन नंबर और स्थान विवरण शामिल हैं, प्लेटफ़ॉर्म के अन्य उपयोगकर्ताओं को दिखाई दे सकती है। कृपया केवल वही जानकारी साझा करें जो आप सार्वजनिक करने में सहज महसूस करते हैं।
+सेवा बुकिंग को सफलतापूर्वक पूरा करने के लिए:
 
-आप यह सुनिश्चित करने के लिए जिम्मेदार हैं कि आपकी लिस्टिंग सटीक, कानूनी और दूसरों के अधिकारों का उल्लंघन न करने वाली हो।
+* ग्राहक का नाम, संपर्क नंबर और सेवा का पता नियुक्त और एडमिन-स्वीकृत सेवा पेशेवर के साथ **केवल तभी साझा किया जाता है जब स्वीकृत बुकिंग को पूरा करने के लिए आवश्यक हो**।
+* सेवा भागीदार सख्त गोपनीयता और गोपनीयता दायित्वों से बंधे हैं और किसी भी असंबंधित उद्देश्य के लिए ग्राहक के व्यक्तिगत डेटा का उपयोग करने से प्रतिबंधित हैं।
 
-## लिस्टिंग का सत्यापन
+## 4. डेटा संग्रहण और सुरक्षा
 
-OneDistrict उपयोगकर्ताओं द्वारा प्रकाशित किसी भी लिस्टिंग के स्वामित्व, वैधता, प्रामाणिकता, मूल्य निर्धारण, स्थिति, अनुमोदन या दस्तावेज़ीकरण की स्वतंत्र रूप से पुष्टि नहीं करता है।
+हम अनधिकृत पहुंच, हानि, दुरुपयोग या परिवर्तन के खिलाफ आपके व्यक्तिगत डेटा की सुरक्षा के लिए मजबूत प्रशासनिक, तकनीकी और भौतिक सुरक्षा उपाय लागू करते हैं। सभी डेटा प्रसारण उद्योग-मानक प्रोटोकॉल का उपयोग करके एन्क्रिप्ट किए जाते हैं।
 
-किसी भी लेन-देन में प्रवेश करने से पहले स्वयं अपना उचित परिश्रम (due diligence) करना आपकी पूरी जिम्मेदारी है।
+## 5. ऐप अनुमतियाँ और संचार
 
-## लेन-देन
+हमारा ऐप मुख्य सेवा बुकिंग सुविधाएँ प्रदान करने के लिए सख्ती से आवश्यक अनुमतियाँ (जैसे स्थान, कैमरा और सूचनाएं) अनुरोध करता है। आप अपनी डिवाइस सेटिंग्स के माध्यम से इन अनुमतियों को प्रबंधित कर सकते हैं। हम आपकी सक्रिय बुकिंग के संबंध में सेवा-महत्वपूर्ण सूचनाएं भेजते हैं।
 
-OneDistrict न तो खरीदार है, न विक्रेता, न ब्रोकर, न एजेंट, न वित्तीय संस्थान, न कानूनी सलाहकार और न ही किसी लेन-देन का पक्षकार। सभी बातचीत, निरीक्षण, भुगतान, समझौते, पंजीकरण और स्थानांतरण सीधे उपयोगकर्ताओं के बीच होते हैं।
+## 6. डेटा प्रतिधारण और खाता विलोपन
 
-उपयोगकर्ताओं की बातचीत या लेन-देन से उत्पन्न किसी भी हानि, विवाद, धोखाधड़ी, गलत सूचना या क्षति के लिए OneDistrict जिम्मेदार नहीं है।
+हम आपकी व्यक्तिगत जानकारी को तब तक रखते हैं जब तक आपका खाता सक्रिय है या सेवाएं प्रदान करने, कानूनी दायित्वों का पालन करने, विवादों को हल करने और हमारे समझौतों को लागू करने के लिए आवश्यक है। आप हमारी सहायता टीम से संपर्क करके खाता और डेटा विलोपन का अनुरोध कर सकते हैं। विलोपन अनुरोधों को लागू डेटा सुरक्षा नियमों के अनुपालन में संसाधित किया जाता है।
 
-## डेटा सुरक्षा
+## 7. आपके गोपनीयता अधिकार
 
-हम आपकी जानकारी की सुरक्षा के लिए उचित तकनीकी और संगठनात्मक उपाय करते हैं। फिर भी, कोई भी सुरक्षा विधि पूर्ण सुरक्षा की गारंटी नहीं दे सकती, और उपयोगकर्ता अपने विवेक पर जानकारी साझा करते हैं।
+आपको ऐप सेटिंग्स के भीतर सीधे किसी भी समय अपने व्यक्तिगत प्रोफ़ाइल विवरण तक पहुंचने, उन्हें सही करने या अपडेट करने का अधिकार है। आप हमारी सहायता टीम से संपर्क करके डेटा सुधार या विलोपन का भी अनुरोध कर सकते हैं।
 
-## तृतीय-पक्ष सेवाएँ
+## 8. बच्चों की गोपनीयता
 
-हम प्लेटफ़ॉर्म के संचालन और रखरखाव के लिए भरोसेमंद तृतीय-पक्ष सेवाओं, जैसे क्लाउड होस्टिंग और प्रमाणीकरण प्रदाताओं का उपयोग कर सकते हैं।
+हमारा प्लेटफ़ॉर्म 18 वर्ष से कम उम्र के व्यक्तियों के लिए लक्षित नहीं है, और हम जानबूझकर नाबालिगों से व्यक्तिगत जानकारी एकत्र नहीं करते हैं।
 
-## खाता विलोपन
+## 9. नीति अपडेट
 
-आप ritesh@onedistrict.in पर संपर्क करके अपने खाते और संबंधित जानकारी को हटाने का अनुरोध कर सकते हैं। विलोपन अनुरोध आमतौर पर 7 कार्य दिवसों के भीतर संसाधित किए जाते हैं।
+हम समय-समय पर इस गोपनीयता नीति को अद्यतन कर सकते हैं। कोई भी संशोधन अद्यतन \u201cअंतिम अद्यतन\u201d तिथि के साथ पोस्ट किया जाएगा। परिवर्तन के बाद प्लेटफ़ॉर्म का निरंतर उपयोग अद्यतन नीति की आपकी स्वीकृति को इंगित करता है।
 
-## नीति में परिवर्तन
+## 10. संपर्क जानकारी
 
-हम समय-समय पर इस गोपनीयता नीति को अद्यतन कर सकते हैं। परिवर्तन होने पर \u201cअंतिम अद्यतन\u201d तिथि अपडेट की जाएगी। परिवर्तन लागू होने के बाद प्लेटफ़ॉर्म का उपयोग जारी रखना अद्यतन नीति की स्वीकृति माना जाएगा।
+यदि इस गोपनीयता नीति या आपके व्यक्तिगत डेटा के संबंध में आपके कोई प्रश्न, चिंताएं या अनुरोध हैं, तो कृपया हमसे संपर्क करें:
 
-## हमसे संपर्क करें
-
-इस गोपनीयता नीति के संबंध में किसी भी प्रश्न के लिए आप हमसे यहाँ संपर्क कर सकते हैं:
-
-* ईमेल: ritesh@onedistrict.in
-* वेबसाइट: https://onedistrict.in
+* **सहायता ईमेल:** ritesh@onedistrict.in
+* **हेल्पलाइन:** +91 7398500509
+* **कार्यालय:** सिविल लाइन्स, बलरामपुर, उत्तर प्रदेश - 271201, भारत
 """;
 
   static const String termsEn = """
 # Terms & Conditions
 
-Last Updated: June 2026
+Last Updated: November 2026
 
-These Terms and Conditions (the \u201cTerms\u201d) govern your use of the OneDistrict website and mobile application (together, the \u201cPlatform\u201d). By accessing or using the Platform, you agree to be bound by these Terms.
+These Terms and Conditions (the \u201cTerms\u201d) govern your use of the OneDistrict mobile application and platform (together, the \u201cPlatform\u201d). By accessing or using the Platform, you agree to be bound by these Terms.
 
-## Platform Nature
+## 1. Acceptance of Terms & Eligibility
 
-OneDistrict is an online listing and discovery platform that allows users to publish and browse listings related to properties, businesses, vehicles, services, and other local opportunities. OneDistrict acts solely as a technology platform and does not itself offer, sell, or own any of the listed items.
+By accessing or using the Platform, you confirm that you are at least 18 years of age and legally competent to enter into a binding contract. If you do not agree to these Terms, you must not use the Platform.
 
-## User Responsibility
+## 2. Platform Nature & Booking Requests
 
-As a user, you are solely responsible for:
+OneDistrict is a managed local home-service platform connecting customers with verified local professionals. **Submitting a booking request does not guarantee service confirmation.** Confirmation is subject to service availability, district coverage, and OneDistrict's partner assignment process.
 
-* The accuracy and completeness of your listings
-* Any claims you make about property ownership
-* The pricing and other information you provide
-* All content and images you upload
-* Compliance with applicable laws
+## 3. Pricing, Quotations & Additional Work
 
-You confirm that all information you submit is truthful, lawful, and does not infringe the rights of others.
+* **Standard Services:** Fixed or starting prices are displayed transparently in the app.
+* **Quotations & Inspections:** For custom or repair jobs requiring a site visit, technicians provide an itemized estimate (labor and materials) for customer approval. Work commences only after customer confirmation.
 
-## No Verification Guarantee
+## 4. Payments & Invoices
 
-OneDistrict does not verify, guarantee, certify, or endorse:
+Payments for services and inspection fees are processed securely via our payment gateway partners. Invoices and payment receipts are made available within the app upon successful transaction completion.
 
-* Property ownership or legal status
-* Government approvals or licenses
-* Business registrations
-* User identities
-* The accuracy of any listing
+## 5. Cancellation & Refunds
 
-We encourage all users to independently verify information before making decisions.
+Cancellations and refunds are governed by our Cancellation & Refund Policy. Free cancellations are permitted up to 2 hours prior to scheduled slots.
 
-## No Brokerage or Agency Relationship
+## 6. Limitation of Liability
 
-OneDistrict is not a real estate broker, property dealer, legal advisor, consultant, financial institution, escrow service, or agent of any user. The Platform only facilitates discovery and communication between users.
+OneDistrict facilitates the connection between customers and independent service professionals. To the maximum extent permitted by Indian law, OneDistrict's liability is limited to the value of the specific booking in dispute.
 
-## Transactions and Payments
+## 7. Governing Law
 
-All transactions occur directly between users. OneDistrict is not responsible for:
+These Terms are governed by the laws of India, and any disputes are subject to the exclusive jurisdiction of courts in Balrampur, Uttar Pradesh.
 
-* Payments, refunds, or financial settlements
-* Property transfers or registrations
-* Documentation or legal formalities
-* Disputes or fraudulent transactions
+## 8. Contact
 
-Please conduct independent verification and seek professional advice where necessary.
-
-## Prohibited Content
-
-You must not post:
-
-* Illegal content or fraudulent listings
-* Misleading or false information
-* Offensive or explicit material
-* Spam or unsolicited promotional content
-* Content that infringes the copyright or rights of others
-
-## Listing Moderation
-
-OneDistrict reserves the right to review, reject, or remove listings and to suspend or permanently ban accounts that violate these Terms, with or without prior notice, as necessary to keep the Platform safe and lawful.
-
-## Limitation of Liability
-
-To the maximum extent permitted by law, OneDistrict shall not be liable for any direct, indirect, incidental, consequential, or financial losses, including property-related losses, arising from your use of the Platform or from transactions between users.
-
-## Account Suspension
-
-Accounts may be suspended or terminated if you breach these Terms or if we reasonably suspect misuse, fraud, or unlawful activity.
-
-## Changes to Terms
-
-We may update these Terms from time to time. Continued use of the Platform after changes take effect constitutes acceptance of the updated Terms.
-
-## Contact
-
-* Email: ritesh@onedistrict.in
-* Website: https://onedistrict.in
+* **Email:** ritesh@onedistrict.in
+* **Helpline:** +91 7398500509
 """;
 
   static const String termsHi = """
 # नियम एवं शर्तें
 
-अंतिम अद्यतन: जून 2026
+अंतिम अद्यतन: नवंबर 2026
 
-ये नियम एवं शर्तें (यहाँ \u201cनियम\u201d) OneDistrict वेबसाइट और मोबाइल एप्लिकेशन (यहाँ \u201cप्लेटफ़ॉर्म\u201d) के आपके उपयोग को नियंत्रित करते हैं। प्लेटफ़ॉर्म का उपयोग करने का अर्थ है कि आप इन नियमों से बंधे होने के लिए सहमत हैं।
+ये नियम एवं शर्तें (यहाँ \u201cनियम\u201d) OneDistrict मोबाइल एप्लिकेशन और प्लेटफ़ॉर्म (साथ में \u201cप्लेटफ़ॉर्म\u201d) के आपके उपयोग को नियंत्रित करते हैं। प्लेटफ़ॉर्म का उपयोग करने का अर्थ है कि आप इन नियमों से बंधे होने के लिए सहमत हैं।
 
-## प्लेटफ़ॉर्म की प्रकृति
+## 1. नियमों की स्वीकृति और पात्रता
 
-OneDistrict एक ऑनलाइन लिस्टिंग और डिस्कवरी प्लेटफ़ॉर्म है जो उपयोगकर्ताओं को प्रॉपर्टी, व्यवसाय, वाहन, सेवाओं और अन्य स्थानीय अवसरों से संबंधित लिस्टिंग प्रकाशित करने और देखने की सुविधा देता है। OneDistrict केवल एक तकनीकी प्लेटफ़ॉर्म के रूप में कार्य करता है और स्वयं लिस्टिंग की पेशकश, बिक्री या स्वामित्व नहीं रखता।
+प्लेटफ़ॉर्म का उपयोग करके, आप पुष्टि करते हैं कि आपकी आयु कम से कम 18 वर्ष है और आप कानूनी रूप से अनुबंध करने में सक्षम हैं। यदि आप इन नियमों से सहमत नहीं हैं, तो आपको प्लेटफ़ॉर्म का उपयोग नहीं करना चाहिए।
 
-## उपयोगकर्ता की जिम्मेदारी
+## 2. प्लेटफ़ॉर्म की प्रकृति और बुकिंग अनुरोध
 
-उपयोगकर्ता के रूप में, आप पूरी तरह जिम्मेदार हैं:
+OneDistrict एक प्रबंधित स्थानीय होम-सर्विस प्लेटफ़ॉर्म है जो ग्राहकों को सत्यापित स्थानीय पेशेवरों से जोड़ਦਾ है। **बुकिंग अनुरोध सबमिट करने से सेवा की पुष्टि की गारंटी नहीं मिलती है।** पुष्टि सेवा की उपलब्धता, जिला कवरेज और OneDistrict की पार्टनर असाइनमेंट प्रक्रिया के अधीन है।
 
-* अपनी लिस्टिंग की सटीकता और पूर्णता के लिए
-* प्रॉपर्टी स्वामित्व के आपके दावों के लिए
-* आपके द्वारा दिए गए मूल्य और अन्य जानकारी के लिए
-* आपके द्वारा अपलोड की गई सभी सामग्री और छवियों के लिए
-* लागू कानूनों के अनुपालन के लिए
+## 3. मूल्य निर्धारण, उद्धरण और अतिरिक्त कार्य
 
-आप पुष्टि करते हैं कि आपके द्वारा जमा की गई सभी जानकारी सत्य, कानूनी और दूसरों के अधिकारों का उल्लंघन न करने वाली है।
+* **मानक सेवाएँ:** ऐप में निश्चित या शुरुआती कीमतें पारदर्शी रूप से प्रदर्शित की जाती हैं।
+* **उद्धरण और निरीक्षण:** साइट विजिट की आवश्यकता वाले कस्टम या मरम्मत कार्यों के लिए, तकनीशियन ग्राहक की स्वीकृति के लिए एक आइटमयुक्त अनुमान (श्रम और सामग्री) प्रदान करते हैं। कार्य केवल ग्राहक की पुष्टि के बाद शुरू होता है।
 
-## सत्यापन की कोई गारंटी नहीं
+## 4. भुगतान और चालान
 
-OneDistrict निम्नलिखित की पुष्टि, गारंटी, सत्यापन या समर्थन नहीं करता:
+सेवाओं और निरीक्षण शुल्क के लिए भुगतान हमारे भुगतान गेटवे भागीदारों के माध्यम से सुरक्षित रूप से संसाधित किए जाते हैं। सफल लेनदेन पूरा होने पर ऐप के भीतर चालान और भुगतान रसीदें उपलब्ध कराई जाती हैं।
 
-* प्रॉपर्टी का स्वामित्व या कानूनी स्थिति
-* सरकारी अनुमोदन या लाइसेंस
-* व्यवसाय पंजीकरण
-* उपयोगकर्ता की पहचान
-* किसी भी लिस्टिंग की सटीकता
+## 5. रद्दीकरण और रिफंड
 
-हम सभी उपयोगकर्ताओं को निर्णय लेने से पहले जानकारी की स्वतंत्र रूप से पुष्टि करने के लिए प्रोत्साहित करते हैं।
+रद्दीकरण और रिफंड हमारी रद्दीकरण और रिफंड नीति द्वारा नियंत्रित होते हैं। निर्धारित स्लॉट से 2 घंटे पहले तक मुफ्त रद्दीकरण की अनुमति है।
 
-## कोई ब्रोकरेज या एजेंसी संबंध नहीं
+## 6. दायित्व की सीमा
 
-OneDistrict न तो रियल एस्टेट ब्रोकर है, न प्रॉपर्टी डीलर, न कानूनी सलाहकार, न परामर्शदाता, न वित्तीय संस्थान, न एस्क्रो सेवा, और न ही किसी उपयोगकर्ता का एजेंट। प्लेटफ़ॉर्म केवल उपयोगकर्ताओं के बीच खोज और संपर्क की सुविधा प्रदान करता है।
+OneDistrict ग्राहकों और स्वतंत्र सेवा पेशेवरों के बीच संबंध को सुगम बनाता है। भारतीय कानून द्वारा अनुमत अधिकतम सीमा तक, OneDistrict की देयता विवाद में विशिष्ट बुकिंग के मूल्य तक सीमित है।
 
-## लेन-देन और भुगतान
+## 7. शासक कानून
 
-सभी लेन-देन सीधे उपयोगकर्ताओं के बीच होते हैं। OneDistrict इसके लिए जिम्मेदार नहीं है:
+ये नियम भारत के कानूनों द्वारा शासित हैं, और कोई भी विवाद बलरामपुर, उत्तर प्रदेश के न्यायालयों के अनन्य क्षेत्राधिकार के अधीन है।
 
-* भुगतान, रिफंड या वित्तीय निपटान
-* प्रॉपर्टी ट्रांसफर या पंजीकरण
-* दस्तावेज़ीकरण या कानूनी औपचारिकताएँ
-* विवाद या धोखाधड़ी वाले लेन-देन
+## 8. संपर्क
 
-कृपया स्वतंत्र सत्यापन करें और आवश्यकता होने पर पेशेवर सलाह लें।
-
-## निषिद्ध सामग्री
-
-आपको यह पोस्ट नहीं करना चाहिए:
-
-* अवैध सामग्री या धोखाधड़ी वाली लिस्टिंग
-* भ्रामक या गलत जानकारी
-* आपत्तिजनक या अश्लील सामग्री
-* स्पैम या अनचाही प्रचार सामग्री
-* किसी के कॉपीराइट या अधिकारों का उल्लंघन करने वाली सामग्री
-
-## लिस्टिंग मॉडरेशन
-
-प्लेटफ़ॉर्म को सुरक्षित और कानूनी बनाए रखने के लिए OneDistrict को लिस्टिंग की समीक्षा करने, अस्वीकार करने या हटाने तथा नियमों का उल्लंघन करने वाले खातों को पूर्व सूचना के साथ या बिना निलंबित या स्थायी रूप से प्रतिबंधित करने का अधिकार सुरक्षित है।
-
-## दायित्व की सीमा
-
-कानून द्वारा अनुमत अधिकतम सीमा तक, OneDistrict आपके द्वारा प्लेटफ़ॉर्म के उपयोग या उपयोगकर्ताओं के बीच लेन-देन से उत्पन्न किसी भी प्रत्यक्ष, अप्रत्यक्ष, आकस्मिक, परिणामी या वित्तीय हानि, जिसमें प्रॉपर्टी से संबंधित हानि शामिल है, के लिए उत्तरदायी नहीं होगा।
-
-## खाता निलंबन
-
-यदि आप इन नियमों का उल्लंघन करते हैं या यदि हमें दुरुपयोग, धोखाधड़ी या अवैध गतिविधि का उचित संदेह होता है, तो खाते निलंबित या समाप्त किए जा सकते हैं।
-
-## नियमों में परिवर्तन
-
-हम समय-समय पर इन नियमों को अद्यतन कर सकते हैं। परिवर्तन लागू होने के बाद प्लेटफ़ॉर्म का उपयोग जारी रखना अद्यतन नियमों की स्वीकृति माना जाएगा।
-
-## संपर्क
-
-* ईमेल: ritesh@onedistrict.in
-* वेबसाइट: https://onedistrict.in
+* **ईमेल:** ritesh@onedistrict.in
+* **हेल्पलाइन:** +91 7398500509
 """;
 }

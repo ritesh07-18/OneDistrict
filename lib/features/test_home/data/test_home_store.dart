@@ -370,7 +370,11 @@ class TestHomeStore extends ChangeNotifier {
         'booking_reference': 'BKG-${DateTime.now().millisecondsSinceEpoch}',
         'customer_id': user?.id,
         'service_id': rawDetails['service_id'] != '00000000-0000-0000-0000-000000000000' ? rawDetails['service_id'] : null,
-        'address': {'address': booking.address},
+        'address': {
+          'address': booking.address,
+          if (rawDetails['latitude'] != null) 'latitude': rawDetails['latitude'],
+          if (rawDetails['longitude'] != null) 'longitude': rawDetails['longitude'],
+        },
         'preferred_date': rawDetails['preferred_date'] ?? DateTime.now().toIso8601String().split('T')[0],
         'preferred_time': booking.timeSlot,
         'customer_description': rawDetails['description'],

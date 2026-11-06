@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +15,7 @@ import 'package:onedistrict/core/widgets/one_district_shimmer_skeleton.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/features/location/utils/map_links.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
-import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
+import 'package:onedistrict/features/location/services/google_geocoding_service.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
 import 'package:onedistrict/core/utils/seo_tags.dart';
 import 'package:onedistrict/core/utils/page_seo.dart';
@@ -81,7 +81,7 @@ class _ListingDetailsScreenState
     ].where((s) => s.isNotEmpty).join(', ');
     if (query.isEmpty) return;
 
-    final result = await MapboxGeocodingService.resolve(
+    final result = await GoogleGeocodingService.resolve(
       query,
       proximity:
           MapConstants.centerForCity(widget.listing['district']?.toString()),

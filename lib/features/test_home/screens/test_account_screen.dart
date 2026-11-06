@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:onedistrict/features/auth/screens/login_screen.dart';
+import 'package:onedistrict/app/app_router.dart';
+import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
+import 'package:onedistrict/features/profile/screens/help_support_screen.dart';
+import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
 
 class TestAccountScreen extends StatelessWidget {
@@ -101,6 +104,7 @@ class TestAccountScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
           // Location Section
           Container(
             decoration: BoxDecoration(
@@ -129,6 +133,7 @@ class TestAccountScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
           // Help & Support Section
           Container(
             decoration: BoxDecoration(
@@ -148,7 +153,7 @@ class TestAccountScreen extends StatelessWidget {
                   subtitle: const Text('24/7 instant chat & call support',
                       style: TextStyle(fontSize: 12, color: TestColors.textMuted)),
                   trailing: const Icon(Icons.chevron_right, color: TestColors.navy),
-                  onTap: () {},
+                  onTap: () => odPush(context, const HelpSupportScreen()),
                 ),
                 const Divider(height: 1, color: TestColors.divider),
                 ListTile(
@@ -158,7 +163,7 @@ class TestAccountScreen extends StatelessWidget {
                       style: TextStyle(
                           fontWeight: FontWeight.w700, fontSize: 14)),
                   trailing: const Icon(Icons.chevron_right, color: TestColors.navy),
-                  onTap: () {},
+                  onTap: () => odPush(context, const PrivacyPolicyScreen()),
                 ),
                 const Divider(height: 1, color: TestColors.divider),
                 ListTile(
@@ -169,11 +174,31 @@ class TestAccountScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700, fontSize: 14, color: Colors.red)),
                   trailing: const Icon(Icons.chevron_right, color: Colors.red),
                   onTap: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w800)),
+                        content: const Text('Are you sure you want to log out?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel', style: TextStyle(color: Colors.blueGrey)),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Logout', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true) return;
+
                     await Supabase.instance.client.auth.signOut();
                     if (context.mounted) {
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        MaterialPageRoute(builder: (_) => const HomeScreen()),
                         (route) => false,
                       );
                     }

@@ -6,7 +6,7 @@ import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
 import 'package:onedistrict/features/location/services/device_location_service.dart';
-import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
+import 'package:onedistrict/features/location/services/google_geocoding_service.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 
@@ -146,7 +146,7 @@ Future<void> _useCurrentLocation(
   }
 
   final point = result.position!;
-  final address = await MapboxGeocodingService.reverse(
+  final address = await GoogleGeocodingService.reverse(
     point.latitude,
     point.longitude,
   );

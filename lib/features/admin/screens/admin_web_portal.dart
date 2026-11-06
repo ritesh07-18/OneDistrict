@@ -14,6 +14,7 @@ import 'package:onedistrict/features/test_home/admin/views/test_admin_operations
 import 'package:onedistrict/features/test_home/admin/views/test_admin_overview_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_pricing_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_services_management_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_partner_verification_view.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
 
 class AdminWebPortal extends StatefulWidget {
@@ -34,7 +35,7 @@ class AdminWebPortal extends StatefulWidget {
 
 class _AdminWebPortalState extends State<AdminWebPortal> {
   int _selected = 0;
-  static const int _sectionCount = 14;
+  static const int _sectionCount = 15;
   final List<Widget?> _pages = List<Widget?>.filled(_sectionCount, null);
   StreamSubscription<AuthState>? _authSub;
 
@@ -65,6 +66,7 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
         _AdminSection(title: 'All Bookings', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
         _AdminSection(title: 'Operational Queues', icon: Icons.alt_route_rounded, builder: AdminOperationsQueueView.new),
         _AdminSection(title: 'Account Deletions', icon: Icons.delete_forever_rounded, builder: AdminAccountDeletionsView.new),
+        _AdminSection(title: 'Partner Verification', icon: Icons.verified_user_rounded, builder: AdminPartnerVerificationView.new),
         _AdminSection(title: 'Professionals & Skills', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
         _AdminSection(title: 'Categories & Services', icon: Icons.category_rounded, builder: TestAdminCategoryManagementView.new),
         _AdminSection(title: 'Availability & Slots', icon: Icons.schedule_rounded, builder: TestAdminAvailabilityView.new),

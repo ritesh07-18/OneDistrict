@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/services/image_compression_service.dart';
@@ -14,7 +14,7 @@ import 'package:onedistrict/core/widgets/one_district_three_dot_loader.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/utils/error_message.dart';
 import 'package:onedistrict/features/location/constants/map_constants.dart';
-import 'package:onedistrict/features/location/services/mapbox_geocoding_service.dart';
+import 'package:onedistrict/features/location/services/google_geocoding_service.dart';
 import 'package:onedistrict/features/location/models/picked_location.dart';
 import 'package:onedistrict/features/location/screens/location_picker_screen.dart';
 import 'package:onedistrict/features/location/widgets/location_map_preview.dart';
@@ -216,7 +216,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
           _sanitize(locationController.text).trim(),
           selectedDistrict,
         ].where((s) => s.isNotEmpty).join(', ');
-        final resolved = await MapboxGeocodingService.resolve(
+        final resolved = await GoogleGeocodingService.resolve(
           query,
           proximity: MapConstants.centerForCity(selectedDistrict),
         );

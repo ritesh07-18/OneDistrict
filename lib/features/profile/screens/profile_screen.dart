@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/core/widgets/responsive_content.dart';
 import 'package:onedistrict/core/widgets/notification_settings_tile.dart';
+import 'package:onedistrict/app/app_router.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -186,117 +187,120 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icons.home_repair_service_rounded,
                     const Color(0xFF0B2463),
                     'OneDistrict Home Services',
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const TestHomeScreen()),
-                    ),
+                    () => odPush(context, const TestHomeScreen()),
                   ),
                   _menuTile(
                     Icons.chat_bubble_rounded,
                     const Color(0xFF16A34A),
                     'Chat with Live Support',
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CustomerChatScreen()),
-                    ),
+                    () => odPush(context, const CustomerChatScreen()),
                   ),
                   _menuTile(
                     Icons.list_alt,
                     const Color(0xFF2563EB),
                     lang.tr('my_listings'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MyListingsScreen()),
-                    ),
+                    () => odPush(context, const MyListingsScreen()),
                   ),
                   if (isAdmin)
                     _menuTile(
                       Icons.admin_panel_settings,
                       const Color(0xFF0B2463),
                       'Central Operations Portal (Admin)',
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const AdminScreen()),
-                      ),
+                      () => odPush(context, const AdminScreen()),
                     ),
                   const SizedBox(height: 24),
                   _sectionHeader('LEGAL & HELP SUPPORT'),
                   const SizedBox(height: 8),
+                  _menuTile(
+                    Icons.help_outline_rounded,
+                    Colors.purple,
+                    'Help & Support FAQs',
+                    () => odPush(context, const HelpSupportScreen()),
+                  ),
+                  _menuTile(
+                    Icons.assignment_turned_in_outlined,
+                    Colors.teal,
+                    'Service Booking Guidelines',
+                    () => odPush(context, const BookingGuidelinesScreen()),
+                  ),
+                  _menuTile(
+                    Icons.receipt_long_rounded,
+                    Colors.orange,
+                    'Cancellation & Refund Policy',
+                    () => odPush(context, const CancellationRefundPolicyScreen()),
+                  ),
+                  _menuTile(
+                    Icons.contact_support_outlined,
+                    const Color(0xFF0EA5E9),
+                    'Contact Us',
+                    () => odPush(context, const ContactUsScreen()),
+                  ),
+                  _menuTile(
+                    Icons.privacy_tip_outlined,
+                    const Color(0xFF16A34A),
+                    lang.tr('privacy'),
+                    () => odPush(context, const PrivacyPolicyScreen()),
+                  ),
+                  _menuTile(
+                    Icons.description_outlined,
+                    Colors.blue,
+                    lang.tr('terms'),
+                    () => odPush(context, const TermsScreen()),
+                  ),
+                  _menuTile(
+                    Icons.info_outline,
+                    Colors.grey,
+                    lang.tr('about'),
+                    () => odPush(context, const AboutScreen()),
+                  ),
+                  _menuTile(
+                    Icons.language,
+                    const Color(0xFF7C3AED),
+                    lang.tr('language'),
+                    () => _showLanguagePicker(context),
+                  ),
                   Card(
-                    clipBehavior: Clip.antiAlias,
+                    margin: const EdgeInsets.only(bottom: 8),
                     elevation: 0,
                     color: Theme.of(context).colorScheme.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: ExpansionTile(
-                      initiallyExpanded: true,
-                      leading: const Icon(Icons.shield_rounded, color: Color(0xFF0B2463)),
-                      title: const Text(
-                        'Legal Documents & Support Center',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: const NotificationSettingsTile(),
+                  ),
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF64748B).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.verified_user_outlined, color: Color(0xFF64748B), size: 22),
                       ),
-                      childrenPadding: const EdgeInsets.only(bottom: 8),
-                      iconColor: const Color(0xFF0B2463),
-                      collapsedIconColor: const Color(0xFF0B2463),
-                      children: [
-                        _infoTile(Icons.help_outline_rounded, Colors.purple, 'Help & Support FAQs', () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
-                        )),
-                        _infoTile(Icons.assignment_turned_in_outlined, Colors.teal, 'Service Booking Guidelines', () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const BookingGuidelinesScreen()),
-                        )),
-                        _infoTile(Icons.receipt_long_rounded, Colors.orange, 'Cancellation & Refund Policy', () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const CancellationRefundPolicyScreen()),
-                        )),
-                        _infoTile(Icons.contact_support_outlined, const Color(0xFF0EA5E9), 'Contact Us', () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ContactUsScreen()),
-                        )),
-                        _infoTile(Icons.privacy_tip_outlined, const Color(0xFF16A34A), lang.tr('privacy'), () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-                        )),
-                        _infoTile(Icons.description_outlined, Colors.blue, lang.tr('terms'), () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const TermsScreen()),
-                        )),
-                        _infoTile(Icons.info_outline, Colors.grey, lang.tr('about'), () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const AboutScreen()),
-                        )),
-                        _infoTile(Icons.language, const Color(0xFF7C3AED), lang.tr('language'), () => _showLanguagePicker(context)),
-                        const NotificationSettingsTile(),
-                        ListTile(
-                          leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF64748B)),
-                          title: Text(
-                            lang.tr('version'),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                          ),
-                          trailing: const Text(
-                            '1.0.8 (Build 8)',
-                            style: TextStyle(color: Colors.grey, fontSize: 13),
-                          ),
-                          dense: true,
+                      title: Text(lang.tr('version')),
+                      trailing: const Text('1.0.8 (Build 8)', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                    ),
+                  ),
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const Divider(height: 1),
-                        ListTile(
-                          leading: const Icon(Icons.delete_forever, color: Colors.red),
-                          title: Text(
-                            lang.tr('delete_account'),
-                            style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
-                          ),
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
-                          dense: true,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
-                          ),
-                        ),
-                      ],
+                        child: const Icon(Icons.delete_forever, color: Colors.red, size: 22),
+                      ),
+                      title: Text(lang.tr('delete_account'), style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                      onTap: () => odPush(context, const DeleteAccountScreen()),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -402,16 +406,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
         onTap: onTap,
       ),
-    );
-  }
-
-  Widget _infoTile(IconData icon, Color color, String title, VoidCallback onTap) {
-    return ListTile(
-      leading: Icon(icon, color: color, size: 22),
-      title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
-      dense: true,
-      onTap: onTap,
     );
   }
 }
