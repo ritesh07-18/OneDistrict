@@ -9,6 +9,11 @@ class TestServiceCatalog {
     catalog[categoryName]!.insert(0, sub);
   }
 
+  static void addSubServicesBatch(String categoryName, List<TestSubService> subs) {
+    catalog[categoryName] ??= [];
+    catalog[categoryName]!.insertAll(0, subs);
+  }
+
   static void archiveSubService(String categoryName, String subId) {
     final list = catalog[categoryName];
     if (list != null) {

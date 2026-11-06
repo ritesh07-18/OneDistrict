@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 class TestCategoryItem {
   final String id;
   final String name;
-  final String illustrationUrl;
-  final String description;
+  String illustrationUrl;
+  String description;
   final List<String> keywords;
   bool isEnabled;
 

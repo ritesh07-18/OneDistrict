@@ -289,6 +289,43 @@ class TestHomeStore extends ChangeNotifier {
     return cat.isEnabled;
   }
 
+  Future<void> addCategoryWithSubServices(TestCategoryItem cat, List<TestSubService> subServices) async {
+    try {
+      final res = await _supabase.from('service_categories').insert({
+        'name': cat.name,
+        'description': cat.description,
+        'illustration_url': cat.illustrationUrl,
+        'is_enabled': cat.isEnabled,
+      }).select().single();
+      
+      final catId = res['id'];
+      
+      for (final sub in subServices) {
+        await _supabase.from('services').insert({
+          'category_id': catId,
+          'subcategory_name': sub.subcategoryName,
+          'name': sub.name,
+          'description': sub.description,
+          'starting_price': sub.startingPrice,
+          'is_enabled': sub.isEnabled,
+        });
+      }
+    } catch (e) {
+      debugPrint('Error inserting category/services to Supabase: $e');
+    }
+
+    _categories.insert(0, cat);
+    TestServiceCatalog.addSubServicesBatch(cat.name, subServices);
+    
+    logActivity(
+      adminUser: 'Founder Admin',
+      action: 'Created New Category',
+      details: 'Created category "${cat.name}" with ${subServices.length} sub-services.',
+      recordId: cat.name,
+    );
+    notifyListeners();
+  }
+
   Future<void> toggleCategoryEnabled(String categoryName, bool isEnabled, {String adminUser = 'Founder Admin'}) async {
     try {
       final cat = _categories.firstWhere((c) => c.name.toLowerCase() == categoryName.toLowerCase());
