@@ -97,12 +97,159 @@ class _AdminServicePartnersScreenState
     }
 
     try {
-      final data = await Supabase.instance.client
-          .rpc('admin_list_service_partner_applications', params: {'p_filter': 'all'});
+      List<Map<String, dynamic>> list = [];
+      try {
+        final data = await Supabase.instance.client
+            .rpc('admin_list_service_partner_applications', params: {'p_filter': 'all'});
+        if (data is List) {
+          list = data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        }
+      } catch (_) {
+        // RPC fallback to direct table queries
+      }
 
-      final list = (data as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
+      // Fallback direct multi-table query if RPC returns empty or fails
+      if (list.isEmpty) {
+        final Map<String, Map<String, dynamic>> partnerMap = {};
+
+        // 1. Query service_partners
+        try {
+          final spData = await Supabase.instance.client
+              .from('service_partners')
+              .select()
+              .order('created_at', ascending: false);
+          for (var item in (spData as List)) {
+            final m = Map<String, dynamic>.from(item as Map);
+            final key = 'sp_${m['id']}';
+            partnerMap[key] = {
+              'id': m['id'],
+              'application_no': m['application_no'] ?? '#APP-${m['id']}',
+              'partner_id': m['id'],
+              'user_id': m['user_id'],
+              'full_name': m['full_name'] ?? 'Service Partner',
+              'phone': m['phone'] ?? '-',
+              'email': m['email'] ?? '',
+              'profile_photo_url': m['profile_photo_url'] ?? '',
+              'category': m['category'] ?? 'electrician',
+              'additional_categories': m['additional_categories'] ?? [],
+              'skills': m['skills'] ?? [],
+              'experience_years': m['experience_years'] ?? 1,
+              'address': m['address'] ?? '',
+              'district': m['district'] ?? '',
+              'city': m['city'] ?? '',
+              'bank_details': m['bank_details'] ?? {},
+              'service_area': m['service_area'] ?? {},
+              'submitted_profile': m,
+              'verification_status': m['verification_status'] ?? 'pending_review',
+              'is_verified': m['is_verified'] == true,
+              'is_active': m['is_active'] != false,
+              'rejection_reason': m['rejection_reason'] ?? '',
+              'submitted_at': m['submitted_at'] ?? m['created_at'],
+              'reviewed_at': m['reviewed_at'],
+            };
+          }
+        } catch (_) {}
+
+        // 2. Query partner_applications
+        try {
+          final paData = await Supabase.instance.client
+              .from('partner_applications')
+              .select()
+              .order('submitted_at', ascending: false);
+          for (var item in (paData as List)) {
+            final m = Map<String, dynamic>.from(item as Map);
+            final pId = m['partner_id']?.toString();
+            final key = 'sp_$pId';
+            if (pId != null && partnerMap.containsKey(key)) {
+              partnerMap[key]!['application_no'] = m['application_no'] ?? partnerMap[key]!['application_no'];
+              partnerMap[key]!['submitted_profile'] = m['submitted_profile'] ?? partnerMap[key]!['submitted_profile'];
+              partnerMap[key]!['submitted_at'] = m['submitted_at'] ?? partnerMap[key]!['submitted_at'];
+            }
+          }
+        } catch (_) {}
+
+        // 3. Query service_professionals (legacy/fallback)
+        try {
+          final sprData = await Supabase.instance.client
+              .from('service_professionals')
+              .select()
+              .order('created_at', ascending: false);
+          for (var item in (sprData as List)) {
+            final m = Map<String, dynamic>.from(item as Map);
+            final idStr = 'pro_${m['id']}';
+            if (!partnerMap.containsKey(idStr)) {
+              partnerMap[idStr] = {
+                'id': m['id'],
+                'application_no': '#PRO-${m['id'].toString().substring(0, m['id'].toString().length > 6 ? 6 : m['id'].toString().length)}',
+                'partner_id': m['id'],
+                'user_id': m['id'],
+                'full_name': m['name'] ?? m['full_name'] ?? 'Service Professional',
+                'phone': m['phone'] ?? '-',
+                'email': m['email'] ?? '',
+                'profile_photo_url': m['avatar_url'] ?? '',
+                'category': 'service_professional',
+                'additional_categories': [],
+                'skills': m['skills'] ?? [],
+                'experience_years': m['experience'] ?? 1,
+                'address': m['address'] ?? '',
+                'district': m['district'] ?? '',
+                'city': m['city'] ?? '',
+                'bank_details': {'account_number': m['bank_account'], 'upi_id': m['upi_id']},
+                'service_area': {},
+                'submitted_profile': m,
+                'verification_status': m['verification_status'] ?? (m['is_verified'] == true ? 'approved' : 'pending_review'),
+                'is_verified': m['is_verified'] == true,
+                'is_active': m['is_active'] != false,
+                'rejection_reason': m['rejection_reason'] ?? '',
+                'submitted_at': m['created_at'],
+                'reviewed_at': m['updated_at'],
+              };
+            }
+          }
+        } catch (_) {}
+
+        // 4. Query delivery_partners (fallback)
+        try {
+          final dpData = await Supabase.instance.client
+              .from('delivery_partners')
+              .select()
+              .order('created_at', ascending: false);
+          for (var item in (dpData as List)) {
+            final m = Map<String, dynamic>.from(item as Map);
+            final idStr = 'del_${m['id']}';
+            if (!partnerMap.containsKey(idStr)) {
+              partnerMap[idStr] = {
+                'id': m['id'],
+                'application_no': '#DEL-${m['id']}',
+                'partner_id': m['id'],
+                'user_id': m['user_id'],
+                'full_name': m['full_name'] ?? 'Delivery Partner',
+                'phone': m['phone'] ?? '-',
+                'email': '',
+                'profile_photo_url': '',
+                'category': 'delivery_partner',
+                'additional_categories': [],
+                'skills': [m['vehicle_type'] ?? 'Delivery'],
+                'experience_years': 1,
+                'address': '',
+                'district': '',
+                'city': '',
+                'bank_details': {},
+                'service_area': {},
+                'submitted_profile': m,
+                'verification_status': m['is_verified'] == true ? 'approved' : 'pending_review',
+                'is_verified': m['is_verified'] == true,
+                'is_active': m['is_active'] != false,
+                'rejection_reason': '',
+                'submitted_at': m['created_at'],
+                'reviewed_at': m['updated_at'],
+              };
+            }
+          }
+        } catch (_) {}
+
+        list = partnerMap.values.toList();
+      }
 
       if (mounted) {
         setState(() {

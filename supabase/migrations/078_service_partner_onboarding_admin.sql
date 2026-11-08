@@ -174,7 +174,7 @@ BEGIN
 END;
 $$;
 
--- 5. RPC: Admin List Partner Applications
+-- 5. RPC: Admin List Partner Applications (Unified across service_partners, partner_applications, service_professionals & delivery_partners)
 CREATE OR REPLACE FUNCTION public.admin_list_service_partner_applications(
     p_filter TEXT DEFAULT 'all'
 )
@@ -186,42 +186,137 @@ AS $$
 DECLARE
     v_res JSONB;
 BEGIN
+    WITH combined_partners AS (
+        -- 1. Service Partners (with optional partner_applications LEFT JOIN)
+        SELECT
+            COALESCE(pa.id, sp.id) AS id,
+            COALESCE(pa.application_no, sp.application_no, '#APP-' || sp.id::text) AS application_no,
+            sp.id AS partner_id,
+            sp.user_id AS user_id,
+            COALESCE(sp.full_name, '') AS full_name,
+            COALESCE(sp.phone, '') AS phone,
+            COALESCE(sp.email, '') AS email,
+            COALESCE(sp.profile_photo_url, '') AS profile_photo_url,
+            COALESCE(sp.category, 'electrician') AS category,
+            COALESCE(sp.additional_categories, '{}') AS additional_categories,
+            COALESCE(sp.skills, '{}') AS skills,
+            COALESCE(sp.experience_years, 1) AS experience_years,
+            COALESCE(sp.address, '') AS address,
+            COALESCE(sp.district, '') AS district,
+            COALESCE(sp.city, '') AS city,
+            COALESCE(sp.bank_details, '{}'::jsonb) AS bank_details,
+            COALESCE(sp.service_area, '{}'::jsonb) AS service_area,
+            COALESCE(pa.submitted_profile, '{}'::jsonb) AS submitted_profile,
+            COALESCE(sp.verification_status, 'pending_review') AS verification_status,
+            COALESCE(sp.is_verified, FALSE) AS is_verified,
+            COALESCE(sp.is_active, TRUE) AS is_active,
+            COALESCE(sp.rejection_reason, '') AS rejection_reason,
+            COALESCE(pa.submitted_at, sp.submitted_at, sp.created_at) AS submitted_at,
+            COALESCE(pa.reviewed_at, sp.reviewed_at) AS reviewed_at
+        FROM public.service_partners sp
+        LEFT JOIN public.partner_applications pa ON pa.partner_id = sp.id
+
+        UNION ALL
+
+        -- 2. Service Professionals (fallback for legacy/direct service_professionals inserts)
+        SELECT
+            (100000 + ((('x' || substr(md5(spr.id::text), 1, 8))::bit(32)::int) & 2147483647) % 800000) AS id,
+            '#PRO-' || substr(spr.id::text, 1, 6) AS application_no,
+            ((('x' || substr(md5(spr.id::text), 1, 8))::bit(32)::int) & 2147483647) % 800000 AS partner_id,
+            COALESCE(spr.id, auth.uid()) AS user_id,
+            COALESCE(spr.name, '') AS full_name,
+            COALESCE(spr.phone, '') AS phone,
+            '' AS email,
+            COALESCE(spr.avatar_url, '') AS profile_photo_url,
+            'service_professional' AS category,
+            '{}'::text[] AS additional_categories,
+            CASE WHEN spr.skills IS NULL THEN '{}'::text[] ELSE spr.skills END AS skills,
+            1 AS experience_years,
+            '' AS address,
+            '' AS district,
+            COALESCE(spr.city, '') AS city,
+            '{}'::jsonb AS bank_details,
+            '{}'::jsonb AS service_area,
+            '{}'::jsonb AS submitted_profile,
+            COALESCE(spr.verification_status, 'pending_review') AS verification_status,
+            COALESCE(spr.is_verified, FALSE) AS is_verified,
+            COALESCE(spr.is_active, TRUE) AS is_active,
+            COALESCE(spr.rejection_reason, '') AS rejection_reason,
+            COALESCE(spr.created_at, NOW()) AS submitted_at,
+            NOW() AS reviewed_at
+        FROM public.service_professionals spr
+        WHERE NOT EXISTS (
+            SELECT 1 FROM public.service_partners sp2 WHERE sp2.phone = spr.phone OR sp2.user_id = spr.id
+        )
+
+        UNION ALL
+
+        -- 3. Delivery Partners (fallback for delivery_partners inserts)
+        SELECT
+            (200000 + dp.id) AS id,
+            '#DEL-' || dp.id::text AS application_no,
+            dp.id AS partner_id,
+            dp.user_id AS user_id,
+            COALESCE(dp.full_name, '') AS full_name,
+            COALESCE(dp.phone, '') AS phone,
+            '' AS email,
+            '' AS profile_photo_url,
+            'delivery_partner' AS category,
+            '{}'::text[] AS additional_categories,
+            ARRAY[dp.vehicle_type] AS skills,
+            1 AS experience_years,
+            '' AS address,
+            '' AS district,
+            '' AS city,
+            '{}'::jsonb AS bank_details,
+            '{}'::jsonb AS service_area,
+            '{}'::jsonb AS submitted_profile,
+            CASE WHEN dp.is_verified THEN 'approved' ELSE 'pending_review' END AS verification_status,
+            COALESCE(dp.is_verified, FALSE) AS is_verified,
+            COALESCE(dp.is_active, TRUE) AS is_active,
+            '' AS rejection_reason,
+            COALESCE(dp.created_at, NOW()) AS submitted_at,
+            dp.updated_at AS reviewed_at
+        FROM public.delivery_partners dp
+        WHERE NOT EXISTS (
+            SELECT 1 FROM public.service_partners sp3 WHERE sp3.phone = dp.phone OR sp3.user_id = dp.user_id
+        )
+    )
     SELECT jsonb_agg(
         jsonb_build_object(
-            'id', pa.id,
-            'application_no', pa.application_no,
-            'partner_id', sp.id,
-            'user_id', sp.user_id,
-            'full_name', sp.full_name,
-            'phone', sp.phone,
-            'email', sp.email,
-            'profile_photo_url', sp.profile_photo_url,
-            'category', sp.category,
-            'additional_categories', sp.additional_categories,
-            'skills', sp.skills,
-            'experience_years', sp.experience_years,
-            'address', sp.address,
-            'district', sp.district,
-            'city', sp.city,
-            'bank_details', sp.bank_details,
-            'service_area', sp.service_area,
-            'submitted_profile', pa.submitted_profile,
-            'verification_status', sp.verification_status,
-            'is_verified', sp.is_verified,
-            'is_active', sp.is_active,
-            'rejection_reason', sp.rejection_reason,
-            'submitted_at', pa.submitted_at,
-            'reviewed_at', pa.reviewed_at
-        ) ORDER BY pa.submitted_at DESC
+            'id', cp.id,
+            'application_no', cp.application_no,
+            'partner_id', cp.partner_id,
+            'user_id', cp.user_id,
+            'full_name', cp.full_name,
+            'phone', cp.phone,
+            'email', cp.email,
+            'profile_photo_url', cp.profile_photo_url,
+            'category', cp.category,
+            'additional_categories', cp.additional_categories,
+            'skills', cp.skills,
+            'experience_years', cp.experience_years,
+            'address', cp.address,
+            'district', cp.district,
+            'city', cp.city,
+            'bank_details', cp.bank_details,
+            'service_area', cp.service_area,
+            'submitted_profile', cp.submitted_profile,
+            'verification_status', cp.verification_status,
+            'is_verified', cp.is_verified,
+            'is_active', cp.is_active,
+            'rejection_reason', cp.rejection_reason,
+            'submitted_at', cp.submitted_at,
+            'reviewed_at', cp.reviewed_at
+        ) ORDER BY cp.submitted_at DESC
     ) INTO v_res
-    FROM public.partner_applications pa
-    JOIN public.service_partners sp ON sp.id = pa.partner_id
+    FROM combined_partners cp
     WHERE (
         p_filter = 'all' OR
-        (p_filter = 'pending_review' AND sp.verification_status IN ('pending_review', 'submitted')) OR
-        (p_filter = 'approved' AND sp.verification_status = 'approved') OR
-        (p_filter = 'rejected' AND sp.verification_status = 'rejected') OR
-        (p_filter = 'changes_requested' AND sp.verification_status = 'changes_requested')
+        (p_filter = 'pending_review' AND cp.verification_status IN ('pending_review', 'submitted', 'incomplete')) OR
+        (p_filter = 'approved' AND cp.verification_status = 'approved') OR
+        (p_filter = 'rejected' AND cp.verification_status = 'rejected') OR
+        (p_filter = 'changes_requested' AND cp.verification_status = 'changes_requested')
     );
 
     RETURN COALESCE(v_res, '[]'::jsonb);
