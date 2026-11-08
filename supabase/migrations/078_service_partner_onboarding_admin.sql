@@ -205,6 +205,7 @@ BEGIN
             'city', sp.city,
             'bank_details', sp.bank_details,
             'service_area', sp.service_area,
+            'submitted_profile', pa.submitted_profile,
             'verification_status', sp.verification_status,
             'is_verified', sp.is_verified,
             'is_active', sp.is_active,
@@ -241,11 +242,16 @@ AS $$
 DECLARE
     v_admin_id UUID := auth.uid();
     v_partner_id INT;
+    v_partner_user_id UUID;
     v_old_status TEXT;
     v_new_status TEXT;
+    v_notif_title TEXT;
+    v_notif_body TEXT;
 BEGIN
-    SELECT partner_id, status INTO v_partner_id, v_old_status
-    FROM public.partner_applications WHERE id = p_application_id;
+    SELECT partner_id, user_id, status INTO v_partner_id, v_partner_user_id, v_old_status
+    FROM public.partner_applications pa
+    JOIN public.service_partners sp ON sp.id = pa.partner_id
+    WHERE pa.id = p_application_id;
 
     IF v_partner_id IS NULL THEN
         RAISE EXCEPTION 'APPLICATION_NOT_FOUND';
@@ -253,6 +259,8 @@ BEGIN
 
     IF p_action = 'approve' THEN
         v_new_status := 'approved';
+        v_notif_title := 'Partner Application Approved!';
+        v_notif_body := 'Congratulations! Your partner registration has been verified and approved. You are now eligible to receive job assignments.';
         UPDATE public.service_partners SET
             verification_status = 'approved',
             is_verified = TRUE,
@@ -263,6 +271,8 @@ BEGIN
 
     ELSIF p_action = 'reject' THEN
         v_new_status := 'rejected';
+        v_notif_title := 'Partner Application Update';
+        v_notif_body := COALESCE(NULLIF(p_notes, ''), 'Your partner registration application was rejected by admin.');
         UPDATE public.service_partners SET
             verification_status = 'rejected',
             is_verified = FALSE,
@@ -272,6 +282,8 @@ BEGIN
 
     ELSIF p_action = 'request_changes' THEN
         v_new_status := 'changes_requested';
+        v_notif_title := 'Corrections Requested for Partner Profile';
+        v_notif_body := COALESCE(NULLIF(p_notes, ''), 'Admin requested updates to your partner application profile.');
         UPDATE public.service_partners SET
             verification_status = 'changes_requested',
             is_verified = FALSE,
@@ -299,6 +311,15 @@ BEGIN
     ) VALUES (
         p_application_id, v_old_status, v_new_status, v_admin_id, p_notes
     );
+
+    -- Insert targeted notification for partner user
+    IF v_partner_user_id IS NOT NULL AND v_notif_title IS NOT NULL THEN
+        INSERT INTO public.notifications (
+            title, body, notification_type, recipient_user_id, sent_by
+        ) VALUES (
+            v_notif_title, v_notif_body, 'partner_verification', v_partner_user_id, 'Admin Verification System'
+        );
+    END IF;
 
     RETURN jsonb_build_object(
         'application_id', p_application_id,

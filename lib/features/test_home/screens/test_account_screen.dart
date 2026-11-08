@@ -6,6 +6,7 @@ import 'package:onedistrict/features/home/screens/home_screen.dart';
 import 'package:onedistrict/features/location/providers/user_location_provider.dart';
 import 'package:onedistrict/features/profile/screens/help_support_screen.dart';
 import 'package:onedistrict/features/profile/screens/privacy_policy_screen.dart';
+import 'package:onedistrict/features/profile/screens/terms_screen.dart';
 import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
 
 class TestAccountScreen extends StatelessWidget {
@@ -164,6 +165,16 @@ class TestAccountScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700, fontSize: 14)),
                   trailing: const Icon(Icons.chevron_right, color: TestColors.navy),
                   onTap: () => odPush(context, const PrivacyPolicyScreen()),
+                ),
+                const Divider(height: 1, color: TestColors.divider),
+                ListTile(
+                  leading: const Icon(Icons.description_rounded,
+                      color: TestColors.navy),
+                  title: const Text('Terms & Conditions',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 14)),
+                  trailing: const Icon(Icons.chevron_right, color: TestColors.navy),
+                  onTap: () => odPush(context, const TermsScreen()),
                 ),
                 const Divider(height: 1, color: TestColors.divider),
                 ListTile(

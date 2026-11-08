@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:onedistrict/features/profile/widgets/legal_text.dart';
 import 'package:onedistrict/l10n/language_provider.dart';
 import 'package:onedistrict/features/profile/constants/legal_documents.dart';
@@ -7,6 +8,11 @@ import 'package:onedistrict/features/test_home/theme/test_home_theme.dart';
 
 class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key});
+
+  Future<void> openWebsite() async {
+    final uri = Uri.parse('https://onedistrict.in/terms-and-conditions/');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +24,13 @@ class TermsScreen extends StatelessWidget {
         backgroundColor: TestColors.navy,
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'View on website',
+            onPressed: openWebsite,
+            icon: const Icon(Icons.public),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -37,3 +50,4 @@ class TermsScreen extends StatelessWidget {
     );
   }
 }
+

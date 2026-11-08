@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:onedistrict/core/constants/app_constants.dart';
+import 'package:onedistrict/features/admin/screens/admin_service_partners_screen.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_account_deletions_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_operations_queue_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_support_inbox_view.dart';
-import 'package:onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
+import 'package0onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_bookings_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_category_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_operations_views.dart';
@@ -66,8 +67,8 @@ class _AdminWebPortalState extends State<AdminWebPortal> {
         _AdminSection(title: 'All Bookings', icon: Icons.receipt_long_rounded, builder: TestAdminBookingsManagementView.new),
         _AdminSection(title: 'Operational Queues', icon: Icons.alt_route_rounded, builder: AdminOperationsQueueView.new),
         _AdminSection(title: 'Account Deletions', icon: Icons.delete_forever_rounded, builder: AdminAccountDeletionsView.new),
-        _AdminSection(title: 'Partner Verification', icon: Icons.verified_user_rounded, builder: AdminPartnerVerificationView.new),
-        _AdminSection(title: 'Professionals & Skills', icon: Icons.badge_rounded, builder: TestAdminProfessionalsView.new),
+        _AdminSection(title: 'Partner Verification', icon: Icons.verified_user_rounded, builder: AdminServicePartnersScreen.new),
+        _AdminSection(title: 'Professionals & Skills', icon: Icons.badge_rounded, builder: AdminServicePartnersScreen.new),
         _AdminSection(title: 'Categories & Services', icon: Icons.category_rounded, builder: TestAdminCategoryManagementView.new),
         _AdminSection(title: 'Availability & Slots', icon: Icons.schedule_rounded, builder: TestAdminAvailabilityView.new),
         _AdminSection(title: 'Quotations & Materials', icon: Icons.request_quote_rounded, builder: TestAdminQuotationsView.new),
