@@ -437,7 +437,9 @@ class _AdminServicePartnersScreenState
     final city = (app['city'] ?? '-').toString();
     final expYears = app['experience_years'] ?? 1;
 
-    final subProfile = (app['submitted_profile'] is Map) ? Map<String, dynamic>.from(app['submitted_profile']) : {};
+    final Map<String, dynamic> subProfile = (app['submitted_profile'] is Map)
+        ? Map<String, dynamic>.from(app['submitted_profile'] as Map)
+        : <String, dynamic>{};
     final pinCode = subProfile['pincode']?.toString() ?? subProfile['pin_code']?.toString() ?? 'Not Provided';
     final serviceDesc = subProfile['description']?.toString() ?? subProfile['bio']?.toString() ?? 'No description provided.';
     final workingHours = subProfile['working_hours']?.toString() ?? subProfile['schedule']?.toString() ?? 'Standard Business Hours (9 AM - 7 PM)';
@@ -1030,7 +1032,7 @@ class _AdminServicePartnersScreenState
   Widget _buildErrorWidget() {
     return Center(
       child: Container(
-        maxWidth: 500,
+        constraints: const BoxConstraints(maxWidth: 500),
         margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(

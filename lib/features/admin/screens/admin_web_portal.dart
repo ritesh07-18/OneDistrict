@@ -8,7 +8,7 @@ import 'package:onedistrict/features/test_home/admin/views/admin_account_deletio
 import 'package:onedistrict/features/test_home/admin/views/admin_booking_details_drawer.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_operations_queue_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/admin_support_inbox_view.dart';
-import 'package0onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
+import 'package:onedistrict/features/test_home/admin/views/admin_user_analytics_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_bookings_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_category_management_view.dart';
 import 'package:onedistrict/features/test_home/admin/views/test_admin_operations_views.dart';
