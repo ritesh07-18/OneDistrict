@@ -283,9 +283,6 @@ export const LandingPage: React.FC = () => {
             <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 transition-colors">
               Google Play App
             </a>
-            <a href="/admin" className="hover:text-blue-600 transition-colors">
-              Admin Operations Portal
-            </a>
           </div>
 
           <p className="text-xs font-medium text-slate-400">
