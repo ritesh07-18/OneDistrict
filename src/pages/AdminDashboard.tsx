@@ -4,17 +4,17 @@ import { AdminLogin } from '../components/admin/AdminLogin';
 import { Sidebar } from '../components/admin/Sidebar';
 import { Header } from '../components/admin/Header';
 
-import { OverviewSection } from '../components/admin/OverviewSection';
-import { BookingsSection } from '../components/admin/BookingsSection';
-import { PartnerVerificationSection } from '../components/admin/PartnerVerificationSection';
-import { PartnerManagementSection } from '../components/admin/PartnerManagementSection';
-import { CustomersSection } from '../components/admin/CustomersSection';
-import { ServicesPricingSection } from '../components/admin/ServicesPricingSection';
-import { PaymentsEarningsSection } from '../components/admin/PaymentsEarningsSection';
-import { SupportComplaintsSection } from '../components/admin/SupportComplaintsSection';
-import { AnalyticsSection } from '../components/admin/AnalyticsSection';
-import { HeatmapSection } from '../components/admin/HeatmapSection';
-import { SettingsSection } from '../components/admin/SettingsSection';
+import { OverviewView } from '../features/overview/OverviewView';
+import { BookingsView } from '../features/bookings/BookingsView';
+import { VerificationView } from '../features/verification/VerificationView';
+import { PartnersView } from '../features/partners/PartnersView';
+import { CustomersView } from '../features/customers/CustomersView';
+import { ServicesView } from '../features/services/ServicesView';
+import { PaymentsView } from '../features/payments/PaymentsView';
+import { SupportView } from '../features/support/SupportView';
+import { AnalyticsView } from '../features/analytics/AnalyticsView';
+import { HeatmapView } from '../features/heatmap/HeatmapView';
+import { SettingsView } from '../features/settings/SettingsView';
 
 import { Loader2 } from 'lucide-react';
 
@@ -67,7 +67,7 @@ export const AdminDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen bg-[#F7F9FC] flex selection:bg-blue-100 selection:text-blue-900">
       {/* Sidebar Navigation */}
       <Sidebar
         currentTab={currentTab}
@@ -85,17 +85,17 @@ export const AdminDashboard: React.FC = () => {
         />
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
-          {currentTab === 'overview' && <OverviewSection />}
-          {currentTab === 'bookings' && <BookingsSection />}
-          {currentTab === 'verification' && <PartnerVerificationSection />}
-          {currentTab === 'partners' && <PartnerManagementSection />}
-          {currentTab === 'customers' && <CustomersSection />}
-          {currentTab === 'pricing' && <ServicesPricingSection />}
-          {currentTab === 'payments' && <PaymentsEarningsSection />}
-          {currentTab === 'support' && <SupportComplaintsSection />}
-          {currentTab === 'analytics' && <AnalyticsSection />}
-          {currentTab === 'heatmap' && <HeatmapSection />}
-          {currentTab === 'settings' && <SettingsSection />}
+          {currentTab === 'overview' && <OverviewView onNavigate={setCurrentTab} />}
+          {currentTab === 'bookings' && <BookingsView />}
+          {currentTab === 'verification' && <VerificationView />}
+          {currentTab === 'partners' && <PartnersView />}
+          {currentTab === 'customers' && <CustomersView />}
+          {currentTab === 'pricing' && <ServicesView />}
+          {currentTab === 'payments' && <PaymentsView />}
+          {currentTab === 'support' && <SupportView />}
+          {currentTab === 'analytics' && <AnalyticsView />}
+          {currentTab === 'heatmap' && <HeatmapView />}
+          {currentTab === 'settings' && <SettingsView />}
         </main>
       </div>
     </div>
