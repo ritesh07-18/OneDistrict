@@ -12,7 +12,7 @@ class AdminUserAnalyticsView extends StatefulWidget {
 
 class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
     with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+  TabController? _tabController;
   String _selectedDateFilter = 'Last 30 Days';
   String _heatmapScreen = 'Home Screen';
 
@@ -31,7 +31,7 @@ class _AdminUserAnalyticsViewState extends State<AdminUserAnalyticsView>
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController?.dispose();
     super.dispose();
   }
 

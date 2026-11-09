@@ -18,7 +18,7 @@ class TestHomeScreen extends StatefulWidget {
 }
 
 class _TestHomeScreenState extends State<TestHomeScreen> {
-  late int _currentIndex;
+  int _currentIndex = 0;
 
   @override
   void initState() {

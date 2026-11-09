@@ -359,7 +359,13 @@ class _ListingByIdScreen extends StatefulWidget {
 }
 
 class _ListingByIdScreenState extends State<_ListingByIdScreen> {
-  late final Future<Map<String, dynamic>?> _future = _load();
+  Future<Map<String, dynamic>?>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
 
   Future<Map<String, dynamic>?> _load() async {
     try {

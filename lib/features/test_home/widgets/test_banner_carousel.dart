@@ -15,7 +15,7 @@ class TestBannerCarousel extends StatefulWidget {
 }
 
 class _TestBannerCarouselState extends State<TestBannerCarousel> {
-  late final PageController _pageController;
+  PageController? _pageController;
   int _currentPage = 0;
   Timer? _autoSlideTimer;
 
@@ -29,9 +29,10 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
   void _startAutoSlide() {
     _autoSlideTimer?.cancel();
     _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (_pageController.hasClients && mounted) {
+      final ctrl = _pageController;
+      if (ctrl != null && ctrl.hasClients && mounted) {
         final nextPage = (_currentPage + 1) % TestHomeMockData.banners.length;
-        _pageController.animateToPage(
+        ctrl.animateToPage(
           nextPage,
           duration: const Duration(milliseconds: 600),
           curve: Curves.easeInOutCubic,
@@ -43,7 +44,7 @@ class _TestBannerCarouselState extends State<TestBannerCarousel> {
   @override
   void dispose() {
     _autoSlideTimer?.cancel();
-    _pageController.dispose();
+    _pageController?.dispose();
     super.dispose();
   }
 

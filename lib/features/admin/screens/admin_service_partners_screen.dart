@@ -23,7 +23,7 @@ enum _TabFilter { pending, verified, rejected, all }
 
 class _AdminServicePartnersScreenState
     extends State<AdminServicePartnersScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+  TabController? _tabController;
   RealtimeChannel? _realtimeChannel;
 
   List<Map<String, dynamic>> _allApplications = [];
@@ -48,7 +48,7 @@ class _AdminServicePartnersScreenState
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController?.dispose();
     _searchCtrl.dispose();
     _realtimeChannel?.unsubscribe();
     super.dispose();

@@ -39,8 +39,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   final FocusNode _searchFocus = FocusNode();
 
   Timer? _debounce;
-  late gmaps.LatLng _point;
-  late String _address;
+  gmaps.LatLng _point = gmaps.LatLng(
+    MapConstants.districtCenter.latitude,
+    MapConstants.districtCenter.longitude,
+  );
+  String _address = '';
   bool _reverseLoading = false;
   bool _searching = false;
   bool _locating = false;
