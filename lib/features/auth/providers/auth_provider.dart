@@ -14,13 +14,20 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _init() {
-    _user = Supabase.instance.client.auth.currentUser;
-    _initialized = true;
-    notifyListeners();
-
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-      _user = data.session?.user;
+    try {
+      _user = Supabase.instance.client.auth.currentUser;
+      _initialized = true;
       notifyListeners();
-    });
+
+      Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+        _user = data.session?.user;
+        notifyListeners();
+      });
+    } catch (e) {
+      debugPrint('AuthProvider initialization deferred: $e');
+      _user = null;
+      _initialized = true;
+      notifyListeners();
+    }
   }
 }
