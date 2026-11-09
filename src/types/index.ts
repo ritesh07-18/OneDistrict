@@ -1,4 +1,7 @@
+export type AdminRole = 'super_admin' | 'ops_admin' | 'finance_admin' | 'support_admin';
+
 export type BookingStatus =
+  | 'new'
   | 'pending'
   | 'assigned'
   | 'in_progress'
@@ -8,6 +11,8 @@ export type BookingStatus =
 export type PaymentStatus = 'paid' | 'pending' | 'refunded' | 'failed';
 
 export type VerificationStatus = 'pending_review' | 'changes_requested' | 'approved' | 'rejected';
+
+export type DateFilterRange = 'today' | 'yesterday' | '7d' | '30d' | 'custom';
 
 export interface Customer {
   id: string;
@@ -44,6 +49,7 @@ export interface PartnerApplication {
   partnerId: string;
   applicationNo: string;
   fullName: string;
+  photoUrl: string;
   phone: string;
   email: string;
   category: string;
@@ -69,6 +75,7 @@ export interface PartnerApplication {
 export interface Partner {
   id: string;
   fullName: string;
+  photoUrl: string;
   phone: string;
   email: string;
   category: string;
@@ -127,7 +134,7 @@ export interface SubService {
   title: string;
   description: string;
   price: number;
-  pricingType: 'fixed' | 'starting' | 'inspection';
+  pricingType: 'fixed' | 'starting' | 'inspection' | 'custom';
   isActive: boolean;
 }
 
@@ -161,6 +168,7 @@ export interface Payout {
   partnerId: string;
   partnerName: string;
   period: string;
+  completedBookings: number;
   grossAmount: number;
   commission: number;
   netPayout: number;
@@ -185,7 +193,8 @@ export interface SupportTicket {
   issueCategory: string;
   subject: string;
   priority: 'low' | 'medium' | 'high';
-  status: 'open' | 'in_progress' | 'resolved';
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  assignedAdmin?: string;
   createdAt: string;
   updatedAt: string;
   messages: TicketMessage[];
@@ -203,5 +212,26 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: 'super_admin' | 'ops_manager';
+  phone: string;
+  role: AdminRole;
+  isActive: boolean;
+}
+
+export interface AdminNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'booking' | 'partner' | 'payment' | 'support';
+  timestamp: string;
+  isRead: boolean;
+  linkTab: string;
+}
+
+export interface SearchResultItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  type: 'booking' | 'partner' | 'customer' | 'service' | 'payment' | 'ticket';
+  linkTab: string;
+  badge?: string;
 }

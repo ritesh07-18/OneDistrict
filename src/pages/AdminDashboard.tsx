@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
-import { AdminLogin } from '../components/admin/AdminLogin';
-import { Sidebar } from '../components/admin/Sidebar';
-import { Header } from '../components/admin/Header';
+import React, { useState } from 'react';
+import { useDataStore, LocalStore } from '../data/store';
+import { Sidebar } from '../components/layout/Sidebar';
+import { TopBar } from '../components/layout/TopBar';
 
 import { OverviewView } from '../features/overview/OverviewView';
 import { BookingsView } from '../features/bookings/BookingsView';
@@ -16,72 +15,58 @@ import { AnalyticsView } from '../features/analytics/AnalyticsView';
 import { HeatmapView } from '../features/heatmap/HeatmapView';
 import { SettingsView } from '../features/settings/SettingsView';
 
-import { Loader2 } from 'lucide-react';
-
 export const AdminDashboard: React.FC = () => {
-  const [sessionUser, setSessionUser] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+  const store = useDataStore();
   const [currentTab, setCurrentTab] = useState('overview');
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  useEffect(() => {
-    checkAuth();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSessionUser(session?.user || null);
-      setLoading(false);
-    });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-  const checkAuth = async () => {
-    try {
-      const { data } = await supabase.auth.getUser();
-      setSessionUser(data.user);
-    } catch (e) {
-      setSessionUser(null);
-    } finally {
-      setLoading(false);
+  const getPageTitle = (tab: string) => {
+    switch (tab) {
+      case 'overview': return 'Overview Command Centre';
+      case 'bookings': return 'Booking Management Workspace';
+      case 'verification': return 'Partner Verification Workspace';
+      case 'partners': return 'Active Partner Directory';
+      case 'customers': return 'Customer Directory';
+      case 'pricing': return 'Service Category & Pricing Table';
+      case 'payments': return 'Payments & Earnings Ledger';
+      case 'support': return 'Support & Complaints Inbox';
+      case 'analytics': return 'Operations Analytics';
+      case 'heatmap': return 'Locality Demand & App Heatmaps';
+      case 'settings': return 'System Settings & Role Permissions';
+      default: return 'Central Operations';
     }
   };
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    setSessionUser(null);
+  const handleSignOut = () => {
+    const confirm = window.confirm('Are you sure you want to sign out of the Admin Portal?');
+    if (confirm) {
+      alert('Signed out of Central Operations Admin Portal.');
+      window.location.href = '/';
+    }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 text-white gap-3">
-        <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-        <span className="font-bold text-sm">Authenticating Central Operations...</span>
-      </div>
-    );
-  }
-
-  if (!sessionUser) {
-    return <AdminLogin onSignedIn={checkAuth} />;
-  }
-
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen bg-[#080E1B] text-white flex selection:bg-blue-500 selection:text-white">
       {/* Sidebar Navigation */}
       <Sidebar
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
         onSignOut={handleSignOut}
-        isOpen={mobileSidebarOpen}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed(!collapsed)}
+        isOpenMobile={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
+        currentRole={store.currentRole}
+        onChangeRole={(role) => LocalStore.setAdminRole(role)}
       />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Header
+        <TopBar
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-          userEmail={sessionUser.email || ''}
+          pageTitle={getPageTitle(currentTab)}
+          onNavigateTab={setCurrentTab}
         />
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">

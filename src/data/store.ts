@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Customer, Partner, PartnerApplication, Booking, ServiceCategory, SubService, Payment, Payout, SupportTicket, AnalyticsEvent, BookingStatus, VerificationStatus } from '../types';
-import { INITIAL_CATEGORIES, INITIAL_CUSTOMERS, INITIAL_PARTNERS, INITIAL_APPLICATIONS, INITIAL_BOOKINGS, INITIAL_PAYMENTS, INITIAL_PAYOUTS, INITIAL_SUPPORT_TICKETS, INITIAL_ANALYTICS_EVENTS } from './mockData';
+import { Customer, Partner, PartnerApplication, Booking, ServiceCategory, SubService, Payment, Payout, SupportTicket, AnalyticsEvent, BookingStatus, VerificationStatus, AdminRole, AdminUser, AdminNotification, SearchResultItem, DateFilterRange } from '../types';
+import { INITIAL_CATEGORIES, INITIAL_CUSTOMERS, INITIAL_PARTNERS, INITIAL_APPLICATIONS, INITIAL_BOOKINGS, INITIAL_PAYMENTS, INITIAL_PAYOUTS, INITIAL_SUPPORT_TICKETS, INITIAL_ANALYTICS_EVENTS, INITIAL_ADMIN_USERS, INITIAL_NOTIFICATIONS } from './mockData';
 
-const STORAGE_KEY = 'onedistrict_admin_store_v1';
+const STORAGE_KEY = 'onedistrict_admin_dark_store_v2';
 
 export interface StoreState {
+  currentRole: AdminRole;
+  dateFilter: DateFilterRange;
+  adminUsers: AdminUser[];
+  notifications: AdminNotification[];
   categories: ServiceCategory[];
   customers: Customer[];
   partners: Partner[];
@@ -35,6 +39,10 @@ class DataStore {
       console.warn('Failed to load store from localStorage:', e);
     }
     return {
+      currentRole: 'super_admin',
+      dateFilter: '30d',
+      adminUsers: INITIAL_ADMIN_USERS,
+      notifications: INITIAL_NOTIFICATIONS,
       categories: INITIAL_CATEGORIES,
       customers: INITIAL_CUSTOMERS,
       partners: INITIAL_PARTNERS,
@@ -69,25 +77,104 @@ class DataStore {
     return this.state;
   }
 
-  // --- ACTIONS ---
+  // --- ROLE & DATE ACTIONS ---
+  public setAdminRole(role: AdminRole) {
+    this.state.currentRole = role;
+    this.save();
+  }
 
-  // 1. Review Partner Application
-  public reviewPartnerApplication(
-    appId: string,
-    action: 'approve' | 'reject' | 'request_changes',
-    reason?: string
-  ) {
-    const appIndex = this.state.applications.findIndex(a => a.id === appId);
-    if (appIndex < 0) return;
+  public setDateFilter(filter: DateFilterRange) {
+    this.state.dateFilter = filter;
+    this.save();
+  }
 
-    const app = this.state.applications[appIndex];
-    const newStatus: VerificationStatus =
-      action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'changes_requested';
+  public markNotificationRead(id: string) {
+    const notif = this.state.notifications.find(n => n.id === id);
+    if (notif) {
+      notif.isRead = true;
+      this.save();
+    }
+  }
 
-    app.verificationStatus = newStatus;
+  public clearNotifications() {
+    this.state.notifications = [];
+    this.save();
+  }
+
+  // --- UNIVERSAL GLOBAL SEARCH ---
+  public searchGlobal(query: string): SearchResultItem[] {
+    const q = query.toLowerCase().trim();
+    if (!q) return [];
+
+    const results: SearchResultItem[] = [];
+
+    // Search Bookings
+    this.state.bookings.forEach(b => {
+      if (b.bookingNo.toLowerCase().includes(q) || b.customerName.toLowerCase().includes(q) || b.serviceTitle.toLowerCase().includes(q)) {
+        results.push({
+          id: b.id,
+          title: b.bookingNo,
+          subtitle: `${b.serviceTitle} • ${b.customerName}`,
+          type: 'booking',
+          linkTab: 'bookings',
+          badge: b.status.toUpperCase()
+        });
+      }
+    });
+
+    // Search Partners
+    this.state.partners.forEach(p => {
+      if (p.fullName.toLowerCase().includes(q) || p.phone.includes(q) || p.category.toLowerCase().includes(q)) {
+        results.push({
+          id: p.id,
+          title: p.fullName,
+          subtitle: `${p.category} • ${p.phone}`,
+          type: 'partner',
+          linkTab: 'partners',
+          badge: p.isActive ? 'ACTIVE' : 'SUSPENDED'
+        });
+      }
+    });
+
+    // Search Customers
+    this.state.customers.forEach(c => {
+      if (c.name.toLowerCase().includes(q) || c.phone.includes(q) || c.email.toLowerCase().includes(q)) {
+        results.push({
+          id: c.id,
+          title: c.name,
+          subtitle: `${c.phone} • ${c.email}`,
+          type: 'customer',
+          linkTab: 'customers',
+          badge: `${c.totalBookings} ORDERS`
+        });
+      }
+    });
+
+    // Search Services
+    this.state.categories.forEach(cat => {
+      if (cat.name.toLowerCase().includes(q)) {
+        results.push({
+          id: cat.id,
+          title: cat.name,
+          subtitle: `${cat.subServicesCount} sub-services`,
+          type: 'service',
+          linkTab: 'pricing',
+          badge: cat.isActive ? 'ACTIVE' : 'INACTIVE'
+        });
+      }
+    });
+
+    return results.slice(0, 8);
+  }
+
+  // --- DOMAIN ACTIONS ---
+  public reviewPartnerApplication(appId: string, action: 'approve' | 'reject' | 'request_changes', reason?: string) {
+    const app = this.state.applications.find(a => a.id === appId);
+    if (!app) return;
+
+    app.verificationStatus = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'changes_requested';
     if (reason) app.rejectionReason = reason;
 
-    // If approved, create or update partner in Partner Directory
     if (action === 'approve') {
       const existingP = this.state.partners.find(p => p.phone === app.phone);
       if (existingP) {
@@ -95,9 +182,10 @@ class DataStore {
         existingP.isActive = true;
         existingP.verificationStatus = 'approved';
       } else {
-        const newPartner: Partner = {
+        this.state.partners.unshift({
           id: `p-${Date.now()}`,
           fullName: app.fullName,
+          photoUrl: app.photoUrl,
           phone: app.phone,
           email: app.email,
           category: app.category,
@@ -113,15 +201,12 @@ class DataStore {
           skills: app.additionalCategories || [app.category],
           serviceArea: `${app.city}, ${app.district} (15 KM)`,
           bankAccount: app.bankAccount,
-        };
-        this.state.partners.unshift(newPartner);
+        });
       }
     }
-
     this.save();
   }
 
-  // 2. Toggle Partner Active/Suspended Status
   public togglePartnerActive(partnerId: string) {
     const partner = this.state.partners.find(p => p.id === partnerId);
     if (partner) {
@@ -130,7 +215,6 @@ class DataStore {
     }
   }
 
-  // 3. Assign Partner to Booking
   public assignPartnerToBooking(bookingId: string, partnerId: string) {
     const booking = this.state.bookings.find(b => b.id === bookingId);
     const partner = this.state.partners.find(p => p.id === partnerId);
@@ -149,7 +233,6 @@ class DataStore {
     }
   }
 
-  // 4. Update Booking Status
   public updateBookingStatus(bookingId: string, status: BookingStatus, note?: string) {
     const booking = this.state.bookings.find(b => b.id === bookingId);
     if (booking) {
@@ -163,7 +246,17 @@ class DataStore {
     }
   }
 
-  // 5. Service & Sub-service CRUD
+  public updateSubServicePrice(catId: string, subId: string, newPrice: number) {
+    const category = this.state.categories.find(c => c.id === catId);
+    if (category) {
+      const sub = category.subServices.find(s => s.id === subId);
+      if (sub) {
+        sub.price = newPrice;
+        this.save();
+      }
+    }
+  }
+
   public addCategory(name: string, description: string, subServices: SubService[]) {
     const newCat: ServiceCategory = {
       id: `cat-${Date.now()}`,
@@ -179,17 +272,6 @@ class DataStore {
     this.save();
   }
 
-  public updateSubServicePrice(catId: string, subId: string, newPrice: number) {
-    const category = this.state.categories.find(c => c.id === catId);
-    if (category) {
-      const sub = category.subServices.find(s => s.id === subId);
-      if (sub) {
-        sub.price = newPrice;
-        this.save();
-      }
-    }
-  }
-
   public toggleCategoryActive(catId: string) {
     const category = this.state.categories.find(c => c.id === catId);
     if (category) {
@@ -198,7 +280,6 @@ class DataStore {
     }
   }
 
-  // 6. Reset Analytics Events (Safe reset - clears only events)
   public resetAnalytics() {
     this.state.events = [];
     this.state.lastResetAt = new Date().toLocaleString();

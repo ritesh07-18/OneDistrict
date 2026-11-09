@@ -1,4 +1,18 @@
-import { Customer, Partner, PartnerApplication, Booking, ServiceCategory, Payment, Payout, SupportTicket, AnalyticsEvent } from '../types';
+import { Customer, Partner, PartnerApplication, Booking, ServiceCategory, Payment, Payout, SupportTicket, AnalyticsEvent, AdminUser, AdminNotification } from '../types';
+
+export const INITIAL_ADMIN_USERS: AdminUser[] = [
+  { id: 'adm-1', name: 'Ritesh Srivastava', email: 'ritesh@onedistrict.in', phone: '9839123456', role: 'super_admin', isActive: true },
+  { id: 'adm-2', name: 'Anil Kumar Ops', email: 'ops.anil@onedistrict.in', phone: '9450112233', role: 'ops_admin', isActive: true },
+  { id: 'adm-3', name: 'Sanjay Finance', email: 'finance@onedistrict.in', phone: '9792001122', role: 'finance_admin', isActive: true },
+  { id: 'adm-4', name: 'Neha Support', email: 'support@onedistrict.in', phone: '9415887766', role: 'support_admin', isActive: true },
+];
+
+export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
+  { id: 'notif-1', title: 'New Booking Created', message: 'Split AC Jet Servicing booked by Anoop Kumar (#OD-BLP-8801)', type: 'booking', timestamp: '10 mins ago', isRead: false, linkTab: 'bookings' },
+  { id: 'notif-2', title: 'Partner Onboarding Application', message: 'Sunil Vishwakarma submitted application for RO Purifier', type: 'partner', timestamp: '25 mins ago', isRead: false, linkTab: 'verification' },
+  { id: 'notif-3', title: 'Payment Confirmed', message: '₹599 received via UPI for booking #OD-BLP-8801', type: 'payment', timestamp: '1 hour ago', isRead: true, linkTab: 'payments' },
+  { id: 'notif-4', title: 'Customer Ticket Raised', message: 'Anoop Srivastava requested timing shift for #OD-BLP-8801', type: 'support', timestamp: '2 hours ago', isRead: false, linkTab: 'support' },
+];
 
 export const INITIAL_CATEGORIES: ServiceCategory[] = [
   {
@@ -237,6 +251,7 @@ export const INITIAL_PARTNERS: Partner[] = [
   {
     id: 'p-101',
     fullName: 'Ramesh Verma',
+    photoUrl: 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?w=200&q=80',
     phone: '9838011223',
     email: 'ramesh.verma.elec@gmail.com',
     category: 'Electrician Services',
@@ -261,6 +276,7 @@ export const INITIAL_PARTNERS: Partner[] = [
   {
     id: 'p-102',
     fullName: 'Shyam Sundar Plumber',
+    photoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80',
     phone: '9415443322',
     email: 'shyam.plumbing.blp@gmail.com',
     category: 'Plumbing Services',
@@ -285,6 +301,7 @@ export const INITIAL_PARTNERS: Partner[] = [
   {
     id: 'p-103',
     fullName: 'Sanjay Kumar Carpenter',
+    photoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80',
     phone: '9793887766',
     email: 'sanjay.wood.utr@gmail.com',
     category: 'Carpentry Services',
@@ -314,6 +331,7 @@ export const INITIAL_APPLICATIONS: PartnerApplication[] = [
     partnerId: 'p-201',
     applicationNo: '#APP-BLP-501',
     fullName: 'Sunil Kumar Vishwakarma',
+    photoUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80',
     phone: '9839998877',
     email: 'sunil.ro.blp@gmail.com',
     category: 'RO & Water Purifier',
@@ -326,8 +344,8 @@ export const INITIAL_APPLICATIONS: PartnerApplication[] = [
     submittedAt: '2026-11-07T10:30:00Z',
     verificationStatus: 'pending_review',
     documents: [
-      { id: 'doc-1', type: 'identity_proof', title: 'Aadhaar Card (Front & Back)', url: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=500&q=80', status: 'pending' },
-      { id: 'doc-2', type: 'address_proof', title: 'Voter ID Document', url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=500&q=80', status: 'pending' }
+      { id: 'doc-1', type: 'identity_proof', title: 'Aadhaar Card (Sample Document)', url: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=500&q=80', status: 'pending' },
+      { id: 'doc-2', type: 'address_proof', title: 'Voter ID Card (Sample Document)', url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=500&q=80', status: 'pending' }
     ],
     bankAccount: {
       bankName: 'HDFC Bank Balrampur',
@@ -341,6 +359,7 @@ export const INITIAL_APPLICATIONS: PartnerApplication[] = [
     partnerId: 'p-202',
     applicationNo: '#APP-TLP-502',
     fullName: 'Pooja Beauty Parlour',
+    photoUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80',
     phone: '9451223344',
     email: 'pooja.beauty.tlp@gmail.com',
     category: "Women's Salon & Beauty",
@@ -353,7 +372,7 @@ export const INITIAL_APPLICATIONS: PartnerApplication[] = [
     submittedAt: '2026-11-08T14:15:00Z',
     verificationStatus: 'pending_review',
     documents: [
-      { id: 'doc-3', type: 'identity_proof', title: 'Aadhaar Card Copy', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&q=80', status: 'pending' },
+      { id: 'doc-3', type: 'identity_proof', title: 'Aadhaar Card Copy (Sample)', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&q=80', status: 'pending' },
       { id: 'doc-4', type: 'certificate', title: 'Beauty & Hair Spa Certification', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=500&q=80', status: 'pending' }
     ],
     bankAccount: {
@@ -478,6 +497,7 @@ export const INITIAL_PAYOUTS: Payout[] = [
     partnerId: 'p-101',
     partnerName: 'Ramesh Verma',
     period: 'Nov 1 - Nov 7, 2026',
+    completedBookings: 6,
     grossAmount: 3450,
     commission: 517,
     netPayout: 2933,
@@ -498,6 +518,7 @@ export const INITIAL_SUPPORT_TICKETS: SupportTicket[] = [
     subject: 'Requesting partner to arrive after 11:30 AM',
     priority: 'medium',
     status: 'open',
+    assignedAdmin: 'Neha Support',
     createdAt: '2026-11-09 08:30 AM',
     updatedAt: '2026-11-09 08:30 AM',
     messages: [
