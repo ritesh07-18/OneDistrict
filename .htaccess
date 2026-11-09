@@ -1,55 +1,17 @@
-# OneDistrict Flutter web (Hostinger Apache)
-
-# The Privacy Policy used to be served from /privacy-policy-2 (a leftover
-# "-2" suffix from a duplicate upload). It now lives at /privacy-policy.
-# The old URL is already indexed and linked from store listings, so redirect
-# it permanently rather than letting it 404.
-<IfModule mod_alias.c>
-  RedirectMatch 301 "^/privacy-policy-2/?$" "/privacy-policy/"
-</IfModule>
-
-# Founder console (web admin panel) lives inside the Flutter app at /founders.
-# There is no real file there, so serve the app shell and let Flutter read the
-# URL path and render the admin console. The browser keeps the /founders URL.
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^founders/?$ /index.html [L]
-
-  # Single-page-app fallback: path-based deep links such as /listing/12
-  # or /category/services have no real file on disk. Serve the app shell and let
-  # Flutter read the URL, so refreshing or sharing any screen works. Real files
-  # and directories (assets/, icons/, version.json, robots.txt ...) are served
-  # untouched.
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.html [L]
+  RewriteCond %{REQUEST_FILENAME} !-l
+  RewriteRule . /index.html [L]
 </IfModule>
 
-# Flutter web / canvaskit needs the correct wasm MIME type on Apache.
-<IfModule mod_mime.c>
-  AddType application/wasm .wasm
-  AddType application/javascript .js
-  AddType application/json .json
-</IfModule>
-
-# Compress text assets for faster first load.
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/wasm
-</IfModule>
-
-# Flutter's service worker (flutter_service_worker.js) handles app updates
-# via version.json, so never cache the app shell / entry points.
-<FilesMatch "^(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|version\.json|main\.dart\.js)$">
-  <IfModule mod_headers.c>
-    Header set Cache-Control "no-cache, no-store, must-revalidate"
-  </IfModule>
-</FilesMatch>
-
-# Long-lived cache for versioned/immutable static assets.
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/png "access plus 1 year"
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType application/wasm "access plus 1 year"
+# Caching & Security Headers
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-XSS-Protection "1; mode=block"
+  Header set Cache-Control "no-cache, no-store, must-revalidate"
 </IfModule>
